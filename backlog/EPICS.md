@@ -10,7 +10,7 @@ Generated from one data source; IDs `CF-0xx` keep the numbers already used in `d
 | **CF-EPIC-03** Local Infrastructure | Docker Compose stack: PostgreSQL, Kafka, Debezium, Schema Registry, Redis, observability. | 3 | F-06, F-07 | 2/3 | 🟡 In progress |
 | **CF-EPIC-04** Product Management | Catalog bounded context: products, SKUs, lifecycle, product events. | 4 | F-08, F-09 | 3/3 | ✅ Done |
 | **CF-EPIC-05** Customer Management | Customer profiles, addresses, contact events. | 5 | F-10 | 0/2 | ⬜ Not started |
-| **CF-EPIC-06** Inventory Management | Stock, reservations, saga participation. | 5, 7 | F-11, F-12 | 1/5 | 🟡 In progress |
+| **CF-EPIC-06** Inventory Management | Stock, reservations, saga participation. | 5, 7 | F-11, F-12 | 2/5 | 🟡 In progress |
 | **CF-EPIC-07** Pricing and Promotions | Prices, price lists, quotes, promotions. | 5, 6 | F-13 | 0/2 | 🟡 In progress |
 | **CF-EPIC-08** Order Management | Order aggregate, order creation, order history, saga orchestration. | 6, 7 | F-14, F-15 | 0/7 | 🟡 In progress |
 | **CF-EPIC-09** Payment Management | Provider adapter, authorization, void, refund. | 6, 7 | F-16 | 0/2 | ⬜ Not started |
@@ -63,8 +63,8 @@ Customer profiles, addresses, contact events.
 
 Stock, reservations, saga participation.
 
-- **F-11 Stock projection and adjustments**: [CF-046](TASKS.md#cf-046) inventory-service: consume ProductCreated with inbox and DLT (✅ Done), [CF-047](TASKS.md#cf-047) inventory-service: stock adjustment API (⬜ Not started), [CF-094](TASKS.md#cf-094) Outbox and inbox retention jobs (⬜ Not started)
-- **F-12 Reservations for the saga**: [CF-048](TASKS.md#cf-048) inventory-service: ReserveInventory / ReleaseInventory handlers (⬜ Not started), [CF-049](TASKS.md#cf-049) inventory-service: commit reservation on OrderConfirmed and expiry (⬜ Not started)
+- **F-11 Stock projection and adjustments**: [CF-046](TASKS.md#cf-046) inventory-service: consume ProductCreated with inbox and DLT (✅ Done), [CF-047](TASKS.md#cf-047) inventory-service: stock adjustment API (🟡 In progress), [CF-094](TASKS.md#cf-094) Outbox and inbox retention jobs (⬜ Not started)
+- **F-12 Reservations for the saga**: [CF-048](TASKS.md#cf-048) inventory-service: ReserveInventory / ReleaseInventory handlers (✅ Done), [CF-049](TASKS.md#cf-049) inventory-service: commit reservation on OrderConfirmed and expiry (🟡 In progress)
 
 ## CF-EPIC-07 — Pricing and Promotions
 

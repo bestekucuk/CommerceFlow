@@ -210,15 +210,17 @@ task("CF-046", "F-11", 5, "inventory-service: consume ProductCreated with inbox 
      "golang-backend-engineer", ["idempotent-consumer", "retry-and-dead-letter-queue", "kafka-event-driven"],
      ["duplicate, poison and crash-before-ack tests (Testcontainers Kafka + PostgreSQL)"], ["code-review approve"],
      evidence="inventory consumer: unit + Testcontainers (processing, duplicates, poison -> DLT, permanent data errors -> DLT, transient retries, restart from committed offsets) pass 2026-11-12")
-task("CF-047", "F-11", 5, "inventory-service: stock adjustment API", "services/inventory-service", "P1", ["CF-046"], "Not started",
+task("CF-047", "F-11", 5, "inventory-service: stock adjustment API", "services/inventory-service", "P1", ["CF-046"], "In progress",
      "Admin endpoint to adjust on-hand stock with ETag; StockLevelChanged event.",
      ["Concurrent adjustments do not lose updates", "StockLevelChanged emitted via outbox"],
-     "golang-backend-engineer", ["create-api", "transaction-management"], ["concurrency test"], ["code-review approve"])
-task("CF-048", "F-12", 5, "inventory-service: ReserveInventory / ReleaseInventory handlers", "services/inventory-service", "P0", ["CF-046", "CF-002"], "Not started",
+     "golang-backend-engineer", ["create-api", "transaction-management"], ["concurrency test"], ["code-review approve"],
+     evidence="GET /v1/stock, GET /v1/stock/{sku} (ETag), PUT /v1/stock/{sku}/on-hand (If-Match, 409 below reserved); contract inventory-service.v1.yaml; unit + IT + live E2E 2026-11-13. Not yet: StockLevelChanged event")
+task("CF-048", "F-12", 5, "inventory-service: ReserveInventory / ReleaseInventory handlers", "services/inventory-service", "P0", ["CF-046"], "Done",
      "Atomic reservation, StockReserved/StockReservationFailed/StockReleased replies, idempotent release.",
      ["No oversell under concurrent reservations", "Release replies even when nothing was reserved"],
      "golang-backend-engineer", ["saga-pattern", "transaction-management", "idempotent-consumer"],
-     ["concurrency test on last unit", "duplicate command test"], ["code-review approve"])
+     ["concurrency test on last unit", "duplicate command test"], ["code-review approve"],
+     evidence="needed only the inventory messages of CF-002 (dependency narrowed 2026-11-13). Reserve/Release via inbox + row locks + outbox replies; IT: 12 concurrent orders for 3 units -> no oversell, duplicate command -> one effect, empty release replies; live E2E with registry-pinned schema; code review approve-with-comments, all findings fixed and retested 2026-11-13")
 task("CF-050", "F-10", 5, "customer-service: profile and address API", "services/customer-service", "P1", ["CF-032"], "Not started",
      "Customer profile and addresses with object-level authorization.",
      ["Customer reads and edits only own profile"], "kotlin-backend-engineer", ["create-api", "secure-backend-development"],
@@ -276,9 +278,10 @@ task("CF-062", "F-15", 7, "Cancel a confirmed order (OrderCancelled flow)", "ord
      "Cancellation API, OrderCancelled consumers: release stock, refund, stop shipment.",
      ["Refund once per order", "Shipment stopped if not dispatched"], "commerce-architect", ["implement-feature", "saga-pattern"],
      ["tests/integration cancellation flow"], ["code-review approve"])
-task("CF-049", "F-12", 7, "inventory-service: commit reservation on OrderConfirmed and expiry", "services/inventory-service", "P1", ["CF-048", "CF-010"], "Not started",
+task("CF-049", "F-12", 7, "inventory-service: commit reservation on OrderConfirmed and expiry", "services/inventory-service", "P1", ["CF-048", "CF-010"], "In progress",
      "Committed reservations never expire; unconfirmed ones expire and release.", ["Confirmed order stock never released by expiry"],
-     "golang-backend-engineer", ["saga-pattern", "transaction-management"], ["expiry job test"], ["code-review approve"])
+     "golang-backend-engineer", ["saga-pattern", "transaction-management"], ["expiry job test"], ["code-review approve"],
+     evidence="commit on OrderConfirmed and expiry loop (StockReleased EXPIRED) implemented and tested (unit + IT) 2026-11-13; end to end with the real saga pending CF-010")
 task("CF-060", "F-17", 7, "shipping-service: shipment from OrderConfirmed", "services/shipping-service", "P1", ["CF-010"], "Not started",
      "Consume OrderConfirmed, create shipment, publish ShipmentCreated.", ["One shipment per order"],
      "golang-backend-engineer", ["idempotent-consumer", "transactional-outbox"], ["consumer integration test"], ["code-review approve"])

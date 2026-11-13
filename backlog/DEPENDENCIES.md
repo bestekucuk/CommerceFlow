@@ -36,8 +36,8 @@ flowchart LR
     end
     subgraph P5["Phase 5: Inventory and Customer"]
         CF046["CF-046<br/>inventory-service: consume ProductCrea"]:::done
-        CF047["CF-047<br/>inventory-service: stock adjustment AP"]:::todo
-        CF048["CF-048<br/>inventory-service: ReserveInventory / "]:::todo
+        CF047["CF-047<br/>inventory-service: stock adjustment AP"]:::wip
+        CF048["CF-048<br/>inventory-service: ReserveInventory / "]:::done
         CF050["CF-050<br/>customer-service: profile and address "]:::todo
         CF051["CF-051<br/>customer-service: CustomerRegistered /"]:::todo
         CF052["CF-052<br/>pricing-service: prices with ETag and "]:::wip
@@ -56,7 +56,7 @@ flowchart LR
         CF011["CF-011<br/>Saga compensation and timeouts"]:::todo
         CF023["CF-023<br/>Runbooks: slot growth, DLT replay, stu"]:::todo
         CF042["CF-042<br/>DLT replay tool"]:::todo
-        CF049["CF-049<br/>inventory-service: commit reservation "]:::todo
+        CF049["CF-049<br/>inventory-service: commit reservation "]:::wip
         CF059["CF-059<br/>Stuck-saga metric and saga status endp"]:::todo
         CF060["CF-060<br/>shipping-service: shipment from OrderC"]:::todo
         CF061["CF-061<br/>shipping-service: carrier adapter stub"]:::todo
@@ -136,7 +136,6 @@ flowchart LR
     CF045 --> CF046
     CF046 --> CF047
     CF046 --> CF048
-    CF002 --> CF048
     CF032 --> CF050
     CF050 --> CF051
     CF002 --> CF051
@@ -242,7 +241,7 @@ The first end-to-end slice proves the architecture before breadth: product creat
 |---|---|---|---|
 | [CF-052](TASKS.md#cf-052) | pricing-service: prices with ETag and ProductPriceChanged | P0 | 35 tasks |
 | [CF-001](TASKS.md#cf-001) | Accept or revise ADRs 0005-0011 | P0 | 32 tasks |
-| [CF-002](TASKS.md#cf-002) | v1 Avro schemas for the core event catalogue | P0 | 30 tasks |
+| [CF-002](TASKS.md#cf-002) | v1 Avro schemas for the core event catalogue | P0 | 29 tasks |
 | [CF-065](TASKS.md#cf-065) | Local identity provider (Keycloak) and roles | P0 | 23 tasks |
 | [CF-003](TASKS.md#cf-003) | Contract code generation tooling | P0 | 0 tasks |
 | [CF-050](TASKS.md#cf-050) | customer-service: profile and address API | P1 | 32 tasks |

@@ -3,7 +3,7 @@
 Status legend: ✅ Done = verified in this repository (evidence given) · 🟡 In progress · ⛔ Blocked · ⬜ Not started.
 Generated from one data source; IDs `CF-0xx` keep the numbers already used in `docs/`. Snapshot: 2026-11-12.
 
-83 tasks — ✅ Done: 13, 🟡 In progress: 10, ⛔ Blocked: 0, ⬜ Not started: 60
+83 tasks — ✅ Done: 14, 🟡 In progress: 12, ⛔ Blocked: 0, ⬜ Not started: 57
 
 Phases are ordered by dependency, not by calendar; no dates are committed. The vertical slice (phases 3–7) is prioritised over breadth.
 
@@ -13,9 +13,9 @@ Phases are ordered by dependency, not by calendar; no dates are committed. The v
 | 2. Claude Code framework | Claude works safely: agents, skills, workflows and guardrail hooks. | 4 | 3 | 🟡 In progress |
 | 3. Local infrastructure | Local stack with per-service databases, Kafka, Debezium and observability, verified healthy; CDC verified end to end. | 4 | 2 | 🟡 In progress |
 | 4. Product Service and CDC | **Vertical slice part 1**: product created via API reaches Kafka through outbox + Debezium with valid Avro; contract compatibility checks exist. | 5 | 3 | 🟡 In progress |
-| 5. Inventory and Customer | Inventory and pricing consume product events idempotently; customer profile exists. | 7 | 1 | 🟡 In progress |
+| 5. Inventory and Customer | Inventory and pricing consume product events idempotently; customer profile exists. | 7 | 2 | 🟡 In progress |
 | 6. Order and Payment | Orders can be created against a quote; payment handles authorization and void. | 6 | 0 | 🟡 In progress |
-| 7. Saga and asynchronous workflows | **Vertical slice part 2**: order saga confirms, compensates and times out correctly; shipping and notifications react. | 10 | 0 | ⬜ Not started |
+| 7. Saga and asynchronous workflows | **Vertical slice part 2**: order saga confirms, compensates and times out correctly; shipping and notifications react. | 10 | 0 | 🟡 In progress |
 | 8. Admin Dashboard | Staff manage catalog, prices and orders through the admin BFF with real identity. | 6 | 0 | ⬜ Not started |
 | 9. Storefront | Customers browse, check out and track orders. | 5 | 0 | ⬜ Not started |
 | 10. Complete testing | All test layers in place: architecture, contract, integration, E2E, performance baselines, resilience. | 7 | 0 | 🟡 In progress |
@@ -76,9 +76,9 @@ Inventory and pricing consume product events idempotently; customer profile exis
 | Task | Title | Owner | Priority | Status |
 |---|---|---|---|---|
 | [CF-046](TASKS.md#cf-046) | inventory-service: consume ProductCreated with inbox and DLT | `services/inventory-service` | P0 | ✅ Done |
-| [CF-048](TASKS.md#cf-048) | inventory-service: ReserveInventory / ReleaseInventory handlers | `services/inventory-service` | P0 | ⬜ Not started |
+| [CF-048](TASKS.md#cf-048) | inventory-service: ReserveInventory / ReleaseInventory handlers | `services/inventory-service` | P0 | ✅ Done |
 | [CF-052](TASKS.md#cf-052) | pricing-service: prices with ETag and ProductPriceChanged | `services/pricing-service` | P0 | 🟡 In progress |
-| [CF-047](TASKS.md#cf-047) | inventory-service: stock adjustment API | `services/inventory-service` | P1 | ⬜ Not started |
+| [CF-047](TASKS.md#cf-047) | inventory-service: stock adjustment API | `services/inventory-service` | P1 | 🟡 In progress |
 | [CF-050](TASKS.md#cf-050) | customer-service: profile and address API | `services/customer-service` | P1 | ⬜ Not started |
 | [CF-051](TASKS.md#cf-051) | customer-service: CustomerRegistered / CustomerContactChanged | `services/customer-service` | P1 | ⬜ Not started |
 | [CF-094](TASKS.md#cf-094) | Outbox and inbox retention jobs | `services/*` | P1 | ⬜ Not started |
@@ -106,7 +106,7 @@ Orders can be created against a quote; payment handles authorization and void.
 | [CF-011](TASKS.md#cf-011) | Saga compensation and timeouts | `services/order-service + inventory + payment` | P0 | ⬜ Not started |
 | [CF-023](TASKS.md#cf-023) | Runbooks: slot growth, DLT replay, stuck saga, registry rejects schema | `docs/runbooks` | P1 | ⬜ Not started |
 | [CF-042](TASKS.md#cf-042) | DLT replay tool | `scripts` | P1 | ⬜ Not started |
-| [CF-049](TASKS.md#cf-049) | inventory-service: commit reservation on OrderConfirmed and expiry | `services/inventory-service` | P1 | ⬜ Not started |
+| [CF-049](TASKS.md#cf-049) | inventory-service: commit reservation on OrderConfirmed and expiry | `services/inventory-service` | P1 | 🟡 In progress |
 | [CF-059](TASKS.md#cf-059) | Stuck-saga metric and saga status endpoint | `services/order-service` | P1 | ⬜ Not started |
 | [CF-060](TASKS.md#cf-060) | shipping-service: shipment from OrderConfirmed | `services/shipping-service` | P1 | ⬜ Not started |
 | [CF-062](TASKS.md#cf-062) | Cancel a confirmed order (OrderCancelled flow) | `order + inventory + payment + shipping` | P1 | ⬜ Not started |
@@ -192,7 +192,7 @@ Per-component CI/CD, Helm/Kubernetes, Terraform, DR and retention ready for a fi
 ## Recommended next executable task
 
 1. **[CF-005](TASKS.md#cf-005) — finish verifying the local stack** (files are written; the first start was interrupted by a Docker Engine error). Restart Docker Desktop, then `infrastructure/scripts/up.ps1` and `health.ps1`. It unblocks 53 tasks, including the CDC verification [CF-037](TASKS.md#cf-037).
-2. In parallel, without Docker: **[CF-002](TASKS.md#cf-002) — v1 Avro schemas** (`/create-domain-event`, agent `event-driven-engineer`). It is P0, all its dependencies are done, and it unblocks 30 tasks on the vertical slice.
+2. In parallel, without Docker: **[CF-002](TASKS.md#cf-002) — v1 Avro schemas** (`/create-domain-event`, agent `event-driven-engineer`). It is P0, all its dependencies are done, and it unblocks 29 tasks on the vertical slice.
 3. Then **[CF-003](TASKS.md#cf-003)** (codegen) and **[CF-043](TASKS.md#cf-043)** (product API) to complete phase 4 inputs.
 
 Also ready: [CF-052](TASKS.md#cf-052), [CF-001](TASKS.md#cf-001), [CF-065](TASKS.md#cf-065), [CF-050](TASKS.md#cf-050), [CF-038](TASKS.md#cf-038), [CF-047](TASKS.md#cf-047), [CF-020](TASKS.md#cf-020), [CF-019](TASKS.md#cf-019), [CF-012](TASKS.md#cf-012), [CF-042](TASKS.md#cf-042), [CF-022](TASKS.md#cf-022), [CF-094](TASKS.md#cf-094), [CF-039](TASKS.md#cf-039), [CF-036](TASKS.md#cf-036).

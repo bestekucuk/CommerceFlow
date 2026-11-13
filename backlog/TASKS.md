@@ -3,7 +3,7 @@
 Status legend: ✅ Done = verified in this repository (evidence given) · 🟡 In progress · ⛔ Blocked · ⬜ Not started.
 Generated from one data source; IDs `CF-0xx` keep the numbers already used in `docs/`. Snapshot: 2026-11-12.
 
-83 tasks — ✅ Done: 13, 🟡 In progress: 10, ⛔ Blocked: 0, ⬜ Not started: 60
+83 tasks — ✅ Done: 14, 🟡 In progress: 12, ⛔ Blocked: 0, ⬜ Not started: 57
 
 Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 
@@ -635,11 +635,11 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-048 |
-| Status | ⬜ Not started |
+| Status | ✅ Done — needed only the inventory messages of CF-002 (dependency narrowed 2026-11-13). Reserve/Release via inbox + row locks + outbox replies; IT: 12 concurrent orders for 3 units -> no oversell, duplicate command -> one effect, empty release replies; live E2E with registry-pinned schema; code review approve-with-comments, all findings fixed and retested 2026-11-13 |
 | Epic / feature | CF-EPIC-06 / F-12 Reservations for the saga |
 | Owning service or application | `services/inventory-service` |
 | Priority | P0 |
-| Dependencies | [CF-046](TASKS.md#cf-046), [CF-002](TASKS.md#cf-002) |
+| Dependencies | [CF-046](TASKS.md#cf-046) |
 | Required agent | `golang-backend-engineer` |
 | Required skills | `saga-pattern`, `transaction-management`, `idempotent-consumer` |
 
@@ -696,7 +696,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-047 |
-| Status | ⬜ Not started |
+| Status | 🟡 In progress — GET /v1/stock, GET /v1/stock/{sku} (ETag), PUT /v1/stock/{sku}/on-hand (If-Match, 409 below reserved); contract inventory-service.v1.yaml; unit + IT + live E2E 2026-11-13. Not yet: StockLevelChanged event |
 | Epic / feature | CF-EPIC-06 / F-11 Stock projection and adjustments |
 | Owning service or application | `services/inventory-service` |
 | Priority | P1 |
@@ -1120,7 +1120,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-049 |
-| Status | ⬜ Not started |
+| Status | 🟡 In progress — commit on OrderConfirmed and expiry loop (StockReleased EXPIRED) implemented and tested (unit + IT) 2026-11-13; end to end with the real saga pending CF-010 |
 | Epic / feature | CF-EPIC-06 / F-12 Reservations for the saga |
 | Owning service or application | `services/inventory-service` |
 | Priority | P1 |
