@@ -4,9 +4,9 @@ Payments bounded context of CommerceFlow. Payment authorization, capture, void a
 
 ## Status
 
-**Buildable scaffold.** Spring Boot application with health/readiness probes, Flyway
-baseline (outbox, inbox), architecture test and a Testcontainers
-health test. No business logic, API endpoints or Kafka integration yet.
+**MVP saga participant implemented** (see `CLAUDE.md`): AuthorizePayment / VoidPayment over
+Kafka with a fake provider (ADR-0013), replies through the outbox. No HTTP API besides
+health and metrics. Real provider, capture and refunds are not implemented (CF-016).
 
 ## Stack
 
@@ -31,14 +31,13 @@ From this folder (Windows: `gradlew.bat`):
 | `GET /actuator/prometheus` | metrics |
 
 Port: `8084` (`PORT`). Configuration: `src/main/resources/application.yml` (environment
-variables `DB_URL`, `DB_USER`, `DB_PASSWORD`, `PORT`).
+variables `DB_URL`, `DB_USER`, `DB_PASSWORD`, `PORT`, `FLYWAY_ENABLED`, `KAFKA_BROKERS`,
+`SCHEMA_REGISTRY_URL`, `PAYMENT_PROVIDER` (`fake`, needs profile `local` or `test`)).
 
 ## Integration
 
 - Publishes: PaymentAuthorized, PaymentFailed, PaymentVoided, PaymentRefunded
 - Consumes: Commands AuthorizePayment, VoidPayment; OrderCancelled
 - Redis: —
-
-Contracts: `contracts/events/`. Event catalog: `docs/event-catalog/README.md`.
 
 Contracts: `contracts/events/`. Event catalog: `docs/event-catalog/README.md`.

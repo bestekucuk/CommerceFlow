@@ -2,9 +2,10 @@
 
 Status: **ProductCreated v1 implemented** (product-service → inventory-service). The inventory
 side of the saga is implemented (ReserveInventory/ReleaseInventory and OrderConfirmed consumed,
-Stock* replies produced). The remaining MVP saga messages (Payment* except PaymentRefunded,
-OrderCreated, OrderRejected, the payment commands) have **v1 schemas written and registered
-locally** without producers or consumers. Every other event below is **planned**.
+Stock* replies produced) and so is the payment side (AuthorizePayment/VoidPayment consumed,
+PaymentAuthorized/PaymentFailed/PaymentVoided produced). OrderCreated, OrderConfirmed (as a
+producer) and OrderRejected have **v1 schemas written and registered locally** and wait for
+order-service. Every other event below is **planned**.
 
 This folder holds the event architecture. The table below is the **machine-readable
 summary** (parsed by `scripts/affected-components.ps1`; keep the column order). Full

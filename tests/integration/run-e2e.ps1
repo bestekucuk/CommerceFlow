@@ -3,10 +3,10 @@
   Runs the cross-service E2E tests (build tag e2e) inside the Compose network, so they
   reach services by their container names. Needs the stack and the apps profile running:
     infrastructure/scripts/up.ps1
-    infrastructure/scripts/migrate.ps1 -Service product; -Service inventory
+    infrastructure/scripts/migrate.ps1 -Service product; -Service inventory; -Service payment
     infrastructure/scripts/register-schemas.ps1
-    docker compose --profile apps up -d --build product-service inventory-service
-    infrastructure/scripts/register-connectors.ps1 -Service product; -Service inventory
+    docker compose --profile apps up -d --build product-service inventory-service payment-service
+    infrastructure/scripts/register-connectors.ps1 -Service product; -Service inventory; -Service payment
 .EXAMPLE
   powershell -File tests/integration/run-e2e.ps1
 #>

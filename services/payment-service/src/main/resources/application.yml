@@ -6,9 +6,30 @@ spring:
     username: ${DB_USER:payment_service}
     password: ${DB_PASSWORD:}
   flyway:
-    enabled: true
+    # off in Compose/Kubernetes: migrations run with the migrator role (migrate.ps1 / job)
+    enabled: ${FLYWAY_ENABLED:true}
   lifecycle:
     timeout-per-shutdown-phase: 20s
+  mvc:
+    problemdetails:
+      enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BROKERS:localhost:9092}
+    consumer:
+      group-id: payment-service
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      isolation-level: read_committed
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+    producer:
+      # used only for dead-lettering: the original bytes are republished unchanged
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+      acks: all
+    listener:
+      # offset committed after each record, i.e. after the use case's transaction
+      ack-mode: record
 
 server:
   port: ${PORT:8084}
@@ -31,3 +52,11 @@ management:
       enabled: true
     readinessstate:
       enabled: true
+
+
+commerceflow:
+  schema-registry:
+    url: ${SCHEMA_REGISTRY_URL:http://localhost:8090}
+  payment:
+    # fake = deterministic provider for local runs and tests (ADR-0013); needs profile local or test
+    provider: ${PAYMENT_PROVIDER:fake}

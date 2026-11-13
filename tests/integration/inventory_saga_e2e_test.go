@@ -37,9 +37,12 @@ func latestSchema(t *testing.T, reg *sr.Client, subject string) (avro.Schema, in
 	return parsed, s.ID
 }
 
-func sendCommand(t *testing.T, reg *sr.Client, eventType, orderID string, payload map[string]any) string {
+// sendCommand encodes a saga command with its registered schema and produces it, as
+// order-service will. topic is cf.<aggregate>.commands.v1.
+func sendCommand(t *testing.T, reg *sr.Client, topic, eventType, orderID string, payload map[string]any) string {
 	t.Helper()
-	schema, id := latestSchema(t, reg, "cf.inventory.commands.v1-com.commerceflow.events.inventory."+eventType)
+	aggregate := strings.Split(topic, ".")[1]
+	schema, id := latestSchema(t, reg, topic+"-com.commerceflow.events."+aggregate+"."+eventType)
 	eventID := uuidV4()
 	payload["orderId"] = orderID
 	body, err := avro.Marshal(schema, map[string]any{
@@ -60,7 +63,7 @@ func sendCommand(t *testing.T, reg *sr.Client, eventType, orderID string, payloa
 		t.Fatal(err)
 	}
 	defer cl.Close()
-	rec := &kgo.Record{Topic: "cf.inventory.commands.v1", Key: []byte(orderID), Value: append(value, body...),
+	rec := &kgo.Record{Topic: topic, Key: []byte(orderID), Value: append(value, body...),
 		Headers: []kgo.RecordHeader{{Key: "id", Value: []byte(eventID)}, {Key: "eventType", Value: []byte(eventType)}}}
 	if err := cl.ProduceSync(context.Background(), rec).FirstErr(); err != nil {
 		t.Fatal(err)
@@ -68,11 +71,11 @@ func sendCommand(t *testing.T, reg *sr.Client, eventType, orderID string, payloa
 	return eventID
 }
 
-// awaitReply reads cf.inventory.events.v1 until the reply for the order arrives and
-// decodes it with the writer schema the registry holds for its id.
-func awaitReply(t *testing.T, reg *sr.Client, orderID, eventType string) (map[string]any, map[string]string) {
+// awaitReply reads a reply topic until the reply for the order arrives and decodes it with
+// the writer schema the registry holds for its id.
+func awaitReply(t *testing.T, reg *sr.Client, topic, orderID, eventType string) (map[string]any, map[string]string) {
 	t.Helper()
-	cl, err := kgo.NewClient(kgo.SeedBrokers(brokers...), kgo.ConsumeTopics("cf.inventory.events.v1"),
+	cl, err := kgo.NewClient(kgo.SeedBrokers(brokers...), kgo.ConsumeTopics(topic),
 		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()))
 	if err != nil {
 		t.Fatal(err)
@@ -115,7 +118,7 @@ func awaitReply(t *testing.T, reg *sr.Client, orderID, eventType string) (map[st
 		}
 		return out, headers
 	}
-	t.Fatalf("no %s for order %s on cf.inventory.events.v1", eventType, orderID)
+	t.Fatalf("no %s for order %s on %s", eventType, orderID, topic)
 	return nil, nil
 }
 
@@ -186,8 +189,8 @@ func TestInventoryReservationOverKafka(t *testing.T) {
 	}
 
 	order := uuidV4()
-	cmdID := sendCommand(t, reg, "ReserveInventory", order, map[string]any{"lines": []map[string]any{{"sku": sku, "quantity": 2}}})
-	reserved, headers := awaitReply(t, reg, order, "StockReserved")
+	cmdID := sendCommand(t, reg, "cf.inventory.commands.v1", "ReserveInventory", order, map[string]any{"lines": []map[string]any{{"sku": sku, "quantity": 2}}})
+	reserved, headers := awaitReply(t, reg, "cf.inventory.events.v1", order, "StockReserved")
 	meta := reserved["metadata"].(map[string]any)
 	payload := reserved["payload"].(map[string]any)
 	if meta["causationId"] != cmdID || meta["correlationId"] != order || meta["producer"] != "inventory-service" ||
@@ -199,8 +202,8 @@ func TestInventoryReservationOverKafka(t *testing.T) {
 		t.Fatalf("after reserve: %+v", v)
 	}
 
-	sendCommand(t, reg, "ReleaseInventory", order, map[string]any{"reason": "SAGA_COMPENSATION"})
-	released, _ := awaitReply(t, reg, order, "StockReleased")
+	sendCommand(t, reg, "cf.inventory.commands.v1", "ReleaseInventory", order, map[string]any{"reason": "SAGA_COMPENSATION"})
+	released, _ := awaitReply(t, reg, "cf.inventory.events.v1", order, "StockReleased")
 	if released["payload"].(map[string]any)["reservationId"] != payload["reservationId"] {
 		t.Fatalf("StockReleased: %v", released)
 	}

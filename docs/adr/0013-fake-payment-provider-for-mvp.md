@@ -20,10 +20,14 @@ The MVP must still show the complete saga, including the failure and compensatio
   fields at all.
 - Deterministic outcomes so tests and demos can drive both paths:
   - amount ≤ 10 000.00 in the order currency → **authorized**
-  - amount > 10 000.00 → **declined** (`PaymentFailed`, reason `DECLINED_LIMIT`)
-- Authorization is idempotent per idempotency key (the saga's command id); void of an
-  unknown or already-voided authorization succeeds (participants must reply even when
-  there is nothing to compensate, ADR-0009).
+  - amount > 10 000.00 → **declined** (`PaymentFailed`, reason `DECLINED`)
+- Authorization is idempotent per order: the provider idempotency key is
+  `authorize:<orderId>`, so any re-send for the same order maps to the same authorization.
+  Void of an unknown, declined or already-voided payment succeeds (participants must reply
+  even when there is nothing to compensate, ADR-0009); a void that arrives first is
+  remembered, and a later AuthorizePayment for that order is answered with PaymentFailed.
+- (Amended 2026-11-13 after the payment-service code review: key per order instead of per
+  command id; void-before-authorize marker; reason name aligned with the contract.)
 
 ## Alternatives considered
 

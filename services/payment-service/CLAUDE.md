@@ -34,7 +34,7 @@ src/main/kotlin/com/commerceflow/payments/
   infrastructure/  persistence, outbox writer, Kafka, HTTP clients, Spring config
   presentation/    REST controllers, DTOs, problem details
 src/main/resources/application.yml
-src/main/resources/db/migration/   Flyway (V1 = outbox, inbox)
+src/main/resources/db/migration/   Flyway (V1 = outbox, inbox; V2 = payment)
 src/test/kotlin/com/commerceflow/payments/
   ArchitectureTest.kt      layer and cross-service rules (unit)
   ApplicationHealthIT.kt   Testcontainers, tag "integration"
@@ -58,4 +58,13 @@ Build: `./gradlew build` (unit), `./gradlew integrationTest` (Docker). Follow th
 
 ## Status
 
-Buildable scaffold — health/readiness, Flyway baseline, tests. No business logic yet.
+Implemented (MVP, ADR-0013): saga participant for `AuthorizePayment` / `VoidPayment` on
+`cf.payment.commands.v1` (Spring Kafka, ack after the transaction, inbox in the same
+transaction, DLT `cf.payment.commands.v1.payment-service.dlt` for permanent errors, capped
+backoff retries otherwise). One payment per order; a retried command repeats the answer;
+replies PaymentAuthorized / PaymentFailed / PaymentVoided through the outbox (Avro, writer
+schema pinned to the generated classes). Provider: `FakePaymentProvider` only (≤ 10 000.00
+approved, above declined), refused outside the `local`/`test` profiles.
+Tests: use cases (unit), ArchUnit, Testcontainers (PostgreSQL + Kafka + mock registry), live
+E2E in `tests/integration`.
+Not yet: real provider (CF-016), capture, refunds (PaymentRefunded), OrderCancelled, HTTP API.

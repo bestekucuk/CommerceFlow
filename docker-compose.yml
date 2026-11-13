@@ -337,6 +337,42 @@ services:
       OTEL_EXPORTER_OTLP_INSECURE: "true"
     ports: ["127.0.0.1:8083:8083"]
 
+  payment-service:
+    <<: *restart
+    profiles: [apps]
+    build:
+      context: ./services/payment-service
+      additional_contexts:
+        contracts: ./contracts
+    image: commerceflow/payment-service:dev
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      schema-registry: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/payment_db
+      DB_USER: payment_service
+      DB_PASSWORD: ${PAYMENT_DB_SERVICE_PASSWORD:?copy .env.example to .env}
+      FLYWAY_ENABLED: "false"
+      KAFKA_BROKERS: kafka:29092
+      SCHEMA_REGISTRY_URL: http://schema-registry:8081
+      # fake provider (ADR-0013) is refused outside the local/test profiles
+      SPRING_PROFILES_ACTIVE: json,local
+      PAYMENT_PROVIDER: fake
+      OTEL_SERVICE_NAME: payment-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment=local
+    ports: ["127.0.0.1:8084:8084"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8084/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
 volumes:
   postgres-data:
   kafka-data:

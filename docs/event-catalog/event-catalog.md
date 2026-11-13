@@ -5,9 +5,11 @@ Status:
 - **Implemented on the inventory side** (verified with tests and the live E2E; order-service
   does not send them yet): ReserveInventory and ReleaseInventory consumed; StockReserved,
   StockReservationFailed and StockReleased produced; OrderConfirmed consumed.
-- **Schemas written and registered locally, no producer or consumer yet:** `Money`,
-  AuthorizePayment, VoidPayment, PaymentAuthorized, PaymentFailed, PaymentVoided,
-  OrderCreated, OrderRejected.
+- **Implemented on the payment side** (tests and live E2E; order-service does not send
+  them yet): AuthorizePayment and VoidPayment consumed; PaymentAuthorized, PaymentFailed and
+  PaymentVoided produced.
+- **Schemas written and registered locally, no producer or consumer yet:** OrderCreated,
+  OrderRejected (and `Money`, used by the implemented messages).
 - All other events are **planned** definitions. The summary table used by tooling is in [README.md](README.md).
 
 ## 1. Rules that apply to every event
@@ -341,7 +343,7 @@ their schemas are written.
 | CustomerContactChanged | customer-service | customerId | Keep notification contacts current |
 | OrderRejected | order-service | orderId | Saga ended without confirmation (stock or payment failed, timeout). **Schema v1 written**: `orderId`, `reason` enum RejectionReason { OUT_OF_STOCK, PAYMENT_FAILED, TIMEOUT, UNKNOWN } |
 | StockLevelChanged | inventory-service | sku | Availability for the catalog read model |
-| PaymentVoided | payment-service | orderId | Reply to `VoidPayment` (also when nothing was authorized). **Schema v1 written**: `orderId`, `paymentId?` |
+| PaymentVoided | payment-service | orderId | Reply to `VoidPayment` (also when nothing was authorized). **Schema v1, implemented**: `orderId`, `paymentId?` (null when no authorization was ever held: no payment yet, or the payment was declined). A void that arrives before any authorization is remembered; a later AuthorizePayment is answered with PaymentFailed |
 | ShipmentDispatched | shipping-service | orderId | Parcel handed to carrier |
 
 ## 4. Saga commands
