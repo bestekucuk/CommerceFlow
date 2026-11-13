@@ -24,7 +24,8 @@ src/
   app/          App root, routing and providers (later)
   features/     one folder per feature
   components/   app-local UI components (AppShell)
-  services/     configuration and API clients (generated from contracts/openapi later)
+  services/     configuration and API clients (services/api; types generated from contracts/openapi)
+  lib/          pure helpers (money formatting)
   hooks/        app-local hooks
   types/        shared TypeScript types for this app
 tests/
@@ -44,4 +45,10 @@ Dockerfile, nginx.conf   static build served by nginx (healthz/readyz)
 
 ## Status
 
-Buildable scaffold — app shell, unit and E2E smoke tests. No features yet.
+**MVP screens (CF-073 browse, CF-074 checkout).** Product list with price and availability, product
+detail, cart in `localStorage` (SKU + quantity only, ADR-0012), checkout that creates a pricing quote,
+shows its total and places a guest order (idempotency key per attempt), and an order status page that polls
+until CONFIRMED or REJECTED. The order calls use an assumed API in `src/services/api/orderApi.ts` (TODO
+markers) until order-service publishes its contract. Unit tests with Vitest + Testing Library (fetch mocked).
+
+See README.md for the proxy prefixes and configuration.

@@ -1,6 +1,16 @@
 import type { AppConfig } from "../types/config";
 
 // Public build-time configuration. Never put secrets in VITE_* variables.
+// Services are reached only through this app's reverse proxy under /api/<service>/
+// (ADR-0012); no component addresses a service host.
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "/api";
+
 export const appConfig: AppConfig = {
-  apiBaseUrl: import.meta.env.VITE_API_BASE_URL ?? "/api",
+  apiBaseUrl,
+  productApiUrl: import.meta.env.VITE_PRODUCT_API_URL ?? `${apiBaseUrl}/product`,
+  pricingApiUrl: import.meta.env.VITE_PRICING_API_URL ?? `${apiBaseUrl}/pricing`,
+  inventoryApiUrl: import.meta.env.VITE_INVENTORY_API_URL ?? `${apiBaseUrl}/inventory`,
+  orderApiUrl: import.meta.env.VITE_ORDER_API_URL ?? `${apiBaseUrl}/order`,
+  locale: import.meta.env.VITE_LOCALE ?? "tr-TR",
+  orderPollIntervalMs: 2000,
 };

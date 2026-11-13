@@ -1,11 +1,27 @@
 /// <reference types="vitest" />
-import { defineConfig } from "vite";
+import { defineConfig, type ProxyOptions } from "vite";
 import react from "@vitejs/plugin-react";
+
+// Dev reverse proxy (ADR-0012): the browser only calls /api/<service>/..., the proxy
+// strips the prefix and forwards to the service. Override targets with env variables.
+const targets: Record<string, string> = {
+  product: process.env.PRODUCT_API_TARGET ?? "http://localhost:8081",
+  pricing: process.env.PRICING_API_TARGET ?? "http://localhost:8086",
+  inventory: process.env.INVENTORY_API_TARGET ?? "http://localhost:8083",
+  order: process.env.ORDER_API_TARGET ?? "http://localhost:8082",
+};
+
+const proxy: Record<string, ProxyOptions> = Object.fromEntries(
+  Object.entries(targets).map(([name, target]) => [
+    `/api/${name}/`,
+    { target, changeOrigin: true, rewrite: (path: string) => path.replace(new RegExp(`^/api/${name}`), "") },
+  ]),
+);
 
 export default defineConfig({
   plugins: [react()],
-  server: { port: 5174, strictPort: true },
-  preview: { port: 7174, strictPort: true },
+  server: { port: 5174, strictPort: true, proxy },
+  preview: { port: 7174, strictPort: true, proxy },
   test: {
     environment: "jsdom",
     include: ["tests/unit/**/*.test.{ts,tsx}"],

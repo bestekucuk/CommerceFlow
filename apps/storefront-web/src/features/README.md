@@ -1,3 +1,3 @@
 # features
 
-One folder per feature (components, hooks, API calls). Empty in the scaffold.
+One folder per feature (pages, forms, feature-local helpers). API calls live in `src/services/api/`.

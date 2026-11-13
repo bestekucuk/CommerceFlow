@@ -6,8 +6,11 @@ Browse and search catalog, product detail, cart, checkout, order history, accoun
 
 ## Status
 
-**Buildable scaffold.** React + TypeScript (strict) + Vite app shell with a unit test
-(Vitest + Testing Library) and a Playwright smoke test. No features or API calls yet.
+**MVP screens (CF-073 browse, CF-074 checkout).** Product list with price and availability, product
+detail, cart in `localStorage` (SKU + quantity only, ADR-0012), checkout that creates a pricing quote,
+shows its total and places a guest order (idempotency key per attempt), and an order status page that polls
+until CONFIRMED or REJECTED. The order calls use an assumed API in `src/services/api/orderApi.ts` (TODO
+markers) until order-service publishes its contract. Unit tests with Vitest + Testing Library (fetch mocked).
 
 ## Local development
 
@@ -21,7 +24,31 @@ From this folder:
 | Unit tests | `npm test` |
 | Build | `npm run build` |
 | E2E smoke (needs `npx playwright install chromium` once) | `npm run test:e2e` |
+| Regenerate API types from `contracts/openapi` | `npm run api:generate` |
 | Image | from the repo root: `powershell -File scripts/build-service.ps1 storefront-web -Image` |
 
 Container: nginx on port 8080 with `GET /healthz` and `GET /readyz`.
-Configuration: `VITE_API_BASE_URL` (public, build time; default `/api`).
+
+## Reaching the services (ADR-0012)
+
+The browser only calls this app's own origin under `/api/<service>/`; the proxy strips the prefix.
+
+| Prefix | Service | Dev proxy target (`npm run dev` / `preview`) | Container env (nginx upstream) |
+|---|---|---|---|
+| `/api/product/` | product-service | `PRODUCT_API_TARGET` (default `http://localhost:8081`) | `PRODUCT_API_URL` |
+| `/api/pricing/` | pricing-service | `PRICING_API_TARGET` (default `http://localhost:8086`) | `PRICING_API_URL` |
+| `/api/inventory/` | inventory-service | `INVENTORY_API_TARGET` (default `http://localhost:8083`) | `INVENTORY_API_URL` |
+| `/api/order/` | order-service | `ORDER_API_TARGET` (default `http://localhost:8082`) | `ORDER_API_URL` |
+
+Container defaults point at `http://host.docker.internal:<port>` (services running on the host);
+override them with `docker run -e PRODUCT_API_URL=http://product-service:8081 ...` once the services run in
+Compose. nginx resolves upstreams per request, so the container starts even when a service is down.
+
+Build-time configuration (public, never secrets): `VITE_API_BASE_URL` (default `/api`), per-service
+`VITE_<SERVICE>_API_URL` overrides, `VITE_LOCALE` (display formatting, default `tr-TR`).
+
+## Code layout
+
+- `src/services/api/` — the only place that calls `fetch`: `http.ts` (problem details, ETag, traceparent),
+  one client per service, `generated/` types from `contracts/openapi` (`npm run api:generate`).
+- `src/features/<feature>/` — pages and forms. `src/lib/money.ts` — integer minor units, display only.

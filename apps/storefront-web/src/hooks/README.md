@@ -1,3 +1,3 @@
 # hooks
 
-Shared React hooks local to this app. Empty in the scaffold.
+Shared React hooks local to this app: `useCart` (localStorage cart), `useSkuInfo` (prices + stock for display).
