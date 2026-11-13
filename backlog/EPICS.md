@@ -13,7 +13,7 @@ Generated from one data source; IDs `CF-0xx` keep the numbers already used in `d
 | **CF-EPIC-06** Inventory Management | Stock, reservations, saga participation. | 5, 7 | F-11, F-12 | 2/5 | 🟡 In progress |
 | **CF-EPIC-07** Pricing and Promotions | Prices, price lists, quotes, promotions. | 5, 6 | F-13 | 0/2 | 🟡 In progress |
 | **CF-EPIC-08** Order Management | Order aggregate, order creation, order history, saga orchestration. | 6, 7 | F-14, F-15 | 0/7 | 🟡 In progress |
-| **CF-EPIC-09** Payment Management | Provider adapter, authorization, void, refund. | 6, 7 | F-16 | 0/2 | ⬜ Not started |
+| **CF-EPIC-09** Payment Management | Provider adapter, authorization, void, refund. | 6, 7 | F-16 | 0/2 | 🟡 In progress |
 | **CF-EPIC-10** Shipping Management | Shipments, carrier adapter, tracking. | 7 | F-17 | 0/2 | ⬜ Not started |
 | **CF-EPIC-11** Notification Processing | Customer notifications from order, payment and shipment events. | 7 | F-18 | 0/1 | ⬜ Not started |
 | **CF-EPIC-12** Event Driven Architecture | Contracts, schema registry, compatibility, outbox/CDC, DLT tooling. | 4, 7 | F-19, F-20 | 0/5 | 🟡 In progress |
@@ -83,7 +83,7 @@ Order aggregate, order creation, order history, saga orchestration.
 
 Provider adapter, authorization, void, refund.
 
-- **F-16 Payment authorization and compensation**: [CF-016](TASKS.md#cf-016) Choose payment provider and sandbox; decide capture timing (⬜ Not started), [CF-057](TASKS.md#cf-057) payment-service: AuthorizePayment / VoidPayment with provider adapter (⬜ Not started)
+- **F-16 Payment authorization and compensation**: [CF-016](TASKS.md#cf-016) Choose payment provider and sandbox; decide capture timing (⬜ Not started), [CF-057](TASKS.md#cf-057) payment-service: AuthorizePayment / VoidPayment with provider adapter (🟡 In progress)
 
 ## CF-EPIC-10 — Shipping Management
 

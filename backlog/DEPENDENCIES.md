@@ -49,7 +49,7 @@ flowchart LR
         CF053["CF-053<br/>pricing-service: price quote API"]:::wip
         CF055["CF-055<br/>order-service: create order (202, idem"]:::todo
         CF056["CF-056<br/>order-service: order history read mode"]:::todo
-        CF057["CF-057<br/>payment-service: AuthorizePayment / Vo"]:::todo
+        CF057["CF-057<br/>payment-service: AuthorizePayment / Vo"]:::wip
     end
     subgraph P7["Phase 7: Saga and asynchronous workflows"]
         CF010["CF-010<br/>Order saga happy path end to end"]:::todo
@@ -146,7 +146,6 @@ flowchart LR
     CF050 --> CF055
     CF055 --> CF056
     CF001 --> CF016
-    CF002 --> CF057
     CF032 --> CF057
     CF055 --> CF010
     CF048 --> CF010
@@ -241,8 +240,9 @@ The first end-to-end slice proves the architecture before breadth: product creat
 |---|---|---|---|
 | [CF-052](TASKS.md#cf-052) | pricing-service: prices with ETag and ProductPriceChanged | P0 | 35 tasks |
 | [CF-001](TASKS.md#cf-001) | Accept or revise ADRs 0005-0011 | P0 | 32 tasks |
-| [CF-002](TASKS.md#cf-002) | v1 Avro schemas for the core event catalogue | P0 | 29 tasks |
 | [CF-065](TASKS.md#cf-065) | Local identity provider (Keycloak) and roles | P0 | 23 tasks |
+| [CF-057](TASKS.md#cf-057) | payment-service: AuthorizePayment / VoidPayment with provider adapter | P0 | 15 tasks |
+| [CF-002](TASKS.md#cf-002) | v1 Avro schemas for the core event catalogue | P0 | 14 tasks |
 | [CF-003](TASKS.md#cf-003) | Contract code generation tooling | P0 | 0 tasks |
 | [CF-050](TASKS.md#cf-050) | customer-service: profile and address API | P1 | 32 tasks |
 | [CF-038](TASKS.md#cf-038) | Wire application services and Toxiproxy into Compose | P1 | 15 tasks |

@@ -3,7 +3,7 @@
 Status legend: ✅ Done = verified in this repository (evidence given) · 🟡 In progress · ⛔ Blocked · ⬜ Not started.
 Generated from one data source; IDs `CF-0xx` keep the numbers already used in `docs/`. Snapshot: 2026-11-12.
 
-83 tasks — ✅ Done: 14, 🟡 In progress: 12, ⛔ Blocked: 0, ⬜ Not started: 57
+83 tasks — ✅ Done: 14, 🟡 In progress: 13, ⛔ Blocked: 0, ⬜ Not started: 56
 
 Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 
@@ -880,11 +880,11 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-057 |
-| Status | ⬜ Not started |
+| Status | 🟡 In progress — needs only the payment messages of CF-002 (dependency narrowed 2026-11-13). AuthorizePayment/VoidPayment over Kafka with inbox, fake provider (ADR-0013), outbox replies; unit 14, IT 5 (duplicate authorizes once, void replies with nothing authorized, poison -> DLT), live E2E 2026-11-13; code review approve-with-comments fixed. Open: security audit (DoD) |
 | Epic / feature | CF-EPIC-09 / F-16 Payment authorization and compensation |
 | Owning service or application | `services/payment-service` |
 | Priority | P0 |
-| Dependencies | [CF-002](TASKS.md#cf-002), [CF-032](TASKS.md#cf-032) |
+| Dependencies | [CF-032](TASKS.md#cf-032) |
 | Required agent | `kotlin-backend-engineer` |
 | Required skills | `saga-pattern`, `domain-driven-design`, `secure-backend-development` |
 

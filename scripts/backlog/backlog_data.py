@@ -256,11 +256,12 @@ task("CF-056", "F-14", 6, "order-service: order history read model and GET APIs"
 task("CF-016", "F-16", 6, "Choose payment provider and sandbox; decide capture timing", "services/payment-service", "P1", ["CF-001"], "Not started",
      "Provider selection, sandbox access and capture policy (CF-028 merged).", ["ADR accepted", "Card data never touches CommerceFlow"],
      "commerce-architect", ["architecture-decision-records", "security-review"], ["none (decision)"], ["ADR accepted"])
-task("CF-057", "F-16", 6, "payment-service: AuthorizePayment / VoidPayment with provider adapter", "services/payment-service", "P0", ["CF-002", "CF-032"], "Not started",
+task("CF-057", "F-16", 6, "payment-service: AuthorizePayment / VoidPayment with provider adapter", "services/payment-service", "P0", ["CF-032"], "In progress",
      "Anti-corruption adapter (stub until CF-016), idempotency keys toward the provider, PaymentAuthorized/Failed/Voided replies.",
      ["Duplicate command authorizes once", "Void replies even when nothing was authorized"],
      "kotlin-backend-engineer", ["saga-pattern", "domain-driven-design", "secure-backend-development"],
-     ["handler integration tests with provider stub", "duplicate command test"], ["security-audit approve"])
+     ["handler integration tests with provider stub", "duplicate command test"], ["security-audit approve"],
+     evidence="needs only the payment messages of CF-002 (dependency narrowed 2026-11-13). AuthorizePayment/VoidPayment over Kafka with inbox, fake provider (ADR-0013), outbox replies; unit 14, IT 5 (duplicate authorizes once, void replies with nothing authorized, poison -> DLT), live E2E 2026-11-13; code review approve-with-comments fixed. Open: security audit (DoD)")
 
 # ---------------------------------------------------------------- Phase 7
 task("CF-010", "F-15", 7, "Order saga happy path end to end", "services/order-service + inventory + payment", "P0", ["CF-055", "CF-048", "CF-057", "CF-038"], "Not started",
