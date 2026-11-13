@@ -32,7 +32,7 @@ internal/domain/               entities, value objects, events, repository inter
 internal/application/          use cases + port interfaces
 internal/infrastructure/       config, logging, postgres (pgx), later kafka, outbox, inbox
 internal/transport/http/       HTTP handlers (health, readiness, later API)
-migrations/                    golang-migrate SQL (000001 = outbox + inbox, 000002 = product_projection + stock_item)
+migrations/                    golang-migrate SQL (000001 = outbox + inbox, 000002 = product_projection + stock_item, 000003 = reservation + reservation_line)
 tests/integration/             Testcontainers tests (build tag "integration")
 go.mod, Makefile               own module and build (no go.work, no replace to siblings)
 Dockerfile
@@ -54,11 +54,23 @@ what the skills call `adapters`.
 
 ## Status
 
-Implemented: ProductCreated consumer (franz-go, group `inventory-service`) — validation,
-inbox dedupe in the same transaction as the stock items, capped-backoff retries for
-transient failures, DLT `cf.product.events.v1.inventory-service.dlt` for permanent ones,
-offset commit after the DB transaction, graceful shutdown; `GET /v1/stock/{sku}`;
-`/metrics` (processed/duplicate/skipped/dlt, durations, retries); OTel consumer spans
-continuing the producer trace. Tests: unit + Testcontainers (Kafka + PostgreSQL):
-processing, duplicates, poison message, transient retries, restart from committed offsets.
-Not yet: reservations (CF-048), other consumed events.
+Implemented: one franz-go consumer (group `inventory-service`) over `cf.product.events.v1`,
+`cf.inventory.commands.v1` and `cf.order.events.v1`, routed by the `eventType` header;
+inbox dedupe in the same transaction as the effects; capped-backoff retries; DLT
+`<topic>.inventory-service.dlt`; offset commit after the DB transaction; graceful shutdown.
+- ProductCreated → stock items.
+- ReserveInventory → all-or-nothing reservation with row locks (`FOR UPDATE ORDER BY sku`),
+  reply StockReserved / StockReservationFailed; a retry for the same order repeats the answer.
+- ReleaseInventory → gives back an ACTIVE reservation, always replies StockReleased.
+- OrderConfirmed → reserved stock leaves on-hand (reservation COMMITTED).
+- Expiry loop (every 30 s): ACTIVE reservations past `RESERVATION_TTL` are released with a
+  StockReleased (reason EXPIRED) so stock is never held forever if the saga stops talking.
+  The saga's own timeout must stay shorter than the TTL.
+- Saga inconsistencies (confirm without held stock, release of committed stock, retry with
+  different lines) are answered, not retried, and counted as outcome `inconsistent` (WARN log).
+- Replies go through the outbox, Avro-encoded with the contract files copied into the image
+  (`CONTRACTS_DIR`); the schema id is looked up in Schema Registry, never auto-registered.
+- HTTP: `GET /v1/stock`, `GET /v1/stock/{sku}` (ETag), `PUT /v1/stock/{sku}/on-hand` (If-Match).
+Tests: unit (domain, use cases, encoder, HTTP), Testcontainers (Kafka + PostgreSQL) incl.
+concurrent reservations without oversell, and the cross-service E2E in `tests/integration`.
+Not yet: StockLevelChanged, ProductDiscontinued, OrderCancelled, multi-replica expiry tuning.

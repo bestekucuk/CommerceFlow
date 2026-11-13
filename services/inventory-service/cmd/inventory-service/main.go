@@ -1,6 +1,6 @@
-// Command inventory-service runs the inventory bounded context: the ProductCreated
-// consumer, HTTP health/metrics/stock endpoints and a PostgreSQL pool, with graceful
-// shutdown on SIGINT/SIGTERM.
+// Command inventory-service runs the inventory bounded context: the Kafka consumer
+// (ProductCreated, saga commands, OrderConfirmed), the stock HTTP API, health and metrics,
+// with graceful shutdown on SIGINT/SIGTERM.
 package main
 
 import (
@@ -68,8 +68,26 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("schema registry client: %w", err)
 	}
-	consumer, err := kafka.NewConsumer(kafka.Config{Brokers: cfg.KafkaBrokers, ShutdownGrace: cfg.ShutdownTimeout / 2},
-		kafka.NewDecoder(srClient), application.NewRegisterProduct(store), metrics, log)
+	encoder, err := kafka.NewEncoder(cfg.ContractsDir, kafka.Published, kafka.RegistryIDs{Client: srClient})
+	if err != nil {
+		return fmt.Errorf("load contracts from %s: %w", cfg.ContractsDir, err)
+	}
+	warmCtx, warmCancel := context.WithTimeout(ctx, 5*time.Second)
+	if err := encoder.Warm(warmCtx); err != nil {
+		log.Warn("schema ids not resolved at startup; will retry on first use", "err", err)
+	}
+	warmCancel()
+	store.WithOutbox(encoder, time.Now)
+	reservations := application.NewReservations(store, time.Now, cfg.ReservationTTL)
+
+	decoder := kafka.NewDecoder(srClient)
+	routes := kafka.ReservationRoutes(decoder, reservations)
+	routes["ProductCreated"] = kafka.ProductCreatedRoute(decoder, application.NewRegisterProduct(store))
+	consumer, err := kafka.NewConsumer(kafka.Config{
+		Brokers:       cfg.KafkaBrokers,
+		Topics:        []string{kafka.Topic, kafka.CommandsTopic, kafka.OrderTopic},
+		ShutdownGrace: cfg.ShutdownTimeout / 2,
+	}, routes, metrics, log)
 	if err != nil {
 		return err
 	}
@@ -78,6 +96,8 @@ func run() error {
 		Addr: cfg.HTTPAddr,
 		Handler: transporthttp.NewRouter(pool, transporthttp.Options{
 			Stock:           store,
+			List:            store,
+			Admin:           reservations,
 			ConsumerHealthy: consumer.Healthy,
 			Metrics:         promhttp.HandlerFor(registry, promhttp.HandlerOpts{}),
 		}),
@@ -93,9 +113,28 @@ func run() error {
 		close(serveErr)
 	}()
 
+	// Expiry: release reservations the saga never confirmed or released.
+	go func() {
+		ticker := time.NewTicker(30 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				n, err := reservations.ExpireDue(ctx, 100)
+				if err != nil {
+					log.WarnContext(ctx, "reservation expiry failed", "err", err)
+				} else if n > 0 {
+					log.WarnContext(ctx, "reservations expired", "count", n)
+				}
+			}
+		}
+	}()
+
 	consumerDone := make(chan error, 1)
 	go func() {
-		log.InfoContext(ctx, "consumer started", "topic", kafka.Topic, "group", kafka.Group)
+		log.InfoContext(ctx, "consumer started", "topics", []string{kafka.Topic, kafka.CommandsTopic, kafka.OrderTopic}, "group", kafka.Group)
 		consumerDone <- consumer.Run(ctx)
 	}()
 

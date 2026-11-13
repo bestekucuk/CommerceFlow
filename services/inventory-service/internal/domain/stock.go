@@ -32,6 +32,8 @@ type StockItem struct {
 	ProductID string
 	OnHand    int
 	Reserved  int
+	// Version increases with every change; the HTTP API exposes it as the ETag.
+	Version int64
 }
 
 // NewStockItem creates an empty stock item for a SKU of a catalog product.

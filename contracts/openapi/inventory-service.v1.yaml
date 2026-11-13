@@ -1,0 +1,135 @@
+openapi: 3.1.0
+info:
+  title: inventory-service
+  version: 1.0.0
+  description: |
+    Stock per SKU. Stock items are created from ProductCreated events; staff record counts
+    with optimistic concurrency. Reservations are made only through the order saga (Kafka
+    commands ReserveInventory / ReleaseInventory), never over HTTP.
+    Authentication is not enforced yet (CF-068); MVP runs on localhost only.
+# Explicitly no authentication yet: JWT resource-server security arrives with CF-068.
+security: []
+servers:
+  - url: http://localhost:8083
+    description: local Compose stack
+paths:
+  /v1/stock:
+    get:
+      operationId: listStock
+      summary: Stock of the given SKUs, or the first 200 items by SKU
+      parameters:
+        - name: sku
+          in: query
+          required: false
+          description: Repeat for several SKUs (at most 100). Unknown SKUs are omitted.
+          schema:
+            type: array
+            maxItems: 100
+            items: { $ref: "#/components/schemas/SkuCode" }
+          style: form
+          explode: true
+      responses:
+        "200":
+          description: Stock items
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/StockItem" }
+        "400": { $ref: "#/components/responses/Problem" }
+  /v1/stock/{sku}:
+    get:
+      operationId: getStock
+      summary: Stock of one SKU; ETag carries its version
+      parameters:
+        - $ref: "#/components/parameters/Sku"
+      responses:
+        "200":
+          description: The stock item
+          headers:
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StockItem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/stock/{sku}/on-hand:
+    put:
+      operationId: setOnHand
+      summary: Record a stock count for a SKU
+      description: |
+        Requires `If-Match` with the ETag from GET (428 without, 412 when the item changed);
+        `If-Match: *` matches any version, weak ETags never match. The count may not be
+        lower than what is reserved for open orders (409 stock-below-reserved).
+      parameters:
+        - $ref: "#/components/parameters/Sku"
+        - name: If-Match
+          in: header
+          required: false
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [onHand]
+              properties:
+                onHand: { type: integer, minimum: 0, description: "Integers only; decimals and strings are rejected (400)" }
+            example: { onHand: 25 }
+      responses:
+        "200":
+          description: Recorded
+          headers:
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StockItem" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "412": { $ref: "#/components/responses/Problem" }
+        "428": { $ref: "#/components/responses/Problem" }
+components:
+  parameters:
+    Sku:
+      name: sku
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/SkuCode" }
+  headers:
+    ETag:
+      description: Quoted stock version, e.g. "3"; send it back in If-Match
+      schema: { type: string }
+  responses:
+    Problem:
+      description: |
+        RFC 9457 problem details: invalid-request 400, not-found 404, stock-below-reserved 409,
+        precondition-failed 412, precondition-required 428
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+  schemas:
+    SkuCode:
+      type: string
+      pattern: "^[A-Z0-9][A-Z0-9-]{2,39}$"
+    StockItem:
+      type: object
+      required: [sku, productId, onHand, reserved, available, version]
+      properties:
+        sku: { $ref: "#/components/schemas/SkuCode" }
+        productId: { type: string, format: uuid }
+        onHand: { type: integer, description: Counted stock in the warehouse }
+        reserved: { type: integer, description: Held for orders that are not confirmed yet }
+        available: { type: integer, description: "onHand - reserved: what can still be sold" }
+        version: { type: integer, format: int64 }
+    Problem:
+      type: object
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }

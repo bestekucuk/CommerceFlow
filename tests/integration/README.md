@@ -8,6 +8,7 @@ Tests that cover a single service live inside that service's folder.
 | Test | Covers | Tag |
 |---|---|---|
 | `product_cdc_e2e_test.go` | HTTP → product-service (product + outbox, one tx) → WAL → Debezium Outbox Event Router → `cf.product.events.v1` (key, headers, Avro envelope) → inventory-service consumer (inbox) → stock item; one correlation id and one trace in Tempo | `e2e` |
+| `inventory_saga_e2e_test.go` | stock count over HTTP with ETag/If-Match → `ReserveInventory` on `cf.inventory.commands.v1` → inventory-service (inbox, row locks, outbox) → Debezium → `StockReserved` on `cf.inventory.events.v1`, decoded with the registered writer schema (pinned lookup) and causation/correlation ids → `ReleaseInventory` → `StockReleased`, stock back | `e2e` |
 
 ## Running
 

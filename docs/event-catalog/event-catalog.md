@@ -1,11 +1,14 @@
 # Event catalogue (detailed)
 
-Status: **ProductCreated v1 implemented** (produced by product-service, consumed by
-inventory-service). **Schemas written and registered locally, no producer or consumer yet**
-(MVP saga, CF-002): `Money`, ReserveInventory, ReleaseInventory, StockReserved,
-StockReservationFailed, StockReleased, AuthorizePayment, VoidPayment, PaymentAuthorized,
-PaymentFailed, PaymentVoided, OrderCreated, OrderConfirmed, OrderRejected. All other events
-are **planned** definitions. The summary table used by tooling is in [README.md](README.md).
+Status:
+- **Implemented end to end:** ProductCreated (product-service → inventory-service).
+- **Implemented on the inventory side** (verified with tests and the live E2E; order-service
+  does not send them yet): ReserveInventory and ReleaseInventory consumed; StockReserved,
+  StockReservationFailed and StockReleased produced; OrderConfirmed consumed.
+- **Schemas written and registered locally, no producer or consumer yet:** `Money`,
+  AuthorizePayment, VoidPayment, PaymentAuthorized, PaymentFailed, PaymentVoided,
+  OrderCreated, OrderRejected.
+- All other events are **planned** definitions. The summary table used by tooling is in [README.md](README.md).
 
 ## 1. Rules that apply to every event
 
@@ -154,8 +157,11 @@ unavailable: array<record UnavailableLine { sku: string, requested: int, availab
 
 ```text
 orderId: uuid
-reservationId: uuid?          # null when nothing had been reserved
+reservationId: uuid?          # null when nothing was released (nothing reserved, or the stock was already committed)
 reason: enum ReleaseReason { SAGA_COMPENSATION, ORDER_CANCELLED, EXPIRED, UNKNOWN } default UNKNOWN
+# EXPIRED: sent unprompted by inventory's expiry loop (causationId null) when the saga left a
+# reservation ACTIVE past its deadline; a later OrderConfirmed for that order is flagged as
+# inconsistent and takes no stock. UNKNOWN with null reservationId: release of committed stock.
 ```
 
 ### 2.7 OrderCreated

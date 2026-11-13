@@ -28,10 +28,12 @@ type Options struct {
 	// ConsumerHealthy is false while the Kafka consumer retries a transient failure.
 	ConsumerHealthy func() bool
 	Metrics         http.Handler
+	List            StockLister
+	Admin           StockAdmin
 }
 
 // NewRouter returns the HTTP handler: /healthz (liveness), /readyz (database and consumer),
-// /metrics (Prometheus) and GET /v1/stock/{sku}.
+// /metrics (Prometheus) and the stock API (contracts/openapi/inventory-service.v1.yaml).
 func NewRouter(db ReadinessChecker, opts ...Options) http.Handler {
 	var o Options
 	if len(opts) > 0 {
@@ -68,12 +70,16 @@ func NewRouter(db ReadinessChecker, opts ...Options) http.Handler {
 				slog.ErrorContext(r.Context(), "read stock failed", "err", err)
 				writeProblem(w, http.StatusInternalServerError, "internal", "Internal error")
 			default:
-				writeJSON(w, http.StatusOK, map[string]any{
-					"sku": item.SKU, "productId": item.ProductID, "onHand": item.OnHand,
-					"reserved": item.Reserved, "available": item.Available(),
-				})
+				w.Header().Set("ETag", etag(item.Version))
+				writeJSON(w, http.StatusOK, stockJSON(item))
 			}
 		})
+	}
+	if o.List != nil {
+		mux.HandleFunc("GET /v1/stock", listStock(o.List))
+	}
+	if o.Admin != nil {
+		mux.HandleFunc("PUT /v1/stock/{sku}/on-hand", setOnHand(o.Admin))
 	}
 	return mux
 }

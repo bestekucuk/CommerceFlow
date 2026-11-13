@@ -1,4 +1,4 @@
-// Package kafka contains the Kafka adapters: Avro decoding and the ProductCreated consumer.
+// Package kafka contains the Kafka adapters: Avro decoding/encoding and the consumer.
 package kafka
 
 import (
@@ -13,6 +13,7 @@ import (
 	"github.com/twmb/franz-go/pkg/sr"
 
 	"github.com/commerceflow/commerceflow/services/inventory-service/internal/application"
+	"github.com/commerceflow/commerceflow/services/inventory-service/internal/domain"
 )
 
 // ErrUndecodable marks payloads that can never be decoded (permanent -> DLT).
@@ -21,18 +22,8 @@ var ErrUndecodable = errors.New("undecodable payload")
 // productCreatedRecord mirrors contracts/events/product/ProductCreated.v1.avsc. Decoding
 // uses the WRITER schema from the registry, so added optional fields are ignored safely.
 type productCreatedRecord struct {
-	Metadata struct {
-		EventID       string    `avro:"eventId"`
-		EventType     string    `avro:"eventType"`
-		AggregateType string    `avro:"aggregateType"`
-		AggregateID   string    `avro:"aggregateId"`
-		OccurredAt    time.Time `avro:"occurredAt"`
-		SchemaVersion int       `avro:"schemaVersion"`
-		CorrelationID string    `avro:"correlationId"`
-		CausationID   *string   `avro:"causationId"`
-		Producer      string    `avro:"producer"`
-	} `avro:"metadata"`
-	Payload struct {
+	Metadata metadataRecord `avro:"metadata"`
+	Payload  struct {
 		ProductID  string  `avro:"productId"`
 		Name       string  `avro:"name"`
 		CategoryID *string `avro:"categoryId"`
@@ -41,6 +32,52 @@ type productCreatedRecord struct {
 			SKU  string `avro:"sku"`
 			Name string `avro:"name"`
 		} `avro:"skus"`
+	} `avro:"payload"`
+}
+
+// metadataRecord mirrors contracts/events/common/EventMetadata.v1.avsc.
+type metadataRecord struct {
+	EventID       string    `avro:"eventId"`
+	EventType     string    `avro:"eventType"`
+	AggregateType string    `avro:"aggregateType"`
+	AggregateID   string    `avro:"aggregateId"`
+	OccurredAt    time.Time `avro:"occurredAt"`
+	SchemaVersion int       `avro:"schemaVersion"`
+	CorrelationID string    `avro:"correlationId"`
+	CausationID   *string   `avro:"causationId"`
+	Producer      string    `avro:"producer"`
+}
+
+func (m metadataRecord) meta() application.MessageMeta {
+	return application.MessageMeta{EventID: m.EventID, EventType: m.EventType, AggregateID: m.AggregateID,
+		SchemaVersion: m.SchemaVersion, CorrelationID: m.CorrelationID}
+}
+
+// Records of the saga messages this service consumes (fields it does not need are skipped).
+type reserveInventoryRecord struct {
+	Metadata metadataRecord `avro:"metadata"`
+	Payload  struct {
+		OrderID string `avro:"orderId"`
+		Lines   []struct {
+			SKU      string `avro:"sku"`
+			Quantity int    `avro:"quantity"`
+		} `avro:"lines"`
+	} `avro:"payload"`
+}
+
+type releaseInventoryRecord struct {
+	Metadata metadataRecord `avro:"metadata"`
+	Payload  struct {
+		OrderID string `avro:"orderId"`
+		Reason  string `avro:"reason"`
+	} `avro:"payload"`
+}
+
+type orderConfirmedRecord struct {
+	Metadata metadataRecord `avro:"metadata"`
+	Payload  struct {
+		OrderID       string `avro:"orderId"`
+		ReservationID string `avro:"reservationId"`
 	} `avro:"payload"`
 }
 
@@ -83,19 +120,58 @@ func (d *Decoder) schema(ctx context.Context, id int) (avro.Schema, error) {
 	return parsed, nil
 }
 
-// DecodeProductCreated decodes a record value into the application event.
-func (d *Decoder) DecodeProductCreated(ctx context.Context, value []byte) (application.ProductCreated, error) {
+// decode unmarshals Confluent-framed Avro into out using the writer schema.
+func (d *Decoder) decode(ctx context.Context, value []byte, out any) error {
 	if len(value) < 5 || value[0] != 0 {
-		return application.ProductCreated{}, fmt.Errorf("%w: not Confluent Avro framing", ErrUndecodable)
+		return fmt.Errorf("%w: not Confluent Avro framing", ErrUndecodable)
 	}
 	id := int(binary.BigEndian.Uint32(value[1:5]))
 	schema, err := d.schema(ctx, id)
 	if err != nil {
-		return application.ProductCreated{}, err
+		return err
 	}
+	if err := avro.Unmarshal(schema, value[5:], out); err != nil {
+		return fmt.Errorf("%w: %v", ErrUndecodable, err)
+	}
+	return nil
+}
+
+// DecodeReserveInventory decodes the saga command.
+func (d *Decoder) DecodeReserveInventory(ctx context.Context, value []byte) (application.ReserveInventory, error) {
+	var rec reserveInventoryRecord
+	if err := d.decode(ctx, value, &rec); err != nil {
+		return application.ReserveInventory{}, err
+	}
+	c := application.ReserveInventory{MessageMeta: rec.Metadata.meta(), OrderID: rec.Payload.OrderID}
+	for _, l := range rec.Payload.Lines {
+		c.Lines = append(c.Lines, domain.Line{SKU: domain.SKU(l.SKU), Quantity: l.Quantity})
+	}
+	return c, nil
+}
+
+// DecodeReleaseInventory decodes the compensation command.
+func (d *Decoder) DecodeReleaseInventory(ctx context.Context, value []byte) (application.ReleaseInventory, error) {
+	var rec releaseInventoryRecord
+	if err := d.decode(ctx, value, &rec); err != nil {
+		return application.ReleaseInventory{}, err
+	}
+	return application.ReleaseInventory{MessageMeta: rec.Metadata.meta(), OrderID: rec.Payload.OrderID, Reason: rec.Payload.Reason}, nil
+}
+
+// DecodeOrderConfirmed decodes the saga pivot event.
+func (d *Decoder) DecodeOrderConfirmed(ctx context.Context, value []byte) (application.OrderConfirmed, error) {
+	var rec orderConfirmedRecord
+	if err := d.decode(ctx, value, &rec); err != nil {
+		return application.OrderConfirmed{}, err
+	}
+	return application.OrderConfirmed{MessageMeta: rec.Metadata.meta(), OrderID: rec.Payload.OrderID, ReservationID: rec.Payload.ReservationID}, nil
+}
+
+// DecodeProductCreated decodes a record value into the application event.
+func (d *Decoder) DecodeProductCreated(ctx context.Context, value []byte) (application.ProductCreated, error) {
 	var rec productCreatedRecord
-	if err := avro.Unmarshal(schema, value[5:], &rec); err != nil {
-		return application.ProductCreated{}, fmt.Errorf("%w: %v", ErrUndecodable, err)
+	if err := d.decode(ctx, value, &rec); err != nil {
+		return application.ProductCreated{}, err
 	}
 	ev := application.ProductCreated{
 		EventID:       rec.Metadata.EventID,

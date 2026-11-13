@@ -18,21 +18,44 @@ import (
 	"github.com/commerceflow/commerceflow/services/inventory-service/internal/application"
 )
 
-// Topic and consumer group of this consumer.
+// Topics and consumer group of this service.
 const (
-	Topic    = "cf.product.events.v1"
-	Group    = "inventory-service"
-	DLTTopic = Topic + ".inventory-service.dlt"
+	Topic         = "cf.product.events.v1" // ProductCreated
+	CommandsTopic = "cf.inventory.commands.v1"
+	OrderTopic    = "cf.order.events.v1"
+	Group         = "inventory-service"
+	DLTTopic      = Topic + ".inventory-service.dlt"
 )
+
+// DLTFor returns this consumer's dead-letter topic for a source topic.
+func DLTFor(topic string) string { return topic + ".inventory-service.dlt" }
 
 // Handler processes one decoded ProductCreated event.
 type Handler interface {
 	Handle(ctx context.Context, e application.ProductCreated) (application.Outcome, error)
 }
 
+// Message is one Kafka record as the routes see it.
+type Message struct {
+	Topic   string
+	Key     string
+	Value   []byte
+	Headers map[string]string
+}
+
+// Route decodes and handles one message type and returns the decoded envelope (for logs
+// and spans). Errors wrapping application.ErrInvalidEvent or ErrUndecodable are permanent
+// (DLT); others are retried.
+type Route func(ctx context.Context, m Message) (application.Outcome, application.MessageMeta, error)
+
+// Routes maps the eventType header to its route; other types are skipped.
+type Routes map[string]Route
+
 // Config tunes the consumer.
 type Config struct {
 	Brokers []string
+	// Topics to consume (default: Topic).
+	Topics []string
 	// Backoff for transient failures: first wait, doubled up to MaxBackoff. Retries continue
 	// until the failure clears or shutdown begins; the record is never skipped.
 	InitialBackoff time.Duration
@@ -41,14 +64,13 @@ type Config struct {
 	ShutdownGrace time.Duration
 }
 
-// Consumer reads ProductCreated events with at-least-once delivery: offsets are committed
+// Consumer reads the configured topics with at-least-once delivery: offsets are committed
 // only after the database transaction committed. Duplicates are removed by the inbox in
 // the handler; the combination gives effectively-once EFFECTS, not exactly-once delivery.
 type Consumer struct {
 	cfg     Config
 	client  *kgo.Client
-	decoder *Decoder
-	handler Handler
+	routes  Routes
 	metrics *Metrics
 	log     *slog.Logger
 	healthy atomic.Bool
@@ -56,7 +78,10 @@ type Consumer struct {
 }
 
 // NewConsumer creates the Kafka client (manual commits, read_committed).
-func NewConsumer(cfg Config, decoder *Decoder, handler Handler, metrics *Metrics, log *slog.Logger) (*Consumer, error) {
+func NewConsumer(cfg Config, routes Routes, metrics *Metrics, log *slog.Logger) (*Consumer, error) {
+	if len(cfg.Topics) == 0 {
+		cfg.Topics = []string{Topic}
+	}
 	if cfg.InitialBackoff <= 0 {
 		cfg.InitialBackoff = 500 * time.Millisecond
 	}
@@ -69,7 +94,7 @@ func NewConsumer(cfg Config, decoder *Decoder, handler Handler, metrics *Metrics
 	cl, err := kgo.NewClient(
 		kgo.SeedBrokers(cfg.Brokers...),
 		kgo.ConsumerGroup(Group),
-		kgo.ConsumeTopics(Topic),
+		kgo.ConsumeTopics(cfg.Topics...),
 		kgo.DisableAutoCommit(),
 		kgo.FetchIsolationLevel(kgo.ReadCommitted()),
 		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()),
@@ -78,7 +103,7 @@ func NewConsumer(cfg Config, decoder *Decoder, handler Handler, metrics *Metrics
 	if err != nil {
 		return nil, fmt.Errorf("kafka client: %w", err)
 	}
-	c := &Consumer{cfg: cfg, client: cl, decoder: decoder, handler: handler, metrics: metrics, log: log,
+	c := &Consumer{cfg: cfg, client: cl, routes: routes, metrics: metrics, log: log,
 		tracer: otel.Tracer("inventory-service/kafka")}
 	c.healthy.Store(true)
 	return c, nil
@@ -135,54 +160,55 @@ func (c *Consumer) Run(ctx context.Context) error {
 	}
 }
 
-// process handles one record: decode, validate, handle with retries, or dead-letter.
+// process handles one record: route by eventType, handle with retries, or dead-letter.
 // It returns an error only when shutdown interrupted a retry.
 func (c *Consumer) process(ctx context.Context, r *kgo.Record) error {
 	start := time.Now()
 	hdr := headers(r)
 	rctx := otel.GetTextMapPropagator().Extract(ctx, headerCarrier(r.Headers))
-	rctx, span := c.tracer.Start(rctx, Topic+" process", trace.WithSpanKind(trace.SpanKindConsumer),
+	rctx, span := c.tracer.Start(rctx, r.Topic+" process", trace.WithSpanKind(trace.SpanKindConsumer),
 		trace.WithAttributes(
 			attribute.String("messaging.system", "kafka"),
 			attribute.String("messaging.destination.name", r.Topic),
 			attribute.String("messaging.kafka.consumer.group", Group),
 			attribute.Int64("messaging.kafka.message.offset", r.Offset),
 			attribute.String("messaging.message.id", hdr["id"]),
+			attribute.String("commerceflow.event_type", hdr["eventType"]),
+			attribute.String("commerceflow.key", string(r.Key)),
 		))
 	defer span.End()
-	log := c.log.With("topic", r.Topic, "partition", r.Partition, "offset", r.Offset, "event_id", hdr["id"])
+	log := c.log.With("topic", r.Topic, "partition", r.Partition, "offset", r.Offset, "event_id", hdr["id"],
+		"event_type", hdr["eventType"], "key", string(r.Key))
 
-	if hdr["eventType"] != "ProductCreated" {
+	route, ok := c.routes[hdr["eventType"]]
+	if !ok {
 		c.metrics.observe(r.Topic, "skipped", start)
-		log.DebugContext(rctx, "skipping event type not handled here", "event_type", hdr["eventType"])
+		log.DebugContext(rctx, "skipping event type not handled here")
 		return nil
 	}
+	msg := Message{Topic: r.Topic, Key: string(r.Key), Value: r.Value, Headers: hdr}
 
-	var event application.ProductCreated
-	decoded := false
 	backoff := c.cfg.InitialBackoff
+	annotated := false
 	for attempt := 1; ; attempt++ {
-		var err error
-		if !decoded {
-			event, err = c.decode(rctx, r, hdr)
-			if err == nil {
-				decoded = true
-				span.SetAttributes(attribute.String("commerceflow.correlation_id", event.CorrelationID),
-					attribute.String("commerceflow.product.id", event.ProductID))
-				log = log.With("correlation_id", event.CorrelationID, "product_id", event.ProductID)
-			}
-		}
-		var outcome application.Outcome
-		if err == nil {
-			// the transaction must finish even if shutdown starts meanwhile
-			hctx, cancel := context.WithTimeout(context.WithoutCancel(rctx), c.cfg.ShutdownGrace)
-			outcome, err = c.handler.Handle(hctx, event)
-			cancel()
+		// the transaction must finish even if shutdown starts meanwhile
+		hctx, cancel := context.WithTimeout(context.WithoutCancel(rctx), c.cfg.ShutdownGrace)
+		outcome, meta, err := route(hctx, msg)
+		cancel()
+		if meta.CorrelationID != "" && !annotated {
+			annotated = true
+			span.SetAttributes(attribute.String("commerceflow.correlation_id", meta.CorrelationID))
+			log = log.With("correlation_id", meta.CorrelationID)
 		}
 		if err == nil {
 			c.healthy.Store(true)
 			c.metrics.observe(r.Topic, string(outcome), start)
-			log.InfoContext(rctx, "event handled", "outcome", outcome, "attempt", attempt)
+			if outcome == application.OutcomeInconsistent {
+				span.SetStatus(codes.Error, "saga inconsistency")
+				log.WarnContext(rctx, "saga inconsistency: message answered, state not changed as requested", "outcome", outcome, "attempt", attempt)
+			} else {
+				log.InfoContext(rctx, "event handled", "outcome", outcome, "attempt", attempt)
+			}
 			return nil
 		}
 		if isPermanent(err) {
@@ -215,20 +241,71 @@ func (c *Consumer) process(ctx context.Context, r *kgo.Record) error {
 	}
 }
 
-// decode turns the record into the application event and checks that headers, key and
-// envelope agree. Disagreement is permanent (the record can never become valid).
-func (c *Consumer) decode(ctx context.Context, r *kgo.Record, hdr map[string]string) (application.ProductCreated, error) {
-	event, err := c.decoder.DecodeProductCreated(ctx, r.Value)
-	if err != nil {
-		return event, err
+// checkEnvelope verifies that headers and key agree with the decoded metadata.
+// Disagreement is permanent (the record can never become valid).
+func checkEnvelope(m Message, meta application.MessageMeta) error {
+	if m.Headers["id"] != "" && m.Headers["id"] != meta.EventID {
+		return fmt.Errorf("%w: header id %s differs from metadata.eventId %s", application.ErrInvalidEvent, m.Headers["id"], meta.EventID)
 	}
-	if hdr["id"] != "" && hdr["id"] != event.EventID {
-		return event, fmt.Errorf("%w: header id %s differs from metadata.eventId %s", application.ErrInvalidEvent, hdr["id"], event.EventID)
+	if m.Key != meta.AggregateID {
+		return fmt.Errorf("%w: key %q differs from aggregateId %q", application.ErrInvalidEvent, m.Key, meta.AggregateID)
 	}
-	if string(r.Key) != event.AggregateID {
-		return event, fmt.Errorf("%w: key %q differs from aggregateId %q", application.ErrInvalidEvent, r.Key, event.AggregateID)
+	return nil
+}
+
+// ProductCreatedRoute decodes ProductCreated and hands it to h.
+func ProductCreatedRoute(d *Decoder, h Handler) Route {
+	return func(ctx context.Context, m Message) (application.Outcome, application.MessageMeta, error) {
+		e, err := d.DecodeProductCreated(ctx, m.Value)
+		if err != nil {
+			return "", application.MessageMeta{}, err
+		}
+		meta := application.MessageMeta{EventID: e.EventID, AggregateID: e.AggregateID, CorrelationID: e.CorrelationID}
+		if err := checkEnvelope(m, meta); err != nil {
+			return "", meta, err
+		}
+		out, err := h.Handle(ctx, e)
+		return out, meta, err
 	}
-	return event, nil
+}
+
+// ReservationRoutes wires the saga messages to the reservation use cases.
+func ReservationRoutes(d *Decoder, u *application.Reservations) Routes {
+	return Routes{
+		"ReserveInventory": func(ctx context.Context, m Message) (application.Outcome, application.MessageMeta, error) {
+			c, err := d.DecodeReserveInventory(ctx, m.Value)
+			if err != nil {
+				return "", c.MessageMeta, err
+			}
+			if err := checkEnvelope(m, c.MessageMeta); err != nil {
+				return "", c.MessageMeta, err
+			}
+			out, err := u.Reserve(ctx, c)
+			return out, c.MessageMeta, err
+		},
+		"ReleaseInventory": func(ctx context.Context, m Message) (application.Outcome, application.MessageMeta, error) {
+			c, err := d.DecodeReleaseInventory(ctx, m.Value)
+			if err != nil {
+				return "", c.MessageMeta, err
+			}
+			if err := checkEnvelope(m, c.MessageMeta); err != nil {
+				return "", c.MessageMeta, err
+			}
+			out, err := u.Release(ctx, c)
+			return out, c.MessageMeta, err
+		},
+		"OrderConfirmed": func(ctx context.Context, m Message) (application.Outcome, application.MessageMeta, error) {
+			e, err := d.DecodeOrderConfirmed(ctx, m.Value)
+			if err != nil {
+				return "", e.MessageMeta, err
+			}
+			if err := checkEnvelope(m, e.MessageMeta); err != nil {
+				return "", e.MessageMeta, err
+			}
+			out, err := u.Commit(ctx, e)
+			return out, e.MessageMeta, err
+		},
+	}
 }
 
 func isPermanent(err error) bool {
@@ -237,7 +314,7 @@ func isPermanent(err error) bool {
 
 func (c *Consumer) deadLetter(ctx context.Context, r *kgo.Record, cause error, attempts int) error {
 	dlt := &kgo.Record{
-		Topic: DLTTopic,
+		Topic: DLTFor(r.Topic),
 		Key:   r.Key,
 		Value: r.Value,
 		Headers: append(append([]kgo.RecordHeader{}, r.Headers...),
@@ -251,7 +328,7 @@ func (c *Consumer) deadLetter(ctx context.Context, r *kgo.Record, cause error, a
 	pctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer cancel()
 	if err := c.client.ProduceSync(pctx, dlt).FirstErr(); err != nil {
-		return fmt.Errorf("publish to %s: %w", DLTTopic, err)
+		return fmt.Errorf("publish to %s: %w", DLTFor(r.Topic), err)
 	}
 	return nil
 }

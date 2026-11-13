@@ -15,13 +15,18 @@ type Config struct {
 	DatabaseURL       string
 	KafkaBrokers      []string
 	SchemaRegistryURL string
-	ShutdownTimeout   time.Duration
-	LogLevel          slog.Level
+	// ContractsDir holds contracts/events (copied into the image) for pinned writer schemas.
+	ContractsDir string
+	// ReservationTTL bounds how long unconfirmed stock is held for an order.
+	ReservationTTL  time.Duration
+	ShutdownTimeout time.Duration
+	LogLevel        slog.Level
 }
 
 // Load reads configuration through getenv (os.Getenv in production) and validates it.
 func Load(getenv func(string) string, defaultAddr string) (Config, error) {
-	cfg := Config{HTTPAddr: defaultAddr, ShutdownTimeout: 20 * time.Second, LogLevel: slog.LevelInfo}
+	cfg := Config{HTTPAddr: defaultAddr, ShutdownTimeout: 20 * time.Second, LogLevel: slog.LevelInfo,
+		ContractsDir: "/contracts/events", ReservationTTL: 15 * time.Minute}
 	var errs []error
 
 	if v := getenv("HTTP_ADDR"); v != "" {
@@ -42,6 +47,17 @@ func Load(getenv func(string) string, defaultAddr string) (Config, error) {
 	cfg.SchemaRegistryURL = getenv("SCHEMA_REGISTRY_URL")
 	if cfg.SchemaRegistryURL == "" {
 		errs = append(errs, errors.New("SCHEMA_REGISTRY_URL is required"))
+	}
+	if v := getenv("CONTRACTS_DIR"); v != "" {
+		cfg.ContractsDir = v
+	}
+	if v := getenv("RESERVATION_TTL"); v != "" {
+		d, err := time.ParseDuration(v)
+		if err != nil || d <= 0 {
+			errs = append(errs, fmt.Errorf("RESERVATION_TTL must be a positive duration, got %q", v))
+		} else {
+			cfg.ReservationTTL = d
+		}
 	}
 	if v := getenv("SHUTDOWN_TIMEOUT"); v != "" {
 		d, err := time.ParseDuration(v)

@@ -92,7 +92,8 @@ func setup(ctx context.Context, m *testing.M) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	if _, err := kadm.NewClient(admin).CreateTopics(ctx, 3, 1, nil, kafka.Topic, kafka.DLTTopic); err != nil {
+	if _, err := kadm.NewClient(admin).CreateTopics(ctx, 3, 1, nil, kafka.Topic, kafka.DLTTopic,
+		kafka.CommandsTopic, kafka.DLTFor(kafka.CommandsTopic), kafka.OrderTopic, kafka.DLTFor(kafka.OrderTopic)); err != nil {
 		return 0, fmt.Errorf("create topics: %w", err)
 	}
 	admin.Close()
@@ -114,10 +115,16 @@ type runningConsumer struct {
 
 func startConsumer(t *testing.T, handler kafka.Handler) *runningConsumer {
 	t.Helper()
+	routes := kafka.Routes{"ProductCreated": kafka.ProductCreatedRoute(kafka.NewDecoder(testsupport.StaticRegistry{schemaID: schema}), handler)}
+	return startRoutes(t, routes, []string{kafka.Topic})
+}
+
+// startRoutes runs a consumer for the given topics and routes until the test ends.
+func startRoutes(t *testing.T, routes kafka.Routes, topics []string) *runningConsumer {
+	t.Helper()
 	metrics := kafka.NewMetrics(prometheus.NewRegistry())
-	c, err := kafka.NewConsumer(kafka.Config{Brokers: brokers, InitialBackoff: 100 * time.Millisecond, MaxBackoff: 400 * time.Millisecond},
-		kafka.NewDecoder(testsupport.StaticRegistry{schemaID: schema}), handler, metrics,
-		slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})))
+	c, err := kafka.NewConsumer(kafka.Config{Brokers: brokers, Topics: topics, InitialBackoff: 100 * time.Millisecond, MaxBackoff: 400 * time.Millisecond},
+		routes, metrics, slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,12 +157,17 @@ func (rc *runningConsumer) count(outcome string) float64 {
 
 func produce(t *testing.T, key string, value []byte, eventType, id string) {
 	t.Helper()
+	produceTo(t, kafka.Topic, key, value, eventType, id)
+}
+
+func produceTo(t *testing.T, topic, key string, value []byte, eventType, id string) {
+	t.Helper()
 	cl, err := kgo.NewClient(kgo.SeedBrokers(brokers...))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer cl.Close()
-	rec := &kgo.Record{Topic: kafka.Topic, Key: []byte(key), Value: value, Headers: []kgo.RecordHeader{
+	rec := &kgo.Record{Topic: topic, Key: []byte(key), Value: value, Headers: []kgo.RecordHeader{
 		{Key: "id", Value: []byte(id)}, {Key: "eventType", Value: []byte(eventType)},
 		{Key: "traceparent", Value: []byte("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01")},
 	}}

@@ -6,7 +6,7 @@
     infrastructure/scripts/migrate.ps1 -Service product; -Service inventory
     infrastructure/scripts/register-schemas.ps1
     docker compose --profile apps up -d --build product-service inventory-service
-    infrastructure/scripts/register-connectors.ps1 -Service product
+    infrastructure/scripts/register-connectors.ps1 -Service product; -Service inventory
 .EXAMPLE
   powershell -File tests/integration/run-e2e.ps1
 #>
