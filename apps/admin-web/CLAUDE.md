@@ -24,7 +24,8 @@ src/
   app/          App root, routing and providers (later)
   features/     one folder per feature
   components/   app-local UI components (AppShell)
-  services/     configuration and API clients (generated from contracts/openapi later)
+  services/     configuration and API clients (services/api; types generated from contracts/openapi)
+  lib/          pure helpers (money formatting)
   hooks/        app-local hooks
   types/        shared TypeScript types for this app
 tests/
@@ -44,4 +45,9 @@ Dockerfile, nginx.conf   static build served by nginx (healthz/readyz)
 
 ## Status
 
-Buildable scaffold — app shell, unit and E2E smoke tests. No features yet.
+**MVP screens (CF-066, without login).** Product list (cursor pages; the list endpoint is an assumed
+shape until product-service publishes it), create product with SKUs (react-hook-form + zod), and per SKU:
+set price (PUT with If-Match; 412/428 show a re-read prompt) and record on-hand stock (PUT with If-Match;
+409 stock-below-reserved explained). Unit tests with Vitest + Testing Library (fetch mocked).
+
+See README.md for the proxy prefixes and configuration.

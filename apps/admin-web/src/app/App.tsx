@@ -1,13 +1,33 @@
+import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "../components/AppShell";
-import { appConfig } from "../services/config";
+import { CreateProductPage } from "../features/products/CreateProductPage";
+import { ProductDetailPage } from "../features/products/ProductDetailPage";
+import { ProductListPage } from "../features/products/ProductListPage";
+import { createQueryClient } from "./queryClient";
 
-export function App() {
+export function AppRoutes() {
   return (
     <AppShell title="CommerceFlow Admin">
-      <p>Scaffold only — no features yet.</p>
-      <p>
-        API base URL: <code>{appConfig.apiBaseUrl}</code>
-      </p>
+      <Routes>
+        <Route path="/" element={<Navigate to="/products" replace />} />
+        <Route path="/products" element={<ProductListPage />} />
+        <Route path="/products/new" element={<CreateProductPage />} />
+        <Route path="/products/:productId" element={<ProductDetailPage />} />
+        <Route path="*" element={<p>Page not found.</p>} />
+      </Routes>
     </AppShell>
+  );
+}
+
+export function App({ queryClient }: { queryClient?: QueryClient }) {
+  const [client] = useState(() => queryClient ?? createQueryClient());
+  return (
+    <QueryClientProvider client={client}>
+      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <AppRoutes />
+      </BrowserRouter>
+    </QueryClientProvider>
   );
 }

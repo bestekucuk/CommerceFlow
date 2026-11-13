@@ -1,3 +1,9 @@
 export type AppConfig = {
+  /** Prefix of the app's own reverse proxy (Vite dev proxy, nginx in the image). */
   apiBaseUrl: string;
+  productApiUrl: string;
+  pricingApiUrl: string;
+  inventoryApiUrl: string;
+  /** BCP 47 locale used for display formatting only. */
+  locale: string;
 };

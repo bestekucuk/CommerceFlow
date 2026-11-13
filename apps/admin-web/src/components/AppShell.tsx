@@ -1,17 +1,55 @@
 import type { ReactNode } from "react";
+import { NavLink } from "react-router-dom";
 
 type AppShellProps = {
   title: string;
   children: ReactNode;
 };
 
+const BoxIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+    <path d="M21 8 12 3 3 8v8l9 5 9-5V8Z" strokeLinejoin="round" />
+    <path d="m3 8 9 5 9-5M12 13v8" strokeLinejoin="round" />
+  </svg>
+);
+
+const PlusIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+    <rect x="3" y="3" width="18" height="18" rx="5" />
+    <path d="M12 8v8M8 12h8" strokeLinecap="round" />
+  </svg>
+);
+
 export function AppShell({ title, children }: AppShellProps) {
   return (
-    <>
-      <header>
-        <h1>{title}</h1>
-      </header>
-      <main>{children}</main>
-    </>
+    <div className="layout">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-mark" aria-hidden="true">
+            CF
+          </div>
+          <h1>
+            {title}
+            <span aria-hidden="true">Back office</span>
+          </h1>
+        </div>
+        <nav aria-label="Main" className="side-nav">
+          <span className="nav-label">Catalog</span>
+          <NavLink to="/products" end>
+            <BoxIcon />
+            Products
+          </NavLink>
+          <NavLink to="/products/new">
+            <PlusIcon />
+            New product
+          </NavLink>
+        </nav>
+        <div className="sidebar-foot">
+          <strong>Local MVP</strong>
+          No login yet — localhost only (ADR-0012).
+        </div>
+      </aside>
+      <main className="content">{children}</main>
+    </div>
   );
 }
