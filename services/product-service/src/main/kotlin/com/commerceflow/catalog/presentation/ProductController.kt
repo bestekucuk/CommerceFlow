@@ -88,6 +88,7 @@ class ProductController(private val createProduct: CreateProduct, private val ge
 
     private fun decodeCursor(c: String): Pair<Instant, UUID> = try {
         val (s, n, id) = String(Base64.getUrlDecoder().decode(c)).split(".", limit = 3)
+        require(s.toLong() in 0..253_402_300_799L && n.toInt() in 0..999_999_999) // up to 9999-12-31
         Instant.ofEpochSecond(s.toLong(), n.toLong()) to UUID.fromString(id)
     } catch (e: Exception) {
         throw InvalidRequest("invalid cursor")

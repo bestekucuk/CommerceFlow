@@ -1,6 +1,8 @@
 # Communication patterns
 
-Status: **planned**. Patterns are decided (ADR-0006–0010); no messages flow yet.
+Status: **implemented for the MVP** (order saga over product, pricing, inventory, payment and
+order-service; verified by `tests/integration/order_saga_e2e_test.go`). **Planned:** shipping,
+notification, cancellation and refund flows, gateway and admin BFF (ADR-0010).
 
 ## Choosing a pattern
 
@@ -92,6 +94,8 @@ stateDiagram-v2
     AWAITING_PAYMENT --> CONFIRMED: PaymentAuthorized
     AWAITING_PAYMENT --> COMPENSATING: PaymentFailed (ReleaseInventory)
     AWAITING_PAYMENT --> COMPENSATING: timeout (VoidPayment + ReleaseInventory)
+    AWAITING_PAYMENT --> COMPENSATING: StockReleased, hold expired (VoidPayment)
+    COMPENSATING --> COMPENSATING: no answer, commands repeated with back-off
     COMPENSATING --> REJECTED: all compensations acknowledged
     CONFIRMED --> [*]
     REJECTED --> [*]
@@ -135,7 +139,8 @@ restocks, shipping stops the shipment if not yet dispatched.
 | order-service | customer-service | validate customer and default address | Needed to create a valid order | 503; or use address supplied in request |
 | admin BFF | any service API | composed reads | UI composition | Partial view with per-section errors |
 
-Timeout and retry values are not defined yet; they are set per call from measurements.
+Current values (local defaults, to be tuned from measurements): pricing call 2 s connect / 3 s
+read; saga step 30 s; compensation repeat 30 s doubling up to 10 min; inventory hold 15 min.
 
 ## Related
 

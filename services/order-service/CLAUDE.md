@@ -34,7 +34,7 @@ src/main/kotlin/com/commerceflow/ordering/
   infrastructure/  persistence, outbox writer, Kafka, HTTP clients, Spring config
   presentation/    REST controllers, DTOs, problem details
 src/main/resources/application.yml
-src/main/resources/db/migration/   Flyway (V1 = outbox, inbox)
+src/main/resources/db/migration/   Flyway (V1 = outbox, inbox; V2 = orders, order_line, saga; V3 = saga hardening)
 src/test/kotlin/com/commerceflow/ordering/
   ArchitectureTest.kt      layer and cross-service rules (unit)
   ApplicationHealthIT.kt   Testcontainers, tag "integration"
@@ -58,4 +58,18 @@ Build: `./gradlew build` (unit), `./gradlew integrationTest` (Docker). Follow th
 
 ## Status
 
-Buildable scaffold — health/readiness, Flyway baseline, tests. No business logic yet.
+Implemented (MVP): `POST /v1/orders` (Idempotency-Key, pricing quote read over HTTP outside the
+transaction, 202), `GET /v1/orders/{id}`, `GET /v1/orders` (keyset, no personal data);
+contract `contracts/openapi/order-service.v1.yaml`.
+Order saga (ADR-0009): `domain/Saga.kt` is a pure state machine; `SagaCoordinator` applies each
+reply or deadline in one transaction (inbox, locked saga row, order status, outbox).
+- Deadlines: `SagaDeadlines` advances each overdue saga in its own transaction; one that fails
+  is postponed and logged, so it never blocks the others. Compensations are repeated with
+  capped back-off; `commerceflow_saga_stuck` > 0 means a participant does not answer.
+- An order is never confirmed without stock: a StockReleased (EXPIRED) or a late
+  PaymentAuthorized after the hold ended leads to compensation.
+- Permanent reply errors go to `<topic>.order-service.dlt`.
+- E-mail and address stay in `order_db`: never in events or logs.
+Tests: saga transition table, use cases, pricing client (unit); Testcontainers (PostgreSQL,
+Kafka, mock registry); live E2E `tests/integration/order_saga_e2e_test.go`.
+Not yet: OrderCancelled (CF-062), shipping replies (CF-060), login (CF-068).

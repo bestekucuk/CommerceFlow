@@ -1,11 +1,8 @@
 # Event Catalog — index
 
-Status: **ProductCreated v1 implemented** (product-service → inventory-service). The inventory
-side of the saga is implemented (ReserveInventory/ReleaseInventory and OrderConfirmed consumed,
-Stock* replies produced) and so is the payment side (AuthorizePayment/VoidPayment consumed,
-PaymentAuthorized/PaymentFailed/PaymentVoided produced). OrderCreated, OrderConfirmed (as a
-producer) and OrderRejected have **v1 schemas written and registered locally** and wait for
-order-service. Every other event below is **planned**.
+Status: **ProductCreated and the order saga are implemented** (product, inventory, payment and
+order-service; details in [event-catalog.md](event-catalog.md)). OrderCreated and OrderRejected
+are produced but have no consumer yet. Every other event below is **planned**.
 
 This folder holds the event architecture. The table below is the **machine-readable
 summary** (parsed by `scripts/affected-components.ps1`; keep the column order). Full

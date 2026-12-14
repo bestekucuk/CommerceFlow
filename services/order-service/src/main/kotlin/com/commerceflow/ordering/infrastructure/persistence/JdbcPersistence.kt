@@ -1,0 +1,182 @@
+package com.commerceflow.ordering.infrastructure.persistence
+
+import com.commerceflow.ordering.application.Inbox
+import com.commerceflow.ordering.domain.Address
+import com.commerceflow.ordering.domain.DuplicateOrderKey
+import com.commerceflow.ordering.domain.Money
+import com.commerceflow.ordering.domain.Order
+import com.commerceflow.ordering.domain.OrderLine
+import com.commerceflow.ordering.domain.OrderRepository
+import com.commerceflow.ordering.domain.OrderStatus
+import com.commerceflow.ordering.domain.RejectionReason
+import com.commerceflow.ordering.domain.Saga
+import com.commerceflow.ordering.domain.SagaRepository
+import com.commerceflow.ordering.domain.SagaState
+import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.module.kotlin.readValue
+import org.springframework.dao.DuplicateKeyException
+import org.springframework.jdbc.core.simple.JdbcClient
+import java.sql.ResultSet
+import java.sql.Timestamp
+import java.time.Instant
+import java.util.UUID
+
+class JdbcOrderRepository(private val jdbc: JdbcClient, private val json: ObjectMapper) : OrderRepository {
+
+    override fun insert(order: Order, idempotencyKey: String, requestHash: String) {
+        val head = jdbc.sql(
+            """
+            INSERT INTO orders (id, idempotency_key, request_hash, quote_id, email, shipping_address, status, rejection_reason,
+                                total_minor, currency, created_at, updated_at)
+            VALUES (:id, :key, :hash, :quoteId, :email, CAST(:address AS jsonb), :status, :reason, :total, :currency, :createdAt, :updatedAt)
+            """.trimIndent(),
+        )
+            .param("id", order.id).param("key", idempotencyKey).param("hash", requestHash).param("quoteId", order.quoteId)
+            .param("email", order.email).param("address", json.writeValueAsString(order.shippingAddress))
+            .param("status", order.status.name).param("reason", order.rejectionReason?.name)
+            .param("total", order.total.amountMinor).param("currency", order.total.currency)
+            .param("createdAt", Timestamp.from(order.createdAt)).param("updatedAt", Timestamp.from(order.updatedAt))
+        try {
+            head.update()
+        } catch (e: DuplicateKeyException) {
+            throw DuplicateOrderKey()
+        }
+        order.lines.forEachIndexed { i, l ->
+            jdbc.sql("INSERT INTO order_line (order_id, line_no, sku, quantity, unit_price_minor) VALUES (:o, :n, :sku, :q, :p)")
+                .param("o", order.id).param("n", i + 1).param("sku", l.sku).param("q", l.quantity).param("p", l.unitPrice.amountMinor)
+                .update()
+        }
+    }
+
+    override fun findByIdempotencyKey(key: String): Pair<Order, String>? =
+        jdbc.sql("$SELECT WHERE idempotency_key = :key").param("key", key)
+            .query { rs, _ -> rs.toRow() }
+            .optional().orElse(null)
+            ?.let { row -> withLines(listOf(row)).single() to row.requestHash }
+
+    override fun find(id: UUID): Order? =
+        jdbc.sql("$SELECT WHERE id = :id").param("id", id).query { rs, _ -> rs.toRow() }.optional().orElse(null)?.let { withLines(listOf(it)).single() }
+
+    override fun updateStatus(id: UUID, status: OrderStatus, reason: RejectionReason?, now: Instant) {
+        jdbc.sql("UPDATE orders SET status = :status, rejection_reason = :reason, updated_at = :now WHERE id = :id")
+            .param("id", id).param("status", status.name).param("reason", reason?.name).param("now", Timestamp.from(now))
+            .update()
+    }
+
+    override fun page(limit: Int, after: Pair<Instant, UUID>?): List<Order> {
+        val rows = if (after == null) {
+            jdbc.sql("$SELECT ORDER BY created_at DESC, id DESC LIMIT :limit").param("limit", limit)
+        } else {
+            jdbc.sql("$SELECT WHERE (created_at, id) < (:at, :id) ORDER BY created_at DESC, id DESC LIMIT :limit")
+                .param("at", Timestamp.from(after.first)).param("id", after.second).param("limit", limit)
+        }.query { rs, _ -> rs.toRow() }.list()
+        return withLines(rows)
+    }
+
+    /** An orders row before its lines are loaded (the aggregate is only built complete). */
+    private data class Row(
+        val id: UUID, val quoteId: UUID, val email: String, val address: Address, val total: Money, val status: OrderStatus,
+        val reason: RejectionReason?, val createdAt: Instant, val updatedAt: Instant, val requestHash: String,
+    )
+
+    /** Loads the lines of all rows in one query. */
+    private fun withLines(rows: List<Row>): List<Order> {
+        if (rows.isEmpty()) return emptyList()
+        val currency = rows.associate { it.id to it.total.currency }
+        val lines = jdbc.sql("SELECT order_id, sku, quantity, unit_price_minor FROM order_line WHERE order_id = ANY(:ids) ORDER BY order_id, line_no")
+            .param("ids", rows.map { it.id }.toTypedArray())
+            .query { rs, _ ->
+                val id = rs.getObject("order_id", UUID::class.java)
+                id to OrderLine(rs.getString("sku"), rs.getInt("quantity"), Money(rs.getLong("unit_price_minor"), currency.getValue(id)))
+            }
+            .list().groupBy({ it.first }, { it.second })
+        return rows.map { r -> Order(r.id, r.quoteId, r.email, r.address, lines[r.id].orEmpty(), r.total, r.status, r.reason, r.createdAt, r.updatedAt) }
+    }
+
+    private fun ResultSet.toRow() = Row(
+        id = getObject("id", UUID::class.java),
+        quoteId = getObject("quote_id", UUID::class.java),
+        email = getString("email"),
+        address = json.readValue<Address>(getString("shipping_address")),
+        total = Money(getLong("total_minor"), getString("currency").trim()),
+        status = OrderStatus.valueOf(getString("status")),
+        reason = getString("rejection_reason")?.let(RejectionReason::valueOf),
+        createdAt = getTimestamp("created_at").toInstant(),
+        updatedAt = getTimestamp("updated_at").toInstant(),
+        requestHash = getString("request_hash"),
+    )
+
+    companion object {
+        private const val SELECT = """SELECT id, quote_id, email, shipping_address::text AS shipping_address, status, rejection_reason,
+            total_minor, currency, created_at, updated_at, request_hash FROM orders"""
+    }
+}
+
+class JdbcSagaRepository(private val jdbc: JdbcClient) : SagaRepository {
+
+    override fun insert(saga: Saga) {
+        jdbc.sql(
+            """
+            INSERT INTO saga (order_id, state, deadline, reservation_id, payment_id, awaiting_stock_release, awaiting_payment_void, rejection_reason,
+                              reservation_expires_at, attempts, trace_parent)
+            VALUES (:o, :state, :deadline, :r, :p, :s, :v, :reason, :expires, :attempts, :trace)
+            """.trimIndent(),
+        ).bindSaga(saga).update()
+    }
+
+    override fun lock(orderId: UUID): Saga? =
+        jdbc.sql("SELECT * FROM saga WHERE order_id = :o FOR UPDATE").param("o", orderId)
+            .query { rs, _ ->
+                Saga(
+                    orderId = rs.getObject("order_id", UUID::class.java),
+                    state = SagaState.valueOf(rs.getString("state")),
+                    deadline = rs.getTimestamp("deadline")?.toInstant(),
+                    reservationId = rs.getObject("reservation_id", UUID::class.java),
+                    paymentId = rs.getObject("payment_id", UUID::class.java),
+                    awaitingStockRelease = rs.getBoolean("awaiting_stock_release"),
+                    awaitingPaymentVoid = rs.getBoolean("awaiting_payment_void"),
+                    rejectionReason = rs.getString("rejection_reason")?.let(RejectionReason::valueOf),
+                    reservationExpiresAt = rs.getTimestamp("reservation_expires_at")?.toInstant(),
+                    attempts = rs.getInt("attempts"),
+                    traceParent = rs.getString("trace_parent"),
+                )
+            }.optional().orElse(null)
+
+    override fun update(saga: Saga) {
+        jdbc.sql(
+            """
+            UPDATE saga SET state = :state, deadline = :deadline, reservation_id = :r, payment_id = :p,
+              awaiting_stock_release = :s, awaiting_payment_void = :v, rejection_reason = :reason,
+              reservation_expires_at = :expires, attempts = :attempts, trace_parent = :trace, updated_at = now()
+            WHERE order_id = :o
+            """.trimIndent(),
+        ).bindSaga(saga).update()
+    }
+
+    override fun due(now: Instant, limit: Int): List<UUID> =
+        jdbc.sql("SELECT order_id FROM saga WHERE deadline < :now ORDER BY deadline LIMIT :limit")
+            .param("now", Timestamp.from(now)).param("limit", limit)
+            .query(UUID::class.java).list()
+
+    override fun postpone(orderId: UUID, until: Instant) {
+        jdbc.sql("UPDATE saga SET deadline = :until, updated_at = now() WHERE order_id = :o AND deadline IS NOT NULL")
+            .param("o", orderId).param("until", Timestamp.from(until)).update()
+    }
+
+    override fun countStuck(minAttempts: Int): Int =
+        jdbc.sql("SELECT count(*) FROM saga WHERE deadline IS NOT NULL AND attempts >= :n").param("n", minAttempts)
+            .query(Int::class.java).single()
+
+    private fun JdbcClient.StatementSpec.bindSaga(s: Saga) = this
+        .param("o", s.orderId).param("state", s.state.name).param("deadline", s.deadline?.let(Timestamp::from))
+        .param("r", s.reservationId).param("p", s.paymentId)
+        .param("s", s.awaitingStockRelease).param("v", s.awaitingPaymentVoid).param("reason", s.rejectionReason?.name)
+        .param("expires", s.reservationExpiresAt?.let(Timestamp::from)).param("attempts", s.attempts).param("trace", s.traceParent)
+}
+
+class JdbcInbox(private val jdbc: JdbcClient) : Inbox {
+    override fun record(messageId: UUID, consumer: String): Boolean =
+        jdbc.sql("INSERT INTO inbox (message_id, consumer) VALUES (:id, :consumer) ON CONFLICT DO NOTHING")
+            .param("id", messageId).param("consumer", consumer)
+            .update() == 1
+}

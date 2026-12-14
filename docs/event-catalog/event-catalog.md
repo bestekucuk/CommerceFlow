@@ -1,15 +1,11 @@
 # Event catalogue (detailed)
 
 Status:
-- **Implemented end to end:** ProductCreated (product-service → inventory-service).
-- **Implemented on the inventory side** (verified with tests and the live E2E; order-service
-  does not send them yet): ReserveInventory and ReleaseInventory consumed; StockReserved,
-  StockReservationFailed and StockReleased produced; OrderConfirmed consumed.
-- **Implemented on the payment side** (tests and live E2E; order-service does not send
-  them yet): AuthorizePayment and VoidPayment consumed; PaymentAuthorized, PaymentFailed and
-  PaymentVoided produced.
-- **Schemas written and registered locally, no producer or consumer yet:** OrderCreated,
-  OrderRejected (and `Money`, used by the implemented messages).
+- **Implemented end to end** (tests and live E2E): ProductCreated (product → inventory) and
+  the order saga: ReserveInventory, ReleaseInventory, AuthorizePayment, VoidPayment (order →
+  inventory/payment), StockReserved, StockReservationFailed, StockReleased, PaymentAuthorized,
+  PaymentFailed, PaymentVoided (→ order), OrderConfirmed (order → inventory).
+- **Produced without a consumer yet:** OrderCreated, OrderRejected (for notification-service).
 - All other events are **planned** definitions. The summary table used by tooling is in [README.md](README.md).
 
 ## 1. Rules that apply to every event

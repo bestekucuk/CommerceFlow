@@ -373,6 +373,65 @@ services:
       retries: 30
       start_period: 30s
 
+  pricing-service:
+    <<: *restart
+    profiles: [apps]
+    build:
+      context: ./services/pricing-service
+      additional_contexts:
+        contracts: ./contracts
+    image: commerceflow/pricing-service:dev
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/pricing_db
+      DB_USER: pricing_service
+      DB_PASSWORD: ${PRICING_DB_SERVICE_PASSWORD:?copy .env.example to .env}
+      SPRING_FLYWAY_ENABLED: "false"
+    ports: ["127.0.0.1:8086:8086"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8086/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  order-service:
+    <<: *restart
+    profiles: [apps]
+    build:
+      context: ./services/order-service
+      additional_contexts:
+        contracts: ./contracts
+    image: commerceflow/order-service:dev
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      schema-registry: { condition: service_healthy }
+      pricing-service: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/order_db
+      DB_USER: order_service
+      DB_PASSWORD: ${ORDER_DB_SERVICE_PASSWORD:?copy .env.example to .env}
+      FLYWAY_ENABLED: "false"
+      KAFKA_BROKERS: kafka:29092
+      SCHEMA_REGISTRY_URL: http://schema-registry:8081
+      PRICING_URL: http://pricing-service:8086
+      SPRING_PROFILES_ACTIVE: json
+      OTEL_SERVICE_NAME: order-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment=local
+    ports: ["127.0.0.1:8082:8082"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8082/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
 volumes:
   postgres-data:
   kafka-data:

@@ -4,9 +4,9 @@ Ordering bounded context of CommerceFlow. Order aggregate, order saga orchestrat
 
 ## Status
 
-**Buildable scaffold.** Spring Boot application with health/readiness probes, Flyway
-baseline (outbox, inbox), architecture test and a Testcontainers
-health test. No business logic, API endpoints or Kafka integration yet.
+**MVP implemented** (see `CLAUDE.md`): place an order against a pricing quote and drive the
+saga (reserve stock → authorize payment → confirm, or compensate and reject). Not yet:
+cancellation, shipping, authentication.
 
 ## Stack
 
@@ -28,17 +28,19 @@ From this folder (Windows: `gradlew.bat`):
 |---|---|
 | `GET /actuator/health/liveness` | liveness probe |
 | `GET /actuator/health/readiness` | readiness probe (includes the database) |
-| `GET /actuator/prometheus` | metrics |
+| `GET /actuator/prometheus` | metrics (`commerceflow_saga_stuck`, `commerceflow_messages_processed`) |
+| `POST /v1/orders` | place an order (`Idempotency-Key` required); 202, then poll |
+| `GET /v1/orders/{id}` | order with status `PENDING`, `CONFIRMED` or `REJECTED` |
+| `GET /v1/orders?limit&cursor` | newest first, without personal data |
 
 Port: `8082` (`PORT`). Configuration: `src/main/resources/application.yml` (environment
-variables `DB_URL`, `DB_USER`, `DB_PASSWORD`, `PORT`).
+variables `DB_URL`, `DB_USER`, `DB_PASSWORD`, `PORT`, `FLYWAY_ENABLED`, `KAFKA_BROKERS`,
+`SCHEMA_REGISTRY_URL`, `PRICING_URL`, `SAGA_STEP_TIMEOUT`, `SAGA_COMPENSATION_RETRY`, `SAGA_POLL_INTERVAL`).
 
 ## Integration
 
 - Publishes: OrderCreated, OrderConfirmed, OrderRejected, OrderCancelled; commands ReserveInventory, ReleaseInventory, AuthorizePayment, VoidPayment
 - Consumes: StockReserved, StockReservationFailed, StockReleased, PaymentAuthorized, PaymentFailed, PaymentVoided, PaymentRefunded, ShipmentCreated, ShipmentDispatched, ShipmentDelivered
 - Redis: —
-
-Contracts: `contracts/events/`. Event catalog: `docs/event-catalog/README.md`.
 
 Contracts: `contracts/events/`. Event catalog: `docs/event-catalog/README.md`.

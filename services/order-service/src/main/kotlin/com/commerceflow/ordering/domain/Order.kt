@@ -1,0 +1,91 @@
+package com.commerceflow.ordering.domain
+
+import java.time.Instant
+import java.util.UUID
+
+/** The client's data broke an ordering rule. */
+class InvalidOrder(message: String) : RuntimeException(message)
+
+/** Prices or stored rows contradict themselves: not the client's fault, never retryable. */
+class InconsistentOrder(message: String) : RuntimeException(message)
+
+/** Another request already created an order with this Idempotency-Key. */
+class DuplicateOrderKey : RuntimeException("idempotency key already used")
+
+data class Money(val amountMinor: Long, val currency: String) {
+    init {
+        if (amountMinor < 0) throw InconsistentOrder("amount must not be negative")
+        if (!CURRENCY.matches(currency)) throw InconsistentOrder("currency must be an ISO 4217 code")
+    }
+
+    companion object {
+        private val CURRENCY = Regex("^[A-Z]{3}$")
+    }
+}
+
+data class OrderLine(val sku: String, val quantity: Int, val unitPrice: Money) {
+    init {
+        if (quantity < 1) throw InconsistentOrder("quantity must be positive")
+    }
+
+    val lineTotal: Money get() = Money(Math.multiplyExact(unitPrice.amountMinor, quantity.toLong()), unitPrice.currency)
+}
+
+/** Guest shipping address (personal data: stays in order_db, never in events). */
+data class Address(val name: String, val line1: String, val line2: String?, val city: String, val postalCode: String, val country: String) {
+    init {
+        listOf(name to 200, line1 to 200, city to 100, postalCode to 20).forEach { (v, max) ->
+            if (v.isBlank() || v.length > max) throw InvalidOrder("address fields must be 1..$max characters")
+        }
+        if (line2 != null && line2.length > 200) throw InvalidOrder("line2 must be at most 200 characters")
+        if (!Regex("^[A-Z]{2}$").matches(country)) throw InvalidOrder("country must be an ISO 3166-1 alpha-2 code")
+    }
+}
+
+enum class OrderStatus { PENDING, CONFIRMED, REJECTED }
+
+enum class RejectionReason { OUT_OF_STOCK, PAYMENT_FAILED, TIMEOUT }
+
+data class Order(
+    val id: UUID,
+    val quoteId: UUID,
+    val email: String,
+    val shippingAddress: Address,
+    val lines: List<OrderLine>,
+    val total: Money,
+    val status: OrderStatus,
+    val rejectionReason: RejectionReason?,
+    val createdAt: Instant,
+    val updatedAt: Instant,
+) {
+    init {
+        if (lines.isEmpty()) throw InconsistentOrder("an order needs at least one line")
+        if (!EMAIL.matches(email) || email.length > 254) throw InvalidOrder("email is invalid")
+        val sum = lines.sumOf { it.lineTotal.amountMinor }
+        if (lines.any { it.unitPrice.currency != total.currency } || sum != total.amountMinor) {
+            throw InconsistentOrder("order total does not match its lines")
+        }
+    }
+
+    companion object {
+        private val EMAIL = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
+
+        fun place(quoteId: UUID, email: String, address: Address, lines: List<OrderLine>, total: Money, now: Instant, id: UUID = UUID.randomUUID()) =
+            Order(id, quoteId, email.trim(), address, lines, total, OrderStatus.PENDING, null, now, now)
+    }
+}
+
+interface OrderRepository {
+    /** @throws DuplicateOrderKey when the key is already used */
+    fun insert(order: Order, idempotencyKey: String, requestHash: String)
+
+    /** The order created with this key and the hash of the request that created it. */
+    fun findByIdempotencyKey(key: String): Pair<Order, String>?
+
+    fun find(id: UUID): Order?
+
+    fun updateStatus(id: UUID, status: OrderStatus, reason: RejectionReason?, now: Instant)
+
+    /** Newest first; [after] is the (createdAt, id) of the last row of the previous page. */
+    fun page(limit: Int, after: Pair<Instant, UUID>?): List<Order>
+}

@@ -1,0 +1,184 @@
+openapi: 3.1.0
+info:
+  title: order-service
+  version: 1.0.0
+  description: |
+    Orders and the order saga (ADR-0009). An order is created against a pricing quote
+    (prices never come from the browser, ADR-0012), answered with 202, and then confirmed
+    or rejected asynchronously: stock reservation -> payment authorization -> CONFIRMED, or
+    compensation -> REJECTED. Clients poll GET /v1/orders/{id}.
+    Guest checkout only in the MVP; authentication is not enforced yet (CF-068).
+# Explicitly no authentication yet: JWT resource-server security arrives with CF-068.
+security: []
+servers:
+  - url: http://localhost:8082
+    description: local Compose stack
+paths:
+  /v1/orders:
+    post:
+      operationId: createOrder
+      summary: Place an order for a quote (asynchronous; poll the order)
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: |
+            Client-generated key (8-64 of A-Z a-z 0-9 _ -). A retry with the same key and the
+            same body returns the same order; the same key with a different body is 422.
+          schema: { type: string, pattern: "^[A-Za-z0-9_-]{8,64}$" }
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateOrderRequest" }
+            example:
+              quoteId: 0190d1c4-6b8c-7c3e-9f5e-00000000c001
+              email: ada@example.com
+              shippingAddress: { name: Ada Lovelace, line1: Istiklal Cad. 1, city: Istanbul, postalCode: "34430", country: TR }
+      responses:
+        "202":
+          description: Accepted; the saga runs. Also returned for a retry with the same Idempotency-Key.
+          headers:
+            Location: { schema: { type: string }, description: "/v1/orders/{id}" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+    get:
+      operationId: listOrders
+      summary: Orders, newest first (staff view; keyset pagination)
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: cursor
+          in: query
+          description: nextCursor from the previous page
+          schema: { type: string }
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: A page of orders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/OrderSummary" }
+                  nextCursor: { type: [string, "null"] }
+        "400": { $ref: "#/components/responses/Problem" }
+  /v1/orders/{id}:
+    get:
+      operationId: getOrder
+      summary: One order with its current status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The order
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+components:
+  parameters:
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Client correlation id (1-64 of A-Z a-z 0-9 . _ -). Generated when absent; the saga keeps the order id as its correlation id.
+      schema: { type: string, pattern: "^[A-Za-z0-9._-]{1,64}$" }
+  responses:
+    Problem:
+      description: |
+        RFC 9457 problem details: invalid-request 400, not-found 404, unknown-quote 422,
+        quote-expired 422, zero-total 422, idempotency-key-reuse 422, pricing-unavailable 503
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+  schemas:
+    Money:
+      type: object
+      required: [amountMinor, currency]
+      properties:
+        amountMinor: { type: integer, format: int64, minimum: 0 }
+        currency: { type: string, pattern: "^[A-Z]{3}$" }
+    Address:
+      type: object
+      additionalProperties: false
+      required: [name, line1, city, postalCode, country]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        line1: { type: string, minLength: 1, maxLength: 200 }
+        line2: { type: [string, "null"], maxLength: 200 }
+        city: { type: string, minLength: 1, maxLength: 100 }
+        postalCode: { type: string, minLength: 1, maxLength: 20 }
+        country: { type: string, pattern: "^[A-Z]{2}$", description: ISO 3166-1 alpha-2 }
+    CreateOrderRequest:
+      type: object
+      additionalProperties: false
+      required: [quoteId, email, shippingAddress]
+      properties:
+        quoteId: { type: string, format: uuid, description: From POST pricing /v1/quotes; must not be expired }
+        email: { type: string, format: email, maxLength: 254 }
+        shippingAddress: { $ref: "#/components/schemas/Address" }
+    OrderLine:
+      type: object
+      required: [sku, quantity, unitPrice, lineTotal]
+      properties:
+        sku: { type: string }
+        quantity: { type: integer }
+        unitPrice: { $ref: "#/components/schemas/Money" }
+        lineTotal: { $ref: "#/components/schemas/Money" }
+    Order:
+      type: object
+      required: [orderId, status, lines, total, createdAt, updatedAt]
+      properties:
+        orderId: { type: string, format: uuid }
+        status:
+          type: string
+          enum: [PENDING, CONFIRMED, REJECTED]
+          description: PENDING while the saga runs; CONFIRMED and REJECTED are final
+        rejectionReason:
+          type: [string, "null"]
+          enum: [OUT_OF_STOCK, PAYMENT_FAILED, TIMEOUT, null]
+        lines:
+          type: array
+          items: { $ref: "#/components/schemas/OrderLine" }
+        total: { $ref: "#/components/schemas/Money" }
+        email: { type: string, description: "Guest e-mail (personal data: never in events)" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    OrderSummary:
+      type: object
+      description: List view without personal data
+      required: [orderId, status, total, itemCount, createdAt, updatedAt]
+      properties:
+        orderId: { type: string, format: uuid }
+        status: { type: string, enum: [PENDING, CONFIRMED, REJECTED] }
+        rejectionReason:
+          type: [string, "null"]
+          enum: [OUT_OF_STOCK, PAYMENT_FAILED, TIMEOUT, null]
+        total: { $ref: "#/components/schemas/Money" }
+        itemCount: { type: integer, description: Sum of the line quantities }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    Problem:
+      type: object
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: [string, "null"] }
+        correlationId: { type: string }

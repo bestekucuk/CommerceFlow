@@ -1,0 +1,159 @@
+//go:build e2e
+
+package integration
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+)
+
+var (
+	pricingURL = env("E2E_PRICING_URL", "http://pricing-service:8086")
+	orderURL   = env("E2E_ORDER_URL", "http://order-service:8082")
+)
+
+func call(t *testing.T, method, url string, body any, headers map[string]string) (int, http.Header, map[string]any) {
+	t.Helper()
+	var rd io.Reader
+	if body != nil {
+		b, _ := json.Marshal(body)
+		rd = bytes.NewReader(b)
+	}
+	req, _ := http.NewRequest(method, url, rd)
+	req.Header.Set("Content-Type", "application/json")
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("%s %s: %v", method, url, err)
+	}
+	defer resp.Body.Close()
+	var out map[string]any
+	_ = json.NewDecoder(resp.Body).Decode(&out)
+	return resp.StatusCode, resp.Header, out
+}
+
+// stockedProduct creates a product with one SKU, counts onHand items and sets its price.
+func stockedProduct(t *testing.T, onHand int, priceMinor int64) string {
+	t.Helper()
+	sku := "MVP-" + strings.ToUpper(randomHex(4))
+	code, _, b := call(t, http.MethodPost, productURL+"/v1/products",
+		map[string]any{"name": "MVP Shoe", "skus": []map[string]any{{"sku": sku, "name": "Size 42"}}}, nil)
+	if code != http.StatusCreated {
+		t.Fatalf("create product: %d %v", code, b)
+	}
+	var etag string
+	waitFor(t, 60*time.Second, "stock item for "+sku, func() bool {
+		_, e, c := getStock(t, sku)
+		etag = e
+		return c == http.StatusOK
+	})
+	if code, _, b := call(t, http.MethodPut, inventoryURL+"/v1/stock/"+sku+"/on-hand", map[string]any{"onHand": onHand}, map[string]string{"If-Match": etag}); code != http.StatusOK {
+		t.Fatalf("set stock: %d %v", code, b)
+	}
+	if code, _, b := call(t, http.MethodPut, pricingURL+"/v1/prices/"+sku, map[string]any{"amountMinor": priceMinor, "currency": "TRY"}, nil); code != http.StatusCreated {
+		t.Fatalf("set price: %d %v", code, b)
+	}
+	return sku
+}
+
+// checkout quotes the basket and places a guest order; returns the order id.
+func checkout(t *testing.T, sku string, quantity int, traceparent string) string {
+	t.Helper()
+	code, _, q := call(t, http.MethodPost, pricingURL+"/v1/quotes", map[string]any{"lines": []map[string]any{{"sku": sku, "quantity": quantity}}}, nil)
+	if code != http.StatusCreated {
+		t.Fatalf("quote: %d %v", code, q)
+	}
+	headers := map[string]string{"Idempotency-Key": "e2e-" + randomHex(8)}
+	if traceparent != "" {
+		headers["traceparent"] = traceparent
+	}
+	body := map[string]any{"quoteId": q["id"], "email": "ada@example.com",
+		"shippingAddress": map[string]any{"name": "Ada Lovelace", "line1": "Istiklal Cad. 1", "city": "Istanbul", "postalCode": "34430", "country": "TR"}}
+	code, _, o := call(t, http.MethodPost, orderURL+"/v1/orders", body, headers)
+	if code != http.StatusAccepted || o["status"] != "PENDING" {
+		t.Fatalf("place order: %d %v", code, o)
+	}
+	// a retry with the same key returns the same order
+	if code, _, again := call(t, http.MethodPost, orderURL+"/v1/orders", body, headers); code != http.StatusAccepted || again["orderId"] != o["orderId"] {
+		t.Fatalf("idempotent retry: %d %v", code, again)
+	}
+	return o["orderId"].(string)
+}
+
+func awaitOrder(t *testing.T, id string) map[string]any {
+	t.Helper()
+	var o map[string]any
+	waitFor(t, 90*time.Second, "order "+id+" to finish", func() bool {
+		_, _, o = call(t, http.MethodGet, orderURL+"/v1/orders/"+id, nil, nil)
+		return o["status"] == "CONFIRMED" || o["status"] == "REJECTED"
+	})
+	return o
+}
+
+// TestOrderSaga_MVP runs the MVP sales flow on the Compose stack with every service real:
+// product -> stock count -> price -> quote -> order -> saga (inventory reservation, payment
+// authorization) -> CONFIRMED and stock committed; plus the declined-payment and
+// out-of-stock paths with their compensation.
+func TestOrderSaga_MVP(t *testing.T) {
+	t.Run("confirmed", func(t *testing.T) {
+		sku := stockedProduct(t, 3, 129_900)
+		traceID := randomHex(16)
+		id := checkout(t, sku, 2, "00-"+traceID+"-"+randomHex(8)+"-01")
+		o := awaitOrder(t, id)
+		if o["status"] != "CONFIRMED" {
+			t.Fatalf("order: %v", o)
+		}
+		if total := o["total"].(map[string]any)["amountMinor"]; total != float64(259_800) {
+			t.Fatalf("total = %v", total)
+		}
+		waitFor(t, 30*time.Second, "stock committed", func() bool { v, _, _ := getStock(t, sku); return v.OnHand == 1 && v.Reserved == 0 })
+		t.Logf("order %s CONFIRMED, stock committed (onHand 3 -> 1), trace %s", id, traceID)
+
+		// one trace across the asynchronous hops
+		var services []string
+		waitFor(t, 60*time.Second, "trace in Tempo", func() bool {
+			r, err := http.Get(tempoURL + "/api/traces/" + traceID)
+			if err != nil || r.StatusCode != http.StatusOK {
+				return false
+			}
+			b, _ := io.ReadAll(r.Body)
+			r.Body.Close()
+			services = services[:0]
+			for _, s := range []string{"order-service", "inventory-service", "payment-service"} {
+				if bytes.Contains(b, []byte(fmt.Sprintf("%q", s))) {
+					services = append(services, s)
+				}
+			}
+			return len(services) == 3
+		})
+		t.Logf("trace %s spans %v", traceID, services)
+	})
+
+	t.Run("payment declined", func(t *testing.T) {
+		sku := stockedProduct(t, 5, 600_000) // 2 x 6 000.00 > fake limit 10 000.00 (ADR-0013)
+		o := awaitOrder(t, checkout(t, sku, 2, ""))
+		if o["status"] != "REJECTED" || o["rejectionReason"] != "PAYMENT_FAILED" {
+			t.Fatalf("order: %v", o)
+		}
+		waitFor(t, 30*time.Second, "stock released", func() bool { v, _, _ := getStock(t, sku); return v.OnHand == 5 && v.Reserved == 0 })
+	})
+
+	t.Run("out of stock", func(t *testing.T) {
+		sku := stockedProduct(t, 1, 10_000)
+		o := awaitOrder(t, checkout(t, sku, 2, ""))
+		if o["status"] != "REJECTED" || o["rejectionReason"] != "OUT_OF_STOCK" {
+			t.Fatalf("order: %v", o)
+		}
+		if v, _, _ := getStock(t, sku); v.OnHand != 1 || v.Reserved != 0 {
+			t.Fatalf("stock changed: %+v", v)
+		}
+	})
+}

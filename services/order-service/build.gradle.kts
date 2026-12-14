@@ -5,6 +5,7 @@ plugins {
     id("io.spring.dependency-management") version "1.1.6"
     kotlin("jvm") version "2.0.21"
     kotlin("plugin.spring") version "2.0.21"
+    id("com.github.davidmc24.gradle.plugin.avro") version "1.9.1"
 }
 
 group = "com.commerceflow"
@@ -25,9 +26,36 @@ kotlin {
 
 repositories {
     mavenCentral()
+    maven("https://packages.confluent.io/maven/")
+}
+
+// Event contracts are generated from contracts/events (CF-003). Override with
+// -PcontractsDir=/contracts inside Docker builds. Generated code stays in build/.
+val contractsDir = providers.gradleProperty("contractsDir").orElse("../../contracts").get()
+
+avro {
+    stringType.set("String")
+}
+
+tasks.named<com.github.davidmc24.gradle.plugin.avro.GenerateAvroJavaTask>("generateAvroJava") {
+    // the saga: order events produced, commands sent, replies consumed; common types first
+    setSource(files(
+        "$contractsDir/events/common", "$contractsDir/events/order",
+        "$contractsDir/events/inventory", "$contractsDir/events/payment",
+    ))
+}
+
+// Kotlin must see the generated Java classes (javac still compiles them).
+kotlin.sourceSets.named("main") {
+    kotlin.srcDir(tasks.named("generateAvroJava"))
 }
 
 dependencies {
+    implementation("org.apache.avro:avro:1.11.4")
+    implementation("io.confluent:kafka-avro-serializer:7.7.1")
+    implementation("org.springframework.kafka:spring-kafka")
+    implementation("io.opentelemetry:opentelemetry-api:1.43.0")
+    implementation("net.logstash.logback:logstash-logback-encoder:8.0")
     implementation("org.springframework.boot:spring-boot-starter-web")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
@@ -42,6 +70,7 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-testcontainers")
     testImplementation("org.testcontainers:junit-jupiter")
     testImplementation("org.testcontainers:postgresql")
+    testImplementation("org.testcontainers:kafka")
     testImplementation("com.tngtech.archunit:archunit-junit5:1.3.0")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }

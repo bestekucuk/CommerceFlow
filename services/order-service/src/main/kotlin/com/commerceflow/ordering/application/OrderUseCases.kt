@@ -1,0 +1,187 @@
+package com.commerceflow.ordering.application
+
+import com.commerceflow.ordering.domain.Address
+import com.commerceflow.ordering.domain.DuplicateOrderKey
+import com.commerceflow.ordering.domain.InconsistentOrder
+import com.commerceflow.ordering.domain.Order
+import com.commerceflow.ordering.domain.OrderLine
+import com.commerceflow.ordering.domain.OrderRepository
+import com.commerceflow.ordering.domain.OrderStatus
+import com.commerceflow.ordering.domain.Saga
+import com.commerceflow.ordering.domain.SagaAction
+import com.commerceflow.ordering.domain.SagaInput
+import com.commerceflow.ordering.domain.SagaRepository
+import com.commerceflow.ordering.domain.SagaState
+import com.commerceflow.ordering.domain.SagaTimeouts
+import org.springframework.transaction.annotation.Transactional
+import java.security.MessageDigest
+import java.time.Clock
+import java.time.Instant
+import java.util.UUID
+
+class UnknownQuote(val quoteId: UUID) : RuntimeException("quote $quoteId not found")
+class QuoteExpired(val quoteId: UUID) : RuntimeException("quote $quoteId expired")
+class NothingToPay : RuntimeException("the quote total is zero")
+class IdempotencyKeyReuse : RuntimeException("Idempotency-Key was used for a different request")
+
+data class PlaceOrderCommand(val idempotencyKey: String, val quoteId: UUID, val email: String, val address: Address)
+data class PlaceOrderResult(val order: Order, val created: Boolean)
+
+/**
+ * Places an order: reads the quote from pricing (outside any transaction), then creates the
+ * order, starts the saga and writes OrderCreated + ReserveInventory in ONE transaction.
+ */
+class PlaceOrder(private val quotes: QuoteClient, private val creation: OrderCreation, private val orders: OrderRepository, private val clock: Clock) {
+
+    fun handle(cmd: PlaceOrderCommand): PlaceOrderResult {
+        val hash = requestHash(cmd)
+        orders.findByIdempotencyKey(cmd.idempotencyKey)?.let { (order, storedHash) ->
+            if (storedHash != hash) throw IdempotencyKeyReuse()
+            return PlaceOrderResult(order, false)
+        }
+        val quote = quotes.find(cmd.quoteId) ?: throw UnknownQuote(cmd.quoteId)
+        if (quote.expired) throw QuoteExpired(cmd.quoteId)
+        if (quote.total.amountMinor == 0L) throw NothingToPay() // payment cannot authorize zero
+        val order = try {
+            Order.place(
+                quoteId = quote.id, email = cmd.email, address = cmd.address,
+                lines = quote.lines.map { OrderLine(it.sku, it.quantity, it.unitPrice) },
+                total = quote.total, now = Instant.now(clock),
+            )
+        } catch (e: InconsistentOrder) {
+            throw PricingUnavailable(e) // pricing's answer makes no sense: nothing is created
+        }
+        return try {
+            PlaceOrderResult(creation.create(order, cmd.idempotencyKey, hash), true)
+        } catch (e: DuplicateOrderKey) {
+            // the same key raced in another request: answer with the winner
+            val (winner, storedHash) = orders.findByIdempotencyKey(cmd.idempotencyKey) ?: throw e
+            if (storedHash != hash) throw IdempotencyKeyReuse()
+            PlaceOrderResult(winner, false)
+        }
+    }
+
+    private fun requestHash(cmd: PlaceOrderCommand): String {
+        // explicit field list: adding an address field must not change the hash of old requests
+        val a = cmd.address
+        val canonical = listOf(cmd.quoteId, cmd.email.trim().lowercase(), a.name, a.line1, a.line2.orEmpty(), a.city, a.postalCode, a.country)
+            .joinToString("\u001f")
+        return MessageDigest.getInstance("SHA-256").digest(canonical.toByteArray()).joinToString("") { "%02x".format(it) }
+    }
+}
+
+/** The transactional half of [PlaceOrder] (a separate bean so the proxy applies). */
+open class OrderCreation(
+    private val orders: OrderRepository,
+    private val sagas: SagaRepository,
+    private val outbox: SagaOutbox,
+    private val timeouts: SagaTimeouts,
+    private val clock: Clock,
+    private val currentTrace: () -> String? = { null },
+) {
+    @Transactional
+    open fun create(order: Order, idempotencyKey: String, requestHash: String): Order {
+        orders.insert(order, idempotencyKey, requestHash)
+        val step = Saga.start(order.id, Instant.now(clock), timeouts, currentTrace())
+        sagas.insert(step.saga)
+        val cause = Cause(order.id.toString(), null)
+        outbox.orderCreated(order, cause)
+        step.actions.forEach { outbox.send(it, order, step.saga, cause) }
+        return order
+    }
+}
+
+class GetOrders(private val orders: OrderRepository) {
+    fun one(id: UUID): Order? = orders.find(id)
+    fun page(limit: Int, after: Pair<Instant, UUID>?): List<Order> = orders.page(limit, after)
+}
+
+/** A reply from a participant, already decoded and checked against its envelope. */
+data class SagaReply(val messageId: UUID, val orderId: UUID, val input: SagaInput, val correlationId: String)
+
+/** INCONSISTENT: a confirmed order's stock was released; needs a human (counted and logged at WARN). */
+enum class ReplyOutcome { PROCESSED, DUPLICATE, IGNORED, INCONSISTENT }
+
+/**
+ * Drives the saga: every reply and every passed deadline is one transaction that locks the
+ * saga row, applies the state machine, and writes the resulting commands/events to the
+ * outbox together with the new state.
+ */
+open class SagaCoordinator(
+    private val orders: OrderRepository,
+    private val sagas: SagaRepository,
+    private val outbox: SagaOutbox,
+    private val inbox: Inbox,
+    private val timeouts: SagaTimeouts,
+    private val clock: Clock,
+) {
+    @Transactional
+    open fun onReply(reply: SagaReply): ReplyOutcome {
+        if (!inbox.record(reply.messageId, CONSUMER)) return ReplyOutcome.DUPLICATE
+        val saga = sagas.lock(reply.orderId) ?: return ReplyOutcome.IGNORED // not our order
+        if (saga.state == SagaState.CONFIRMED && reply.input == SagaInput.StockReleased) return ReplyOutcome.INCONSISTENT
+        val changed = advance(saga, reply.input, Cause(reply.correlationId, reply.messageId.toString()))
+        return if (changed) ReplyOutcome.PROCESSED else ReplyOutcome.IGNORED
+    }
+
+    /** Applies DeadlinePassed to ONE saga if it is still overdue once locked. */
+    @Transactional
+    open fun onDeadline(orderId: UUID): Boolean {
+        val saga = sagas.lock(orderId) ?: return false
+        if (saga.deadline == null || saga.deadline.isAfter(Instant.now(clock))) return false // a reply or another replica was faster
+        return advance(saga, SagaInput.DeadlinePassed, Cause(orderId.toString(), null, saga.traceParent))
+    }
+
+    @Transactional
+    open fun postpone(orderId: UUID) = sagas.postpone(orderId, Instant.now(clock) + SagaTimeouts.MAX_RETRY)
+
+    private fun advance(saga: Saga, input: SagaInput, cause: Cause): Boolean {
+        val now = Instant.now(clock)
+        val step = saga.on(input, now, timeouts)
+        if (step.saga == saga) return false
+        sagas.update(step.saga)
+        val order = orders.find(saga.orderId) ?: throw InconsistentOrder("saga without order ${saga.orderId}")
+        step.actions.forEach { action ->
+            when (action) {
+                is SagaAction.Confirm -> orders.updateStatus(order.id, OrderStatus.CONFIRMED, null, now)
+                is SagaAction.Reject -> orders.updateStatus(order.id, OrderStatus.REJECTED, action.reason, now)
+                else -> Unit
+            }
+            outbox.send(action, order, step.saga, cause)
+        }
+        return true
+    }
+
+    companion object {
+        const val CONSUMER = "order-service.saga"
+    }
+}
+
+/**
+ * Finds overdue sagas and advances each in its own transaction, so one saga that cannot be
+ * advanced (bad row, rejected payload) never stops the timeouts of the others.
+ */
+class SagaDeadlines(private val coordinator: SagaCoordinator, private val sagas: SagaRepository, private val clock: Clock) {
+
+    data class Result(val advanced: Int, val failed: Map<UUID, Exception>)
+
+    fun run(limit: Int): Result {
+        var advanced = 0
+        val failed = linkedMapOf<UUID, Exception>()
+        sagas.due(Instant.now(clock), limit).forEach { orderId ->
+            try {
+                if (coordinator.onDeadline(orderId)) advanced++
+            } catch (e: Exception) {
+                failed[orderId] = e
+                coordinator.postpone(orderId)
+            }
+        }
+        return Result(advanced, failed)
+    }
+
+    fun stuck(): Int = sagas.countStuck(STUCK_AFTER_ATTEMPTS)
+
+    companion object {
+        const val STUCK_AFTER_ATTEMPTS = 3
+    }
+}
