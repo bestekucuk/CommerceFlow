@@ -58,4 +58,15 @@ open class CreateProduct(
 open class GetProduct(private val products: ProductRepository) {
     @Transactional(readOnly = true)
     open fun handle(id: UUID): Product? = products.findById(ProductId(id))
+
+    /** One page of the catalog, newest first (keyset pagination). */
+    @Transactional(readOnly = true)
+    open fun page(limit: Int, after: Pair<java.time.Instant, UUID>?): List<Product> {
+        require(limit in 1..MAX_PAGE) { "limit must be 1..$MAX_PAGE" }
+        return products.page(limit, after?.let { it.first to ProductId(it.second) })
+    }
+
+    companion object {
+        const val MAX_PAGE = 100
+    }
 }

@@ -44,6 +44,31 @@ class JdbcProductRepository(private val jdbc: JdbcClient) : ProductRepository {
         }
     }
 
+    override fun page(limit: Int, after: Pair<java.time.Instant, ProductId>?): List<Product> {
+        data class Row(val id: UUID, val name: String, val description: String?, val categoryId: UUID?, val status: String, val createdAt: java.time.Instant)
+        val select = "SELECT id, name, description, category_id, status, created_at FROM product"
+        val spec = if (after == null) {
+            jdbc.sql("$select ORDER BY created_at DESC, id DESC LIMIT :limit")
+        } else {
+            jdbc.sql("$select WHERE (created_at, id) < (:at, :id) ORDER BY created_at DESC, id DESC LIMIT :limit")
+                .param("at", Timestamp.from(after.first)).param("id", after.second.value)
+        }
+        val rows = spec.param("limit", limit).query { rs, _ ->
+            Row(rs.getObject("id", UUID::class.java), rs.getString("name"), rs.getString("description"),
+                rs.getObject("category_id", UUID::class.java), rs.getString("status"), rs.getTimestamp("created_at").toInstant())
+        }.list()
+        if (rows.isEmpty()) return emptyList()
+        // all SKUs of the page in one query
+        val skus = jdbc.sql("SELECT product_id, sku, name FROM product_sku WHERE product_id = ANY(:ids) ORDER BY product_id, position")
+            .param("ids", rows.map { it.id }.toTypedArray())
+            .query { rs, _ -> rs.getObject("product_id", UUID::class.java) to Sku(SkuCode(rs.getString("sku")), rs.getString("name")) }
+            .list().groupBy({ it.first }, { it.second })
+        return rows.map { r ->
+            Product.restore(ProductId(r.id), r.name, r.description, r.categoryId?.let(::CategoryId), ProductStatus.valueOf(r.status),
+                skus[r.id].orEmpty(), r.createdAt)
+        }
+    }
+
     override fun findById(id: ProductId): Product? {
         val row = jdbc.sql("SELECT name, description, category_id, status, created_at FROM product WHERE id = :id")
             .param("id", id.value)

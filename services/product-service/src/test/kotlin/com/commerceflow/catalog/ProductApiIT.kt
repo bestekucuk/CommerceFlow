@@ -76,6 +76,25 @@ class ProductApiIT : PostgresIntegrationTest() {
     }
 
     @Test
+    fun `GET lists products newest first with keyset pagination`() {
+        val names = (1..3).map { i -> "List Shoe $i ${UUID.randomUUID()}".also { post("""{"name":"$it","skus":[{"sku":"${uniqueSku()}","name":"Size $i"}]}""") } }
+
+        val first = http.getForEntity("/v1/products?limit=2", Map::class.java)
+        assertThat(first.statusCode).isEqualTo(HttpStatus.OK)
+        val items = first.body!!["items"] as List<*>
+        assertThat(items).hasSize(2)
+        assertThat((items[0] as Map<*, *>)["name"]).isEqualTo(names[2])
+        assertThat((items[0] as Map<*, *>)["skus"] as List<*>).hasSize(1)
+        val cursor = first.body!!["nextCursor"] as String
+
+        val second = http.getForEntity("/v1/products?limit=2&cursor=$cursor", Map::class.java).body!!
+        assertThat(((second["items"] as List<*>)[0] as Map<*, *>)["name"]).isEqualTo(names[0])
+
+        assertThat(http.getForEntity("/v1/products?limit=0", Map::class.java).statusCode).isEqualTo(HttpStatus.BAD_REQUEST)
+        assertThat(http.getForEntity("/v1/products?cursor=nope", Map::class.java).statusCode).isEqualTo(HttpStatus.BAD_REQUEST)
+    }
+
+    @Test
     fun `unknown product returns 404`() {
         val response = http.getForEntity("/v1/products/${UUID.randomUUID()}", Map::class.java)
         assertThat(response.statusCode).isEqualTo(HttpStatus.NOT_FOUND)

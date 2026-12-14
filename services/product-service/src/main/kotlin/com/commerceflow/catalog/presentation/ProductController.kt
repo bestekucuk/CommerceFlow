@@ -12,9 +12,11 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import java.net.URI
 import java.time.Instant
+import java.util.Base64
 import java.util.UUID
 
 data class CreateProductRequest(
@@ -72,10 +74,31 @@ class ProductController(private val createProduct: CreateProduct, private val ge
         return ResponseEntity.created(URI.create("/v1/products/${product.id.value}")).body(ProductResponse.of(product))
     }
 
+    @GetMapping
+    fun list(@RequestParam(defaultValue = "20") limit: Int, @RequestParam(required = false) cursor: String?): ProductPage {
+        if (limit !in 1..GetProduct.MAX_PAGE) throw InvalidRequest("limit must be 1..${GetProduct.MAX_PAGE}")
+        val after = cursor?.let(::decodeCursor)
+        val items = getProduct.page(limit, after)
+        val next = if (items.size == limit) items.last().let { encodeCursor(it.createdAt, it.id.value) } else null
+        return ProductPage(items.map(ProductResponse::of), next)
+    }
+
+    private fun encodeCursor(at: Instant, id: UUID) =
+        Base64.getUrlEncoder().withoutPadding().encodeToString("${at.epochSecond}.${at.nano}.$id".toByteArray())
+
+    private fun decodeCursor(c: String): Pair<Instant, UUID> = try {
+        val (s, n, id) = String(Base64.getUrlDecoder().decode(c)).split(".", limit = 3)
+        Instant.ofEpochSecond(s.toLong(), n.toLong()) to UUID.fromString(id)
+    } catch (e: Exception) {
+        throw InvalidRequest("invalid cursor")
+    }
+
     @GetMapping("/{id}")
     fun get(@PathVariable id: UUID): ResponseEntity<ProductResponse> =
         getProduct.handle(id)?.let { ResponseEntity.ok(ProductResponse.of(it)) } ?: throw ProductNotFound(id)
 }
+
+data class ProductPage(val items: List<ProductResponse>, val nextCursor: String?)
 
 class InvalidRequest(message: String) : RuntimeException(message)
 class ProductNotFound(val id: UUID) : RuntimeException("Product $id not found")

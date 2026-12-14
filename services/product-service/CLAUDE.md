@@ -58,8 +58,9 @@ Build: `./gradlew build` (unit), `./gradlew integrationTest` (Docker). Follow th
 
 ## Status
 
-Implemented: product creation (`POST/GET /v1/products`, contract `contracts/openapi/product-service.v1.yaml`),
-JDBC persistence (Flyway V2), ProductCreated through the transactional outbox (Avro, registered
+Implemented: product creation and list (`POST /v1/products`, `GET /v1/products` with keyset
+pagination, `GET /v1/products/{id}`, contract `contracts/openapi/product-service.v1.yaml`),
+JDBC persistence (Flyway V2, V3 list index), ProductCreated through the transactional outbox (Avro, registered
 schema), correlation id filter, JSON logs and OTel Java agent in the image. Tests: domain,
 use case, ArchUnit (unit) and API, outbox atomicity, transaction rollback (Testcontainers).
 Not yet: update/discontinue, authentication (CF-068).

@@ -114,6 +114,9 @@ interface ProductRepository {
     /** @throws DuplicateSku if a SKU code already belongs to another product */
     fun add(product: Product)
     fun findById(id: ProductId): Product?
+
+    /** Newest first; [after] is (createdAt, id) of the last product of the previous page. */
+    fun page(limit: Int, after: Pair<java.time.Instant, ProductId>?): List<Product>
 }
 
 class DuplicateSku(val codes: List<String>) : RuntimeException("SKU already exists: ${codes.joinToString()}")
