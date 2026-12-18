@@ -42,6 +42,10 @@ management:
       enabled: true
 
 commerceflow:
+  auth:
+    # issuer exactly as in the tokens; keys may be read from another (internal) address
+    issuer: ${OIDC_ISSUER:http://localhost:8180/realms/commerceflow}
+    jwks-url: ${OIDC_JWKS_URL:http://localhost:8180/realms/commerceflow/protocol/openid-connect/certs}
   pricing:
     # how long a quote's prices are guaranteed (ISO-8601 duration)
     quote-ttl: ${QUOTE_TTL:PT15M}

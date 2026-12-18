@@ -1,5 +1,6 @@
 package com.commerceflow.pricing
 
+import com.commerceflow.pricing.support.TestTokens
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -13,6 +14,8 @@ import org.springframework.http.HttpMethod
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
+import org.springframework.test.context.DynamicPropertyRegistry
+import org.springframework.test.context.DynamicPropertySource
 import org.testcontainers.containers.PostgreSQLContainer
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
@@ -31,6 +34,10 @@ class PricingApiIT {
         @ServiceConnection
         @JvmStatic
         val postgres = PostgreSQLContainer("postgres:16.4-alpine")
+
+        @JvmStatic
+        @DynamicPropertySource
+        fun auth(registry: DynamicPropertyRegistry) = TestTokens.register(registry)
     }
 
     @Autowired
@@ -41,6 +48,7 @@ class PricingApiIT {
     private fun put(sku: String, body: String, ifMatch: String? = null): ResponseEntity<Map<*, *>> =
         http.exchange("/v1/prices/$sku", HttpMethod.PUT, HttpEntity(body, HttpHeaders().apply {
             contentType = MediaType.APPLICATION_JSON
+            setBearerAuth(TestTokens.token("pricing-admin"))
             ifMatch?.let { set("If-Match", it) }
         }), Map::class.java)
 
@@ -126,6 +134,7 @@ class PricingApiIT {
     fun `framework 400s carry our problem type and correlation id`() {
         val r = http.exchange("/v1/prices/${sku()}", HttpMethod.PUT, HttpEntity("{not json", HttpHeaders().apply {
             contentType = MediaType.APPLICATION_JSON
+            setBearerAuth(TestTokens.token("pricing-admin"))
             set("X-Correlation-Id", "it-corr-400")
         }), Map::class.java)
         assertThat(r.statusCode).isEqualTo(HttpStatus.BAD_REQUEST)

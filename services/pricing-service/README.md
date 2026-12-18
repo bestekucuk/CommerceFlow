@@ -7,7 +7,7 @@ Pricing bounded context of CommerceFlow. Base prices, price lists, promotions an
 **MVP API implemented** (2026-11-12): prices per SKU with optimistic concurrency and price
 quotes (`contracts/openapi/pricing-service.v1.yaml`). Tests: domain and use-case unit tests,
 ArchUnit, Testcontainers API tests. Not yet: ProductCreated consumer and ProductPriceChanged
-via the outbox (CF-052), Redis cache, authentication (CF-068).
+via the outbox (CF-052), Redis cache, service tokens.
 
 ## Stack
 

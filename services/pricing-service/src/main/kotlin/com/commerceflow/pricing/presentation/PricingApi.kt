@@ -60,7 +60,7 @@ data class QuoteResponse(val id: UUID, val lines: List<Line>, val total: MoneyDt
     }
 }
 
-/** Prices API (contracts/openapi/pricing-service.v1.yaml). Authentication arrives with CF-068. */
+/** Prices API (contracts/openapi/pricing-service.v1.yaml). Access rules: SecurityConfig. */
 @RestController
 @RequestMapping("/v1/prices")
 class PriceController(private val setPrice: SetPrice, private val getPrices: GetPrices) {

@@ -62,4 +62,4 @@ Implemented (MVP): prices per SKU (`PUT/GET /v1/prices`, ETag/If-Match, list) an
 (`POST/GET /v1/quotes`, stored, TTL), Flyway V2 (`price`, `quote`, `quote_line`), problem
 details, correlation id. Tests: domain + use case (unit), ArchUnit, PricingApiIT
 (Testcontainers). Not yet: ProductCreated consumer, ProductPriceChanged outbox, Redis cache,
-authentication (CF-068).
+service tokens. `PUT /v1/prices` needs the role `pricing-admin` (`SecurityConfig`, ADR-0015).
