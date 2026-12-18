@@ -53,7 +53,7 @@ echo 'PASS: storefront tokens carry no staff roles'
     & docker run --rm --network commerceflow_default -e E2E_CLIENT_ID -e E2E_CLIENT_SECRET `
         -v "${mount}:/repo" -w /repo/tests/integration `
         -v commerceflow-go-mod:/go/pkg/mod -v commerceflow-go-build:/root/.cache/go-build `
-        golang:1.23 sh -c "go mod tidy && go vet -tags=e2e ./... && go test -tags=e2e -count=1 -v $filter ./..."
+        golang:1.26.12 sh -c "go mod tidy && go vet -tags=e2e ./... && go test -tags=e2e -count=1 -v $filter ./..."
     $code = $LASTEXITCODE
 } finally {
     $env:E2E_CLIENT_SECRET = $null
