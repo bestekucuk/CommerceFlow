@@ -54,3 +54,24 @@ function Test-DockerRunning {
     & docker info --format '{{.ServerVersion}}' *> $null
     return $LASTEXITCODE -eq 0
 }
+
+# Runs a bash script inside the keycloak container, signed in as the local bootstrap admin.
+# The script uses `kc <kcadm arguments>`; values must be validated by the caller.
+function Invoke-KcAdmin([string]$script) {
+    $prefix = @'
+set -euo pipefail
+CFG=$(mktemp); TMP=$(mktemp -d); trap 'rm -rf "$CFG" "$TMP"' EXIT
+kc() { /opt/keycloak/bin/kcadm.sh "$@" --config "$CFG"; }
+KC_CLI_PASSWORD="$KC_BOOTSTRAP_ADMIN_PASSWORD" kc config credentials --server http://localhost:8080 --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" >/dev/null 2>&1 || { echo 'Keycloak admin sign-in failed' >&2; exit 1; }
+
+'@
+    Push-Location $script:Root
+    try { ($prefix + $script) | & docker compose exec -T keycloak bash -c 'f=$(mktemp); tr -d ''\r'' | sed ''1s/^\xEF\xBB\xBF//'' > $f; bash $f; rc=$?; rm -f $f; exit $rc' } finally { Pop-Location }
+}
+
+function New-RandomSecret([int]$bytes = 24) {
+    $buffer = New-Object byte[] $bytes
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $rng.GetBytes($buffer) } finally { $rng.Dispose() }
+    return ([Convert]::ToBase64String($buffer) -replace '[+/=]', 'x')
+}

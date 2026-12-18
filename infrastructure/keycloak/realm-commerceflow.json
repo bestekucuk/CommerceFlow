@@ -35,6 +35,22 @@
         "description": "Registered storefront customer. Default role for every new user."
       },
       {
+        "name": "catalog-admin",
+        "description": "Staff: create products."
+      },
+      {
+        "name": "pricing-admin",
+        "description": "Staff: set prices."
+      },
+      {
+        "name": "inventory-admin",
+        "description": "Staff: record stock counts."
+      },
+      {
+        "name": "order-admin",
+        "description": "Staff: read the orders of all customers."
+      },
+      {
         "name": "default-roles-commerceflow",
         "description": "Roles given to every new user (Keycloak default role).",
         "composite": true,
@@ -126,6 +142,91 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "admin-web",
+      "name": "CommerceFlow back office",
+      "description": "Browser SPA for staff. Authorization Code + PKCE (S256), public client, tokens kept in memory until the admin BFF exists (ADR-0015).",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "authorizationServicesEnabled": false,
+      "frontchannelLogout": true,
+      "consentRequired": false,
+      "fullScopeAllowed": false,
+      "rootUrl": "",
+      "baseUrl": "http://localhost:5173/",
+      "redirectUris": [
+        "http://localhost:5173/auth/callback",
+        "http://localhost:5173/auth/silent",
+        "http://localhost:7173/auth/callback",
+        "http://localhost:7173/auth/silent"
+      ],
+      "webOrigins": [
+        "http://localhost:5173",
+        "http://localhost:7173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/##http://localhost:7173/",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "oidc.ciba.grant.enabled": "false",
+        "use.refresh.tokens": "true",
+        "client_credentials.use_refresh_token": "false",
+        "require.pushed.authorization.requests": "false",
+        "frontchannel.logout.session.required": "true"
+      },
+      "defaultClientScopes": [
+        "basic",
+        "acr",
+        "web-origins",
+        "profile",
+        "email",
+        "roles"
+      ],
+      "optionalClientScopes": [],
+      "protocolMappers": [
+        {
+          "name": "audience product-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "product-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience pricing-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "pricing-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience inventory-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "inventory-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
   "scopeMappings": [
@@ -133,6 +234,14 @@
       "client": "storefront-web",
       "roles": [
         "customer"
+      ]
+    },
+    {
+      "client": "admin-web",
+      "roles": [
+        "catalog-admin",
+        "pricing-admin",
+        "inventory-admin"
       ]
     }
   ]

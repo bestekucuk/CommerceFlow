@@ -46,7 +46,7 @@ With `make`: `make -C infrastructure up|health|migrate|connectors|verify-cdc|dow
 | UI | URL | Login |
 |---|---|---|
 | Store | http://localhost:7174 | optional: create an account with **Sign in** |
-| Back office | http://localhost:7173 | none (local only) |
+| Back office | http://localhost:7173 | a staff account (`create-staff-user.ps1`, see Keycloak below) |
 | Keycloak admin | http://localhost:8180/admin | `KEYCLOAK_ADMIN_USER` / `KEYCLOAK_ADMIN_PASSWORD` from `.env` |
 | Grafana | http://localhost:3000 | `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD` from `.env` |
 | Kafka UI | http://localhost:8095 | none (local only) |
@@ -190,10 +190,15 @@ logs → Loki (OTLP). Grafana datasources link traces ↔ logs.
 ## Keycloak (customer login)
 
 - Realm file: `keycloak/realm-commerceflow.json`, imported only when the realm does not exist.
-  To apply a changed file locally, remove the `keycloak-data` volume (this deletes the local
-  test accounts). Theme: `keycloak/themes/commerceflow`.
-- Issuer `http://localhost:8180/realms/commerceflow`, client `storefront-web` (public, PKCE).
-- No users are shipped: register one in the store.
+  `keycloak-apply.ps1` brings an existing realm up to date and keeps the accounts. Theme: `keycloak/themes/commerceflow`.
+- Issuer `http://localhost:8180/realms/commerceflow`, clients `storefront-web` and `admin-web`
+  (public, PKCE).
+- No users are shipped. Customers register in the store; staff accounts:
+
+```bash
+powershell -File infrastructure/scripts/keycloak-apply.ps1                              # only when the realm is older than the file
+powershell -File infrastructure/scripts/create-staff-user.ps1 -Email staff@example.com  # prints a one-time password
+```
 - If the stack needs more memory than Docker has (about 6 GB with everything running), start
   without Grafana, Loki and Tempo first.
 

@@ -336,6 +336,9 @@ services:
       postgres: { condition: service_healthy }
       schema-registry: { condition: service_healthy }
     environment:
+      # issuer as in the tokens (browser address); keys over the internal network
+      OIDC_ISSUER: http://localhost:8180/realms/commerceflow
+      OIDC_JWKS_URL: http://keycloak:8080/realms/commerceflow/protocol/openid-connect/certs
       DB_URL: jdbc:postgresql://postgres:5432/product_db
       DB_USER: product_service
       DB_PASSWORD: ${PRODUCT_DB_SERVICE_PASSWORD:?copy .env.example to .env}
@@ -370,6 +373,9 @@ services:
       kafka: { condition: service_healthy }
       schema-registry: { condition: service_healthy }
     environment:
+      # issuer as in the tokens (browser address); keys over the internal network
+      OIDC_ISSUER: http://localhost:8180/realms/commerceflow
+      OIDC_JWKS_URL: http://keycloak:8080/realms/commerceflow/protocol/openid-connect/certs
       DATABASE_URL: postgres://inventory_service:${INVENTORY_DB_SERVICE_PASSWORD:?copy .env.example to .env}@postgres:5432/inventory_db?sslmode=disable
       KAFKA_BROKERS: kafka:29092
       SCHEMA_REGISTRY_URL: http://schema-registry:8081
@@ -425,6 +431,9 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
     environment:
+      # issuer as in the tokens (browser address); keys over the internal network
+      OIDC_ISSUER: http://localhost:8180/realms/commerceflow
+      OIDC_JWKS_URL: http://keycloak:8080/realms/commerceflow/protocol/openid-connect/certs
       DB_URL: jdbc:postgresql://postgres:5432/pricing_db
       DB_USER: pricing_service
       DB_PASSWORD: ${PRICING_DB_SERVICE_PASSWORD:?copy .env.example to .env}
@@ -451,6 +460,9 @@ services:
       schema-registry: { condition: service_healthy }
       pricing-service: { condition: service_healthy }
     environment:
+      # issuer as in the tokens (browser address); keys over the internal network
+      OIDC_ISSUER: http://localhost:8180/realms/commerceflow
+      OIDC_JWKS_URL: http://keycloak:8080/realms/commerceflow/protocol/openid-connect/certs
       DB_URL: jdbc:postgresql://postgres:5432/order_db
       DB_USER: order_service
       DB_PASSWORD: ${ORDER_DB_SERVICE_PASSWORD:?copy .env.example to .env}
