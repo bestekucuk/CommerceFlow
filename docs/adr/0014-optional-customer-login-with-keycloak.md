@@ -1,6 +1,7 @@
 # 0014. Optional customer login with Keycloak, next to guest checkout
 
-- Status: Accepted (local development)
+- Status: Accepted (local development). Amended by ADR-0015: the services now check tokens
+  and staff sign in too.
 - Date: 2026-12-18
 - Deciders: project owner (asked for registration and sign-in screens), commerce-architect
 - Affected areas: `apps/storefront-web`, `infrastructure/keycloak`, `docker-compose.yml`

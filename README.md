@@ -25,7 +25,7 @@ flowchart LR
 
 ## Roadmap
 
-The sales flow works end to end on a local machine: staff add products, prices and stock; customers browse, optionally sign in, and order; stock and a simulated payment are coordinated and undone when something fails. Next milestones are token checks in every service, shipping and notifications, and a deployment.
+The sales flow works end to end on a local machine: staff add products, prices and stock; customers browse, optionally sign in, and order; stock and a simulated payment are coordinated and undone when something fails. Only signed-in staff can change products, prices and stock. Next milestones are shipping and notifications, and a deployment.
 
 ## Engineering guide
 
@@ -79,8 +79,8 @@ flowchart LR
     c --> d["✅ First real feature<br/>product → inventory"]
     d --> e["✅ CI on GitHub<br/>per program"]
     e --> f["✅ Orders and<br/>simulated payment (saga)"]
-    f --> g["✅ Shop and admin websites,<br/>customer sign-in"]
-    g --> h["⬜ Shipping, e-mails, access<br/>control, production"]
+    f --> g["✅ Shop and admin websites,<br/>sign-in and roles"]
+    g --> h["⬜ Shipping, e-mails,<br/>production"]
 ```
 
 | Area | Status |
@@ -92,7 +92,8 @@ flowchart LR
 | **Order a product**: stock reserved, payment simulated, order confirmed, or everything undone | ✅ tested end to end |
 | Shop website (browse, cart, checkout, order status, optional sign-in) and admin website (products, prices, stock) | ✅ |
 | Shipping, e-mails, order cancellation, order history | ⬜ planned |
-| Access control in the services, staff login, real payments, security scanning, Kubernetes, production deployment | ⬜ planned — run it on your own computer only |
+| **Access control**: only staff can change products, prices and stock; customers see only their own orders | ✅ |
+| Real payments, security scanning, Kubernetes, production deployment | ⬜ planned — run it on your own computer only |
 
 The full to-do list is in [`backlog/`](backlog/BACKLOG.md): 83 tasks in 12 phases.
 
@@ -287,10 +288,16 @@ Then look around:
 | Open | To see |
 |---|---|
 | http://localhost:7174 | **the shop** |
-| http://localhost:7173 | **the admin website**: add a product, its price and stock first |
+| http://localhost:7173 | **the admin website**: sign in with a staff account (below), add a product, its price and stock first |
 | http://localhost:3000 | Grafana: dashboards, logs, traces |
 | http://localhost:8095 | Kafka UI: the messages on the board |
 | http://localhost:9090 | Prometheus: raw metrics |
+
+Create your staff account for the admin website (prints a one-time password):
+
+```bash
+powershell -File infrastructure/scripts/create-staff-user.ps1 -Email staff@example.com
+```
 
 Stop everything (data is kept):
 
@@ -310,7 +317,7 @@ All commands per program: [`docs/service-catalog.md`](docs/service-catalog.md).
 
 Examples of requests that fit the backlog:
 
-- "Implement CF-068: check sign-in tokens in every service"
+- "Implement CF-062: cancel an order"
 - "Write the remaining event schemas (CF-002)"
 - "Review my last commit for security problems"
 - "Why didn't this event reach the inventory service?"

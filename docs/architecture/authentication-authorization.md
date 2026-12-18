@@ -1,17 +1,18 @@
 # Authentication and authorization
 
-Status: **customer login implemented locally, authorization planned**. storefront-web signs
-customers in with Keycloak (ADR-0014), but no service validates tokens yet (CF-068), and
-admin-web has no login (CF-064). The provider for shared environments is **open**.
-Decisions: ADR-0010 (gateway, admin BFF), ADR-0014. Skill: `secure-backend-development`.
+Status: **implemented locally** for customers and staff (Keycloak, ADR-0014) and in product-,
+pricing-, inventory- and order-service (ADR-0015, with the table of who may do what).
+**Planned**: gateway and admin BFF (CF-024), service tokens, rate limits. The provider for
+shared environments is **open**. Decisions: ADR-0010, ADR-0014, ADR-0015. Skill: `secure-backend-development`.
 
 ## Identities
 
 | Principal | Authenticates with | Token |
 |---|---|---|
 | Customer (storefront) | OIDC Authorization Code + PKCE in the browser | access token in memory, short-lived |
-| Staff (admin-web) | OIDC via the admin BFF (token-handler pattern) | session cookie (`HttpOnly`, `Secure`, `SameSite`) to the browser; tokens kept by the BFF |
-| Service (sync calls, e.g. order → pricing) | OAuth 2.0 client credentials | access token with the callee's audience |
+| Staff (admin-web), today | OIDC Authorization Code + PKCE in the browser (interim, ADR-0015) | access token in memory, short-lived |
+| Staff (admin-web), target | OIDC via the admin BFF (token-handler pattern) | session cookie (`HttpOnly`, `Secure`, `SameSite`) to the browser; tokens kept by the BFF |
+| Service (sync calls; none needs one yet, quotes are public) | OAuth 2.0 client credentials | access token with the callee's audience |
 | Kafka clients | broker authentication (mTLS or SASL — open) | — |
 
 ## Token validation (every service, not only the gateway)
@@ -33,25 +34,26 @@ flowchart LR
 
 | Level | Rule | Example |
 |---|---|---|
-| Function | scopes for customers, roles for staff | `orders:write`; `ROLE_PRICING_ADMIN` for `PUT /v1/prices/{sku}` |
+| Function | realm roles | `pricing-admin` for `PUT /v1/prices/{sku}` |
 | Object | caller owns the resource, or holds the context's admin role | `order.customerId == token.sub` |
 | Data | response contains only fields the caller may see | no payment provider data for customers |
 
 Object-level checks live in the application layer, so they apply regardless of the entry
 point. Other customers' resources return 404.
 
-## Roles (initial proposal)
+## Roles (Keycloak realm roles)
 
-| Role | Grants |
-|---|---|
-| `ROLE_CATALOG_ADMIN` | product-service writes |
-| `ROLE_PRICING_ADMIN` | pricing-service writes |
-| `ROLE_INVENTORY_ADMIN` | stock adjustments |
-| `ROLE_ORDER_ADMIN` | order reads for all customers, cancellations |
-| `ROLE_SHIPPING_ADMIN` | shipment management |
-| `ROLE_SUPPORT` | read-only access across contexts via the BFF |
+| Role | Grants | Status |
+|---|---|---|
+| `customer` | own orders; default role of every account | in use |
+| `catalog-admin` | product-service writes | in use |
+| `pricing-admin` | pricing-service writes | in use |
+| `inventory-admin` | stock counts | in use |
+| `order-admin` | order reads for all customers (cancellation: CF-062) | in use in order-service, no page yet (CF-067) |
+| `shipping-admin` | shipment management | planned |
+| `support` | read-only access across contexts via the BFF | planned |
 
-The final role model is decided with the identity provider setup.
+Staff accounts: `infrastructure/scripts/create-staff-user.ps1`.
 
 ## Events and authorization
 
