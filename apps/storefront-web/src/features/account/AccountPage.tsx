@@ -1,11 +1,12 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { initialsOf, useAuth } from "../../hooks/useAuth";
+import { safeReturnTo } from "../../lib/returnTo";
 
 /** Sign-in / registration entry point and, once signed in, the customer's account. */
 export function AccountPage() {
   const auth = useAuth();
   const [params] = useSearchParams();
-  const returnTo = safePath(params.get("returnTo"));
+  const returnTo = safeReturnTo(params.get("returnTo"));
 
   if (auth.status === "disabled") {
     return (
@@ -128,8 +129,4 @@ export function AccountPage() {
       </p>
     </section>
   );
-}
-
-function safePath(value: string | null): string {
-  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/";
 }

@@ -23,6 +23,7 @@ const base = () => `${appConfig.orderApiUrl}/v1/orders`;
 export async function createOrder(body: CreateOrderRequest, idempotencyKey: string): Promise<Order> {
   const { data } = await request<Order>(base(), {
     method: "POST",
+    authenticated: true,
     headers: { "Idempotency-Key": idempotencyKey },
     body,
   });
@@ -30,6 +31,6 @@ export async function createOrder(body: CreateOrderRequest, idempotencyKey: stri
 }
 
 export async function getOrder(orderId: string): Promise<Order> {
-  const { data } = await request<Order>(`${base()}/${encodeURIComponent(orderId)}`);
+  const { data } = await request<Order>(`${base()}/${encodeURIComponent(orderId)}`, { authenticated: true });
   return data;
 }

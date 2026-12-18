@@ -52,6 +52,8 @@ Compose. nginx resolves upstreams per request, so the container starts even when
 Build-time configuration (public, never secrets): `VITE_API_BASE_URL` (default `/api`), per-service
 `VITE_<SERVICE>_API_URL` overrides, `VITE_LOCALE` (display formatting, default `tr-TR`), `VITE_OIDC_AUTHORITY`
 (default `http://localhost:8180/realms/commerceflow`; empty turns sign-in off), `VITE_OIDC_CLIENT_ID`.
+At run time the container's Content-Security-Policy allows the identity provider in `OIDC_ORIGIN`
+(default `http://localhost:8180`); keep it in line with `VITE_OIDC_AUTHORITY`.
 
 ## Code layout
 

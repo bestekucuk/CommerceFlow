@@ -145,6 +145,11 @@ export function CheckoutPage() {
               to fill in your details.
             </p>
           ) : null}
+          {auth.error && (
+            <p role="alert" className="alert alert-warning">
+              {auth.error}
+            </p>
+          )}
           <div className="form-grid">
             <Field id="email" label="E-mail" error={errors.email?.message} span={6}>
               <input id="email" type="email" autoComplete="email" placeholder="you@example.com" aria-invalid={!!errors.email} {...describedBy("email", errors.email?.message)} {...form.register("email")} />

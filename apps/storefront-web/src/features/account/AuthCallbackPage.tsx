@@ -37,6 +37,7 @@ export function AuthCallbackPage() {
     completeOnce(client)
       .then(({ user, returnTo }) => {
         if (!active) return;
+        pending = null; // do not keep the token beyond the auth state
         setUser(user);
         navigate(returnTo, { replace: true });
       })

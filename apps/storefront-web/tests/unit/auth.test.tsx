@@ -5,6 +5,10 @@ import { App } from "../../src/app/App";
 import { AccountPage } from "../../src/features/account/AccountPage";
 import { writeCart } from "../../src/features/cart/cartStorage";
 import { CheckoutPage } from "../../src/features/checkout/CheckoutPage";
+import { safeReturnTo } from "../../src/lib/returnTo";
+import { setAccessTokenProvider } from "../../src/services/api/http";
+import { getOrder } from "../../src/services/api/orderApi";
+import { listProducts } from "../../src/services/api/productApi";
 import { quote } from "./fixtures";
 import { customer, fakeAuthClient, mockFetch, on, renderWithProviders } from "./support";
 
@@ -23,11 +27,41 @@ describe("sign-in and registration", () => {
     expect(auth.signIn).toHaveBeenLastCalledWith({ returnTo: "/cart", register: false });
   });
 
-  it("ignores return addresses outside the store", async () => {
-    const auth = fakeAuthClient();
-    renderWithProviders(<AccountPage />, { route: "/account?returnTo=%2F%2Fevil.example", path: "/account", authClient: auth });
-    await userEvent.click(await screen.findByRole("button", { name: "Sign in" }));
-    expect(auth.signIn).toHaveBeenCalledWith({ returnTo: "/", register: false });
+  it.each(["//evil.example", "/\\evil.example", "/\t/evil.example", "/\n/evil.example", "/.//evil.example", "https://evil.example", "javascript:alert(1)"])(
+    "ignores the return address %j outside the store",
+    async (value) => {
+      const auth = fakeAuthClient();
+      const route = `/account?returnTo=${encodeURIComponent(value)}`;
+      renderWithProviders(<AccountPage />, { route, path: "/account", authClient: auth });
+      await userEvent.click(await screen.findByRole("button", { name: "Sign in" }));
+      expect(auth.signIn).toHaveBeenCalledWith({ returnTo: "/", register: false });
+      expect(screen.getByRole("link", { name: "Continue as a guest" })).toHaveAttribute("href", "/");
+    },
+  );
+
+  it("keeps query and hash of an address inside the store", () => {
+    expect(safeReturnTo("/products/1?size=42#reviews")).toBe("/products/1?size=42#reviews");
+  });
+
+  it("sends the access token to order-service only", async () => {
+    const { calls } = mockFetch(
+      products,
+      on("GET", "/api/order/v1/orders/ord-1", { status: 404, body: { title: "Not found", status: 404 } }),
+    );
+    setAccessTokenProvider(() => "token-1");
+    await listProducts();
+    await getOrder("ord-1").catch(() => undefined);
+    setAccessTokenProvider(() => null);
+    expect(calls[0]?.headers["authorization"]).toBeUndefined();
+    expect(calls[1]?.headers["authorization"]).toBe("Bearer token-1");
+  });
+
+  it("warns when the identity provider could not end the session", async () => {
+    const auth = fakeAuthClient(customer);
+    auth.signOut.mockRejectedValueOnce(new Error("network"));
+    renderWithProviders(<AccountPage />, { route: "/account", path: "/account", authClient: auth });
+    await userEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("you may be signed in again after a reload");
   });
 
   it("says so when the identity provider cannot be reached", async () => {
@@ -40,7 +74,7 @@ describe("sign-in and registration", () => {
 
   it("finishes the sign-in on the callback page and keeps the session", async () => {
     writeCart([]);
-    const { calls } = mockFetch(products);
+    mockFetch(products);
     const auth = fakeAuthClient();
     auth.completeSignIn.mockResolvedValue({ user: customer, returnTo: "/" });
     window.history.replaceState(null, "", "/auth/callback?code=abc&state=xyz");
@@ -50,7 +84,6 @@ describe("sign-in and registration", () => {
     expect(window.location.pathname).toBe("/");
     // restoring here could sign the customer out again
     expect(auth.restore).not.toHaveBeenCalled();
-    await waitFor(() => expect(calls.at(-1)?.headers["authorization"]).toBe("Bearer token-1"));
   });
 
   it("shows a cancelled sign-in instead of failing", async () => {

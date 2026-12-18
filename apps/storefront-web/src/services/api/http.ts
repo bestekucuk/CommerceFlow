@@ -39,6 +39,8 @@ export type ApiResponse<T> = {
 };
 
 type RequestOptions = {
+  /** Send the signed-in customer's access token (only to services in its audience). */
+  authenticated?: boolean;
   method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
   headers?: Record<string, string>;
@@ -62,7 +64,8 @@ export function newTraceparent(): string {
 let accessTokenProvider: () => string | null = () => null;
 
 /**
- * Set by the auth state: the signed-in customer's access token is sent as a bearer token.
+ * Set by the auth state. The token is sent as a bearer token only by calls that ask for it
+ * (`authenticated`), i.e. to the services in its audience.
  * Services do not validate it yet (CF-068); guests send no Authorization header.
  */
 export function setAccessTokenProvider(provider: () => string | null): void {
@@ -86,7 +89,7 @@ export async function request<T>(url: string, options: RequestOptions = {}): Pro
     traceparent: newTraceparent(),
     ...options.headers,
   };
-  const token = accessTokenProvider();
+  const token = options.authenticated ? accessTokenProvider() : null;
   if (token) headers["Authorization"] = `Bearer ${token}`;
   const init: RequestInit = { method: options.method ?? "GET", headers };
   if (options.body !== undefined) {

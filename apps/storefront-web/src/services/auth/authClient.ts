@@ -1,4 +1,5 @@
 import { InMemoryWebStorage, UserManager, WebStorageStateStore, type User } from "oidc-client-ts";
+import { safeReturnTo } from "../../lib/returnTo";
 import { appConfig } from "../config";
 
 // Customer sign-in with OpenID Connect (ADR-0010): Authorization Code + PKCE against Keycloak.
@@ -58,11 +59,6 @@ export function toAuthUser(user: User): AuthUser {
     accessToken: user.access_token,
     expiresAt: user.expires_at ?? null,
   };
-}
-
-function safeReturnTo(value: unknown): string {
-  // Only in-app paths: never redirect to another origin after sign-in.
-  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//") ? value : "/";
 }
 
 export function createOidcAuthClient(authority: string, clientId: string): AuthClient {

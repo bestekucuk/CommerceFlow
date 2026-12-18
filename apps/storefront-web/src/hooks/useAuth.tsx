@@ -33,6 +33,9 @@ const AuthContext = createContext<AuthState>(disabledState);
 const UNAVAILABLE =
   "Sign-in is not available right now (the identity provider could not be reached). You can still check out as a guest.";
 
+const SIGN_OUT_INCOMPLETE =
+  "You are signed out on this page, but the identity provider could not be reached, so you may be signed in again after a reload. On a shared computer, close the browser.";
+
 export function AuthProvider({ client, children }: { client: AuthClient | null; children: ReactNode }) {
   // Decided once: after the callback navigates on, the fresh session must not be restored again
   // (a failing silent sign-in would sign the customer out right after signing in).
@@ -94,10 +97,11 @@ export function AuthProvider({ client, children }: { client: AuthClient | null; 
             register: (returnTo) => redirect(true, returnTo),
             signOut: async () => {
               setUser(null);
+              setError(null);
               try {
                 await client.signOut();
               } catch {
-                // Local sign-out already happened; the Keycloak session ends when it expires.
+                setError(SIGN_OUT_INCOMPLETE);
               }
             },
             setUser,
