@@ -19,7 +19,7 @@ everywhere, structured logs and a clean shutdown.
 
 ## Prerequisites
 
-- Go 1.23+ (`go version`), Docker for Testcontainers.
+- Go 1.26+ (`go version`), Docker for Testcontainers.
 - Service `CLAUDE.md`; `clean-architecture`; `idempotent-consumer`; `transactional-outbox`.
 
 ## Concepts and architecture

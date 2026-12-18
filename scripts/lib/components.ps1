@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Continue'
 [System.Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::InvariantCulture
 
 $script:RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-$script:GoImage = 'golang:1.23'
+$script:GoImage = 'golang:1.26.12'
 $script:IsWin = [System.Environment]::OSVersion.Platform -eq 'Win32NT'
 
 function Get-ComponentNames {

@@ -79,7 +79,7 @@ There is no shared compiled library; each service handles contracts itself:
   build time (`-PcontractsDir=/contracts` in Docker builds). Generated code stays in
   `build/`.
 - **Go** (inventory-service): no code generation. The consumer decodes with the writer
-  schema fetched from Schema Registry by id (hamba/avro) into a struct mirroring the
+  schema fetched from Schema Registry by id (iskorotkov/avro) into a struct mirroring the
   contract; tests build messages from the real `.avsc` files here.
 
 CF-003 decides whether Go services should generate code as well.
