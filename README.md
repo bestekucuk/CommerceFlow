@@ -25,7 +25,7 @@ flowchart LR
 
 ## Roadmap
 
-The product-to-inventory path is the first working slice. Next milestones include order and payment coordination, shipping, and the storefront and admin interfaces. The detailed status below records the original verification date.
+The sales flow works end to end on a local machine: staff add products, prices and stock; customers browse, optionally sign in, and order; stock and a simulated payment are coordinated and undone when something fails. Next milestones are token checks in every service, shipping and notifications, and a deployment.
 
 ## Engineering guide
 
@@ -70,7 +70,7 @@ taking the whole shop down**, and so that each one can be updated on its own.
 
 ## 2. What works today (and what does not yet)
 
-Honest status, checked on 2026-11-12. ✅ = built **and** tested. ⬜ = planned.
+Honest status, checked on 2026-12-18. ✅ = built **and** tested. ⬜ = planned.
 
 ```mermaid
 flowchart LR
@@ -78,9 +78,9 @@ flowchart LR
     b --> c["✅ Local infrastructure<br/>runs in Docker"]
     c --> d["✅ First real feature<br/>product → inventory"]
     d --> e["✅ CI on GitHub<br/>per program"]
-    e --> f["⬜ Orders, payment,<br/>shipping (saga)"]
-    f --> g["⬜ Shop and admin<br/>websites with real pages"]
-    g --> h["⬜ Production:<br/>Kubernetes, security, alerts"]
+    e --> f["✅ Orders and<br/>simulated payment (saga)"]
+    f --> g["✅ Shop and admin websites,<br/>customer sign-in"]
+    g --> h["⬜ Shipping, e-mails, access<br/>control, production"]
 ```
 
 | Area | Status |
@@ -89,9 +89,10 @@ flowchart LR
 | Local infrastructure (database, Kafka, monitoring…) starts with one command | ✅ |
 | **Create a product → inventory gets a stock record automatically** | ✅ tested end to end |
 | Every program has its own automatic check on GitHub (CI) | ✅ |
-| Orders, payments, shipping, e-mails | ⬜ planned |
-| Real pages in the shop and admin websites | ⬜ planned (today they show a placeholder) |
-| Login, security scanning, Kubernetes, production deployment | ⬜ planned |
+| **Order a product**: stock reserved, payment simulated, order confirmed, or everything undone | ✅ tested end to end |
+| Shop website (browse, cart, checkout, order status, optional sign-in) and admin website (products, prices, stock) | ✅ |
+| Shipping, e-mails, order cancellation, order history | ⬜ planned |
+| Access control in the services, staff login, real payments, security scanning, Kubernetes, production deployment | ⬜ planned — run it on your own computer only |
 
 The full to-do list is in [`backlog/`](backlog/BACKLOG.md): 83 tasks in 12 phases.
 
@@ -273,7 +274,7 @@ powershell -File infrastructure/scripts/register-connectors.ps1
 ```
 
 ```bash
-docker compose --profile apps up -d --build product-service inventory-service
+docker compose --profile apps up -d --build --wait
 ```
 
 ```bash
@@ -285,6 +286,8 @@ Then look around:
 
 | Open | To see |
 |---|---|
+| http://localhost:7174 | **the shop** |
+| http://localhost:7173 | **the admin website**: add a product, its price and stock first |
 | http://localhost:3000 | Grafana: dashboards, logs, traces |
 | http://localhost:8095 | Kafka UI: the messages on the board |
 | http://localhost:9090 | Prometheus: raw metrics |
@@ -307,7 +310,7 @@ All commands per program: [`docs/service-catalog.md`](docs/service-catalog.md).
 
 Examples of requests that fit the backlog:
 
-- "Implement CF-048: stock reservation in inventory-service"
+- "Implement CF-068: check sign-in tokens in every service"
 - "Write the remaining event schemas (CF-002)"
 - "Review my last commit for security problems"
 - "Why didn't this event reach the inventory service?"

@@ -53,7 +53,7 @@ ya da çökebilsin; her biri tek başına güncellenebilsin diye.
 
 ## 2. Bugün ne çalışıyor (ve ne henüz çalışmıyor)
 
-Dürüst durum, 2026-11-12 itibarıyla. ✅ = yapıldı **ve** test edildi. ⬜ = planlandı.
+Dürüst durum, 2026-12-18 itibarıyla. ✅ = yapıldı **ve** test edildi. ⬜ = planlandı.
 
 ```mermaid
 flowchart LR
@@ -61,9 +61,9 @@ flowchart LR
     b --> c["✅ Yerel altyapı<br/>Docker'da çalışıyor"]
     c --> d["✅ İlk gerçek özellik<br/>ürün → stok"]
     d --> e["✅ GitHub'da CI<br/>her program için ayrı"]
-    e --> f["⬜ Sipariş, ödeme,<br/>kargo (saga)"]
-    f --> g["⬜ Gerçek sayfalı mağaza<br/>ve yönetim siteleri"]
-    g --> h["⬜ Production:<br/>Kubernetes, güvenlik, alarmlar"]
+    e --> f["✅ Sipariş ve<br/>sahte ödeme (saga)"]
+    f --> g["✅ Mağaza ve yönetim siteleri,<br/>müşteri girişi"]
+    g --> h["⬜ Kargo, e-posta, yetki<br/>kontrolü, canlı ortam"]
 ```
 
 | Alan | Durum |
@@ -72,9 +72,10 @@ flowchart LR
 | Yerel altyapı (veritabanı, Kafka, izleme…) tek komutla açılıyor | ✅ |
 | **Ürün oluştur → stok servisi otomatik stok kaydı açar** | ✅ uçtan uca test edildi |
 | Her programın GitHub'da kendi otomatik kontrolü (CI) var | ✅ |
-| Sipariş, ödeme, kargo, e-posta | ⬜ planlandı |
-| Mağaza ve yönetim sitelerinde gerçek sayfalar | ⬜ planlandı (şimdilik boş sayfa) |
-| Giriş sistemi, güvenlik taramaları, Kubernetes, canlıya çıkış | ⬜ planlandı |
+| **Ürün sipariş et**: stok ayrılır, ödeme taklit edilir, sipariş onaylanır ya da her şey geri alınır | ✅ uçtan uca test edildi |
+| Mağaza sitesi (ürünler, sepet, ödeme, sipariş durumu, isteğe bağlı giriş) ve yönetim sitesi (ürün, fiyat, stok) | ✅ |
+| Kargo, e-posta, sipariş iptali, sipariş geçmişi | ⬜ planlandı |
+| Servislerde yetki kontrolü, personel girişi, gerçek ödeme, güvenlik taramaları, Kubernetes, canlıya çıkış | ⬜ planlandı — sadece kendi bilgisayarında çalıştır |
 
 Yapılacakların tam listesi [`backlog/`](backlog/BACKLOG.md) klasöründe: 12 fazda 83 görev.
 
@@ -256,7 +257,7 @@ powershell -File infrastructure/scripts/register-connectors.ps1
 ```
 
 ```bash
-docker compose --profile apps up -d --build product-service inventory-service
+docker compose --profile apps up -d --build --wait
 ```
 
 ```bash
@@ -267,6 +268,8 @@ Son komut bir ürün oluşturur ve stok servisine ulaştığını kontrol eder. 
 
 | Aç | Ne görürsün |
 |---|---|
+| http://localhost:7174 | **mağaza** |
+| http://localhost:7173 | **yönetim sitesi**: önce buradan ürün, fiyat ve stok ekle |
 | http://localhost:3000 | Grafana: dashboard'lar, log'lar, trace'ler |
 | http://localhost:8095 | Kafka UI: panodaki mesajlar |
 | http://localhost:9090 | Prometheus: ham metrikler |
@@ -289,7 +292,7 @@ Her program için bütün komutlar: [`docs/service-catalog.md`](docs/service-cat
 
 Backlog'a uyan istek örnekleri:
 
-- "CF-048'i yap: inventory-service'te stok rezervasyonu"
+- "CF-068'i yap: her serviste giriş kontrolü"
 - "Kalan event şemalarını yaz (CF-002)"
 - "Son commit'imi güvenlik açısından incele"
 - "Bu event neden stok servisine ulaşmadı?"

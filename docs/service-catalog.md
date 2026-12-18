@@ -1,8 +1,9 @@
 # Service catalog — build and run
 
-Status: **implemented as buildable scaffolds** (2026-11-12). Every service and app below
-builds, tests and produces its own Docker image from its own folder. None contains
-business logic, APIs beyond health endpoints, or Kafka integration yet.
+Status (2026-12-18): **product, pricing, inventory, payment and order-service and both web
+apps implement the MVP sales flow** and run in Compose (profile `apps`). customer-, shipping-
+and notification-service are **buildable scaffolds** without business logic. Every component
+builds, tests and produces its own Docker image from its own folder.
 
 Architecture view (contexts, responsibilities, databases): `docs/architecture/service-catalog.md`
 and `docs/architecture/service-definitions.md`.

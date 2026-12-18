@@ -16,7 +16,7 @@ is shared, the services are not.
 | `docs/` | architecture, adr, event-catalog, runbooks |
 | `backlog/BACKLOG.md` | Engineering backlog (IDs `CF-nnn`) |
 | `scripts/` | Repository-level helper scripts |
-| `docker-compose.yml` | Local infrastructure stack (`infrastructure/README.md`); application services not wired yet |
+| `docker-compose.yml` | Local stack (`infrastructure/README.md`); the MVP services and web apps are in the profile `apps` |
 | `docs/service-catalog.md` | Build, test, run and image commands per component |
 
 Every service and app folder has its own `CLAUDE.md`. Read it before changing that folder.
@@ -85,9 +85,9 @@ checks and test reminders. Test them with
   The owner pushes to `origin` (GitHub) themselves. `.claude/hooks/guard-destructive-commands.ps1` enforces
   this (deny) and asks before local irreversible commands.
 - Read a file before overwriting it.
-- Do not claim something works unless it was built and tested in this session. Every
-  service and app is a buildable scaffold (health endpoints, tests, Dockerfile) with no
-  business logic yet — see `docs/service-catalog.md`.
+- Do not claim something works unless it was built and tested in this session. The MVP sales
+  flow is implemented; customer-, shipping- and notification-service are still scaffolds —
+  see `docs/service-catalog.md`.
 
 ## Engineering principles
 
