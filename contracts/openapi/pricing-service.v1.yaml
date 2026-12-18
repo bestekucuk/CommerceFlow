@@ -6,8 +6,8 @@ info:
     Prices per SKU and price quotes. A quote freezes the prices of a basket for a limited
     time; order-service accepts an order only against a valid, unexpired quote, so prices
     are never taken from the browser (ADR-0012).
-    Authentication is not enforced yet (CF-068); MVP runs on localhost only.
-# Explicitly no authentication yet: JWT resource-server security arrives with CF-068.
+    Reading prices and quoting a basket are public, setting a price needs the role pricing-admin.
+# Reading is public; operations that change data name their security.
 security: []
 servers:
   - url: http://localhost:8086
@@ -65,7 +65,8 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
     put:
       operationId: setPrice
-      summary: Set the price of a SKU (create, or update with If-Match)
+      summary: Set the price of a SKU (create, or update with If-Match) - role pricing-admin
+      security: [{ accessToken: [] }]
       description: |
         Creating a price needs no precondition. Updating an existing price requires
         `If-Match` with the ETag from GET (optimistic concurrency): 428 when it is missing,
@@ -98,6 +99,8 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Price" }
         "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
         "412": { $ref: "#/components/responses/Problem" }
         "428": { $ref: "#/components/responses/Problem" }
   /v1/quotes:
@@ -143,6 +146,14 @@ paths:
         "400": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
 components:
+  securitySchemes:
+    accessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        OIDC access token: RS256, issuer of the environment, audience `pricing-service`, roles in
+        `realm_access.roles` (ADR-0015). An invalid token is 401 on every operation.
   parameters:
     CorrelationId:
       name: X-Correlation-Id
@@ -157,7 +168,7 @@ components:
   responses:
     Problem:
       description: |
-        RFC 9457 problem details: invalid-request 400, not-found 404, precondition-failed 412,
+        RFC 9457 problem details: invalid-request 400, unauthenticated 401, forbidden 403, not-found 404, precondition-failed 412,
         precondition-required 428, unpriced-sku 422 (property `skus`), mixed-currency 422
       content:
         application/problem+json:

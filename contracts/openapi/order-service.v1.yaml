@@ -7,8 +7,8 @@ info:
     (prices never come from the browser, ADR-0012), answered with 202, and then confirmed
     or rejected asynchronously: stock reservation -> payment authorization -> CONFIRMED, or
     compensation -> REJECTED. Clients poll GET /v1/orders/{id}.
-    Guest checkout only in the MVP; authentication is not enforced yet (CF-068).
-# Explicitly no authentication yet: JWT resource-server security arrives with CF-068.
+    Guests order without a token. An order placed with a token belongs to that customer.
+# Guests may order and read by id; a token is optional there and required for the list.
 security: []
 servers:
   - url: http://localhost:8082
@@ -18,6 +18,7 @@ paths:
     post:
       operationId: createOrder
       summary: Place an order for a quote (asynchronous; poll the order)
+      security: [{}, { accessToken: [] }]
       parameters:
         - name: Idempotency-Key
           in: header
@@ -45,11 +46,14 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Order" }
         "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
         "422": { $ref: "#/components/responses/Problem" }
         "503": { $ref: "#/components/responses/Problem" }
     get:
       operationId: listOrders
-      summary: Orders, newest first (staff view; keyset pagination)
+      summary: Orders, newest first (keyset pagination)
+      description: With the role customer only the caller's own orders, with order-admin all orders.
+      security: [{ accessToken: [] }]
       parameters:
         - name: limit
           in: query
@@ -73,10 +77,16 @@ paths:
                     items: { $ref: "#/components/schemas/OrderSummary" }
                   nextCursor: { type: [string, "null"] }
         "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
   /v1/orders/{id}:
     get:
       operationId: getOrder
       summary: One order with its current status
+      description: |
+        A guest order is readable by anyone who has its id. A customer's order only by that
+        customer and order-admin; everybody else gets 404, as if it did not exist.
+      security: [{}, { accessToken: [] }]
       parameters:
         - name: id
           in: path
@@ -90,8 +100,17 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Order" }
         "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
 components:
+  securitySchemes:
+    accessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        OIDC access token: RS256, issuer of the environment, audience `order-service`, roles in
+        `realm_access.roles` (ADR-0015). An invalid token is 401 on every operation.
   parameters:
     CorrelationId:
       name: X-Correlation-Id
@@ -102,7 +121,7 @@ components:
   responses:
     Problem:
       description: |
-        RFC 9457 problem details: invalid-request 400, not-found 404, unknown-quote 422,
+        RFC 9457 problem details: invalid-request 400, unauthenticated 401, forbidden 403, not-found 404, unknown-quote 422,
         quote-expired 422, zero-total 422, idempotency-key-reuse 422, pricing-unavailable 503
       content:
         application/problem+json:

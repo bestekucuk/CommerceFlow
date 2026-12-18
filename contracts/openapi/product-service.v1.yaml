@@ -5,8 +5,8 @@ info:
   description: |
     Catalog API. Creating a product writes the product and a ProductCreated outbox row in
     one transaction; Debezium publishes the event to cf.product.events.v1.
-    Authentication is not enforced yet (CF-068).
-# Explicitly no authentication yet: JWT resource-server security arrives with CF-068.
+    Reading is public, creating needs the role catalog-admin.
+# Reading is public; operations that change data name their security.
 security: []
 servers:
   - url: http://localhost:8081
@@ -15,7 +15,8 @@ paths:
   /v1/products:
     post:
       operationId: createProduct
-      summary: Create a product (status DRAFT) with at least one SKU
+      summary: Create a product (status DRAFT) with at least one SKU - role catalog-admin
+      security: [{ accessToken: [] }]
       parameters:
         - $ref: "#/components/parameters/CorrelationId"
         - $ref: "#/components/parameters/Traceparent"
@@ -39,6 +40,8 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Product" }
         "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
         "422": { $ref: "#/components/responses/Problem" }
     get:
@@ -85,6 +88,14 @@ paths:
               schema: { $ref: "#/components/schemas/Product" }
         "404": { $ref: "#/components/responses/Problem" }
 components:
+  securitySchemes:
+    accessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        OIDC access token: RS256, issuer of the environment, audience `product-service`, roles in
+        `realm_access.roles` (ADR-0015). An invalid token is 401 on every operation.
   parameters:
     CorrelationId:
       name: X-Correlation-Id
@@ -103,7 +114,7 @@ components:
       schema: { type: string }
   responses:
     Problem:
-      description: RFC 9457 problem details (invalid-request 400, duplicate-sku 409, invalid-product 422, not-found 404)
+      description: RFC 9457 problem details (invalid-request 400, unauthenticated 401, forbidden 403, duplicate-sku 409, invalid-product 422, not-found 404)
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
