@@ -35,8 +35,9 @@ func put(t *testing.T, admin *fakeAdmin, body, ifMatch string) *httptest.Respons
 	if ifMatch != "" {
 		req.Header.Set("If-Match", ifMatch)
 	}
+	req.Header.Set("Authorization", "Bearer inventory-admin")
 	rec := httptest.NewRecorder()
-	NewRouter(fakeDB{}, Options{Admin: admin}).ServeHTTP(rec, req)
+	NewRouter(fakeDB{}, Options{Admin: admin, Auth: fakeAuth{}}).ServeHTTP(rec, req)
 	return rec
 }
 

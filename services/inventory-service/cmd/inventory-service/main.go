@@ -20,6 +20,7 @@ import (
 	"github.com/twmb/franz-go/pkg/sr"
 
 	"github.com/commerceflow/commerceflow/services/inventory-service/internal/application"
+	"github.com/commerceflow/commerceflow/services/inventory-service/internal/infrastructure/auth"
 	"github.com/commerceflow/commerceflow/services/inventory-service/internal/infrastructure/config"
 	"github.com/commerceflow/commerceflow/services/inventory-service/internal/infrastructure/kafka"
 	"github.com/commerceflow/commerceflow/services/inventory-service/internal/infrastructure/logging"
@@ -92,12 +93,18 @@ func run() error {
 		return err
 	}
 
+	verifier, err := auth.NewVerifier(ctx, cfg.JWKSURL, cfg.OIDCIssuer)
+	if err != nil {
+		return fmt.Errorf("token verifier: %w", err)
+	}
+
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr,
 		Handler: transporthttp.NewRouter(pool, transporthttp.Options{
 			Stock:           store,
 			List:            store,
 			Admin:           reservations,
+			Auth:            verifier,
 			ConsumerHealthy: consumer.Healthy,
 			Metrics:         promhttp.HandlerFor(registry, promhttp.HandlerOpts{}),
 		}),

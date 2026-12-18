@@ -21,12 +21,17 @@ type Config struct {
 	ReservationTTL  time.Duration
 	ShutdownTimeout time.Duration
 	LogLevel        slog.Level
+	// OIDCIssuer is the issuer exactly as in the tokens; the keys may be read from another
+	// (internal) address, JWKSURL.
+	OIDCIssuer string
+	JWKSURL    string
 }
 
 // Load reads configuration through getenv (os.Getenv in production) and validates it.
 func Load(getenv func(string) string, defaultAddr string) (Config, error) {
 	cfg := Config{HTTPAddr: defaultAddr, ShutdownTimeout: 20 * time.Second, LogLevel: slog.LevelInfo,
-		ContractsDir: "/contracts/events", ReservationTTL: 15 * time.Minute}
+		ContractsDir: "/contracts/events", ReservationTTL: 15 * time.Minute,
+		OIDCIssuer: "http://localhost:8180/realms/commerceflow"}
 	var errs []error
 
 	if v := getenv("HTTP_ADDR"); v != "" {
@@ -47,6 +52,13 @@ func Load(getenv func(string) string, defaultAddr string) (Config, error) {
 	cfg.SchemaRegistryURL = getenv("SCHEMA_REGISTRY_URL")
 	if cfg.SchemaRegistryURL == "" {
 		errs = append(errs, errors.New("SCHEMA_REGISTRY_URL is required"))
+	}
+	if v := getenv("OIDC_ISSUER"); v != "" {
+		cfg.OIDCIssuer = v
+	}
+	cfg.JWKSURL = cfg.OIDCIssuer + "/protocol/openid-connect/certs"
+	if v := getenv("OIDC_JWKS_URL"); v != "" {
+		cfg.JWKSURL = v
 	}
 	if v := getenv("CONTRACTS_DIR"); v != "" {
 		cfg.ContractsDir = v

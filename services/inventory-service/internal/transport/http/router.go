@@ -30,7 +30,12 @@ type Options struct {
 	Metrics         http.Handler
 	List            StockLister
 	Admin           StockAdmin
+	// Auth validates tokens for the write operations; nil refuses them all.
+	Auth TokenVerifier
 }
+
+// roleInventoryAdmin may change stock counts (docs/architecture/authentication-authorization.md).
+const roleInventoryAdmin = "inventory-admin"
 
 // NewRouter returns the HTTP handler: /healthz (liveness), /readyz (database and consumer),
 // /metrics (Prometheus) and the stock API (contracts/openapi/inventory-service.v1.yaml).
@@ -61,7 +66,7 @@ func NewRouter(db ReadinessChecker, opts ...Options) http.Handler {
 		mux.Handle("GET /metrics", o.Metrics)
 	}
 	if o.Stock != nil {
-		mux.HandleFunc("GET /v1/stock/{sku}", func(w http.ResponseWriter, r *http.Request) {
+		mux.HandleFunc("GET /v1/stock/{sku}", checkToken(o.Auth, func(w http.ResponseWriter, r *http.Request) {
 			item, err := o.Stock.StockBySKU(r.Context(), r.PathValue("sku"))
 			switch {
 			case errors.Is(err, domain.ErrNotFound):
@@ -73,13 +78,13 @@ func NewRouter(db ReadinessChecker, opts ...Options) http.Handler {
 				w.Header().Set("ETag", etag(item.Version))
 				writeJSON(w, http.StatusOK, stockJSON(item))
 			}
-		})
+		}))
 	}
 	if o.List != nil {
-		mux.HandleFunc("GET /v1/stock", listStock(o.List))
+		mux.HandleFunc("GET /v1/stock", checkToken(o.Auth, listStock(o.List)))
 	}
 	if o.Admin != nil {
-		mux.HandleFunc("PUT /v1/stock/{sku}/on-hand", setOnHand(o.Admin))
+		mux.HandleFunc("PUT /v1/stock/{sku}/on-hand", requireRole(o.Auth, roleInventoryAdmin, setOnHand(o.Admin)))
 	}
 	return mux
 }

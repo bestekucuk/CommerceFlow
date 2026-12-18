@@ -70,7 +70,8 @@ inbox dedupe in the same transaction as the effects; capped-backoff retries; DLT
   different lines) are answered, not retried, and counted as outcome `inconsistent` (WARN log).
 - Replies go through the outbox, Avro-encoded with the contract files copied into the image
   (`CONTRACTS_DIR`); the schema id is looked up in Schema Registry, never auto-registered.
-- HTTP: `GET /v1/stock`, `GET /v1/stock/{sku}` (ETag), `PUT /v1/stock/{sku}/on-hand` (If-Match).
+- HTTP: `GET /v1/stock`, `GET /v1/stock/{sku}` (ETag), `PUT /v1/stock/{sku}/on-hand` (If-Match, role
+  `inventory-admin`; tokens are validated in `internal/infrastructure/auth`, ADR-0015).
 Tests: unit (domain, use cases, encoder, HTTP), Testcontainers (Kafka + PostgreSQL) incl.
 concurrent reservations without oversell, and the cross-service E2E in `tests/integration`.
 Not yet: StockLevelChanged, ProductDiscontinued, OrderCancelled, multi-replica expiry tuning.

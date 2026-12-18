@@ -3,6 +3,9 @@ module github.com/commerceflow/commerceflow/services/inventory-service
 go 1.23
 
 require (
+	github.com/MicahParks/jwkset v0.8.0
+	github.com/MicahParks/keyfunc/v3 v3.3.10
+	github.com/golang-jwt/jwt/v5 v5.2.2
 	github.com/hamba/avro/v2 v2.27.0
 	github.com/jackc/pgx/v5 v5.7.1
 	github.com/prometheus/client_golang v1.20.5
@@ -16,6 +19,7 @@ require (
 	go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc v1.31.0
 	go.opentelemetry.io/otel/sdk v1.31.0
 	go.opentelemetry.io/otel/trace v1.31.0
+	golang.org/x/time v0.9.0
 )
 
 require (
