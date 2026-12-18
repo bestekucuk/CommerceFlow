@@ -23,14 +23,14 @@ const priceFormSchema = z
     const amountMinor = parseMoneyInput(value.amount, value.currency);
     if (amountMinor === null) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["amount"],
         message: "Use digits and an optional decimal part, e.g. 1299.90",
       });
       return z.NEVER;
     }
     if (amountMinor > MAX_PRICE_MINOR) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["amount"], message: "The price is too large" });
+      ctx.addIssue({ code: "custom", path: ["amount"], message: "The price is too large" });
       return z.NEVER;
     }
     return { amountMinor, currency: value.currency };

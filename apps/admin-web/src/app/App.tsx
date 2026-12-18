@@ -49,7 +49,7 @@ export function App({ queryClient, auth }: { queryClient?: QueryClient; auth?: S
   return (
     <QueryClientProvider client={client}>
       <StaffProvider auth={staffAuth}>
-        <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <BrowserRouter>
           <AppRoutes />
         </BrowserRouter>
       </StaffProvider>

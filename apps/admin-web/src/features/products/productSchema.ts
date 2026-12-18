@@ -22,7 +22,7 @@ export const createProductSchema = z
     value.skus.forEach((s, index) => {
       if (seen.has(s.sku)) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           path: ["skus", index, "sku"],
           message: "SKU codes must be unique",
         });
