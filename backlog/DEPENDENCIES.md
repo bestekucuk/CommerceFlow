@@ -47,17 +47,17 @@ flowchart LR
         CF014["CF-014<br/>Decide cart ownership"]:::wip
         CF016["CF-016<br/>Choose payment provider and sandbox; d"]:::todo
         CF053["CF-053<br/>pricing-service: price quote API"]:::wip
-        CF055["CF-055<br/>order-service: create order (202, idem"]:::todo
-        CF056["CF-056<br/>order-service: order history read mode"]:::todo
+        CF055["CF-055<br/>order-service: create order (202, idem"]:::wip
+        CF056["CF-056<br/>order-service: order history read mode"]:::wip
         CF057["CF-057<br/>payment-service: AuthorizePayment / Vo"]:::wip
     end
     subgraph P7["Phase 7: Saga and asynchronous workflows"]
-        CF010["CF-010<br/>Order saga happy path end to end"]:::todo
-        CF011["CF-011<br/>Saga compensation and timeouts"]:::todo
+        CF010["CF-010<br/>Order saga happy path end to end"]:::wip
+        CF011["CF-011<br/>Saga compensation and timeouts"]:::wip
         CF023["CF-023<br/>Runbooks: slot growth, DLT replay, stu"]:::todo
         CF042["CF-042<br/>DLT replay tool"]:::todo
         CF049["CF-049<br/>inventory-service: commit reservation "]:::wip
-        CF059["CF-059<br/>Stuck-saga metric and saga status endp"]:::todo
+        CF059["CF-059<br/>Stuck-saga metric and saga status endp"]:::wip
         CF060["CF-060<br/>shipping-service: shipment from OrderC"]:::todo
         CF061["CF-061<br/>shipping-service: carrier adapter stub"]:::todo
         CF062["CF-062<br/>Cancel a confirmed order (OrderCancell"]:::todo
@@ -66,16 +66,16 @@ flowchart LR
     subgraph P8["Phase 8: Admin Dashboard"]
         CF024["CF-024<br/>API gateway and admin BFF"]:::todo
         CF064["CF-064<br/>admin-web: login and role-gated routes"]:::todo
-        CF065["CF-065<br/>Local identity provider (Keycloak) and"]:::todo
-        CF066["CF-066<br/>admin-web: catalog and price managemen"]:::todo
+        CF065["CF-065<br/>Local identity provider (Keycloak) and"]:::wip
+        CF066["CF-066<br/>admin-web: catalog and price managemen"]:::wip
         CF067["CF-067<br/>admin-web: orders and saga status"]:::todo
         CF068["CF-068<br/>JWT resource server in every service"]:::todo
     end
     subgraph P9["Phase 9: Storefront"]
         CF015["CF-015<br/>Decide catalog read model ownership"]:::todo
         CF072["CF-072<br/>Catalog read model"]:::todo
-        CF073["CF-073<br/>storefront-web: browse and product det"]:::todo
-        CF074["CF-074<br/>storefront-web: checkout and order sta"]:::todo
+        CF073["CF-073<br/>storefront-web: browse and product det"]:::wip
+        CF074["CF-074<br/>storefront-web: checkout and order sta"]:::wip
         CF075["CF-075<br/>storefront-web: order history"]:::todo
     end
     subgraph P10["Phase 10: Complete testing"]
@@ -88,7 +88,7 @@ flowchart LR
         CF078["CF-078<br/>Resilience scenario catalogue R1-R6"]:::todo
     end
     subgraph P11["Phase 11: Observability and security"]
-        CF012["CF-012<br/>OpenTelemetry in all services, trace t"]:::todo
+        CF012["CF-012<br/>OpenTelemetry in all services, trace t"]:::wip
         CF025["CF-025<br/>Define SLOs"]:::todo
         CF070["CF-070<br/>Secret and dependency scanning in CI"]:::todo
         CF071["CF-071<br/>Threat model and security audit per re"]:::todo

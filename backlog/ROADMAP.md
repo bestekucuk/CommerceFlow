@@ -3,7 +3,7 @@
 Status legend: ✅ Done = verified in this repository (evidence given) · 🟡 In progress · ⛔ Blocked · ⬜ Not started.
 Generated from one data source; IDs `CF-0xx` keep the numbers already used in `docs/`. Snapshot: 2026-11-12.
 
-83 tasks — ✅ Done: 14, 🟡 In progress: 13, ⛔ Blocked: 0, ⬜ Not started: 56
+83 tasks — ✅ Done: 14, 🟡 In progress: 23, ⛔ Blocked: 0, ⬜ Not started: 46
 
 Phases are ordered by dependency, not by calendar; no dates are committed. The vertical slice (phases 3–7) is prioritised over breadth.
 
@@ -16,10 +16,10 @@ Phases are ordered by dependency, not by calendar; no dates are committed. The v
 | 5. Inventory and Customer | Inventory and pricing consume product events idempotently; customer profile exists. | 7 | 2 | 🟡 In progress |
 | 6. Order and Payment | Orders can be created against a quote; payment handles authorization and void. | 6 | 0 | 🟡 In progress |
 | 7. Saga and asynchronous workflows | **Vertical slice part 2**: order saga confirms, compensates and times out correctly; shipping and notifications react. | 10 | 0 | 🟡 In progress |
-| 8. Admin Dashboard | Staff manage catalog, prices and orders through the admin BFF with real identity. | 6 | 0 | ⬜ Not started |
-| 9. Storefront | Customers browse, check out and track orders. | 5 | 0 | ⬜ Not started |
+| 8. Admin Dashboard | Staff manage catalog, prices and orders through the admin BFF with real identity. | 6 | 0 | 🟡 In progress |
+| 9. Storefront | Customers browse, check out and track orders. | 5 | 0 | 🟡 In progress |
 | 10. Complete testing | All test layers in place: architecture, contract, integration, E2E, performance baselines, resilience. | 7 | 0 | 🟡 In progress |
-| 11. Observability and security | Tracing across async hops, dashboards, alerts, SLOs; security scanning and audits. | 5 | 0 | ⬜ Not started |
+| 11. Observability and security | Tracing across async hops, dashboards, alerts, SLOs; security scanning and audits. | 5 | 0 | 🟡 In progress |
 | 12. Kubernetes and production readiness | Per-component CI/CD, Helm/Kubernetes, Terraform, DR and retention ready for a first environment. | 18 | 0 | 🟡 In progress |
 
 ## Phase 1 — Engineering foundation
@@ -90,11 +90,11 @@ Orders can be created against a quote; payment handles authorization and void.
 | Task | Title | Owner | Priority | Status |
 |---|---|---|---|---|
 | [CF-053](TASKS.md#cf-053) | pricing-service: price quote API | `services/pricing-service` | P0 | 🟡 In progress |
-| [CF-055](TASKS.md#cf-055) | order-service: create order (202, idempotency key) and OrderCreated | `services/order-service` | P0 | ⬜ Not started |
+| [CF-055](TASKS.md#cf-055) | order-service: create order (202, idempotency key) and OrderCreated | `services/order-service` | P0 | 🟡 In progress |
 | [CF-057](TASKS.md#cf-057) | payment-service: AuthorizePayment / VoidPayment with provider adapter | `services/payment-service` | P0 | 🟡 In progress |
 | [CF-014](TASKS.md#cf-014) | Decide cart ownership | `docs` | P1 | 🟡 In progress |
 | [CF-016](TASKS.md#cf-016) | Choose payment provider and sandbox; decide capture timing | `services/payment-service` | P1 | ⬜ Not started |
-| [CF-056](TASKS.md#cf-056) | order-service: order history read model and GET APIs | `services/order-service` | P1 | ⬜ Not started |
+| [CF-056](TASKS.md#cf-056) | order-service: order history read model and GET APIs | `services/order-service` | P1 | 🟡 In progress |
 
 ## Phase 7 — Saga and asynchronous workflows
 
@@ -102,12 +102,12 @@ Orders can be created against a quote; payment handles authorization and void.
 
 | Task | Title | Owner | Priority | Status |
 |---|---|---|---|---|
-| [CF-010](TASKS.md#cf-010) | Order saga happy path end to end | `services/order-service + inventory + payment` | P0 | ⬜ Not started |
-| [CF-011](TASKS.md#cf-011) | Saga compensation and timeouts | `services/order-service + inventory + payment` | P0 | ⬜ Not started |
+| [CF-010](TASKS.md#cf-010) | Order saga happy path end to end | `services/order-service + inventory + payment` | P0 | 🟡 In progress |
+| [CF-011](TASKS.md#cf-011) | Saga compensation and timeouts | `services/order-service + inventory + payment` | P0 | 🟡 In progress |
 | [CF-023](TASKS.md#cf-023) | Runbooks: slot growth, DLT replay, stuck saga, registry rejects schema | `docs/runbooks` | P1 | ⬜ Not started |
 | [CF-042](TASKS.md#cf-042) | DLT replay tool | `scripts` | P1 | ⬜ Not started |
 | [CF-049](TASKS.md#cf-049) | inventory-service: commit reservation on OrderConfirmed and expiry | `services/inventory-service` | P1 | 🟡 In progress |
-| [CF-059](TASKS.md#cf-059) | Stuck-saga metric and saga status endpoint | `services/order-service` | P1 | ⬜ Not started |
+| [CF-059](TASKS.md#cf-059) | Stuck-saga metric and saga status endpoint | `services/order-service` | P1 | 🟡 In progress |
 | [CF-060](TASKS.md#cf-060) | shipping-service: shipment from OrderConfirmed | `services/shipping-service` | P1 | ⬜ Not started |
 | [CF-062](TASKS.md#cf-062) | Cancel a confirmed order (OrderCancelled flow) | `order + inventory + payment + shipping` | P1 | ⬜ Not started |
 | [CF-063](TASKS.md#cf-063) | notification-service: email notifications for order lifecycle | `services/notification-service` | P1 | ⬜ Not started |
@@ -120,10 +120,10 @@ Staff manage catalog, prices and orders through the admin BFF with real identity
 | Task | Title | Owner | Priority | Status |
 |---|---|---|---|---|
 | [CF-024](TASKS.md#cf-024) | API gateway and admin BFF | `apps/admin-web, infrastructure` | P0 | ⬜ Not started |
-| [CF-065](TASKS.md#cf-065) | Local identity provider (Keycloak) and roles | `infrastructure` | P0 | ⬜ Not started |
+| [CF-065](TASKS.md#cf-065) | Local identity provider (Keycloak) and roles | `infrastructure` | P0 | 🟡 In progress |
 | [CF-068](TASKS.md#cf-068) | JWT resource server in every service | `services/*` | P0 | ⬜ Not started |
 | [CF-064](TASKS.md#cf-064) | admin-web: login and role-gated routes | `apps/admin-web` | P1 | ⬜ Not started |
-| [CF-066](TASKS.md#cf-066) | admin-web: catalog and price management | `apps/admin-web` | P1 | ⬜ Not started |
+| [CF-066](TASKS.md#cf-066) | admin-web: catalog and price management | `apps/admin-web` | P1 | 🟡 In progress |
 | [CF-067](TASKS.md#cf-067) | admin-web: orders and saga status | `apps/admin-web` | P2 | ⬜ Not started |
 
 ## Phase 9 — Storefront
@@ -132,10 +132,10 @@ Customers browse, check out and track orders.
 
 | Task | Title | Owner | Priority | Status |
 |---|---|---|---|---|
-| [CF-074](TASKS.md#cf-074) | storefront-web: checkout and order status | `apps/storefront-web` | P0 | ⬜ Not started |
+| [CF-074](TASKS.md#cf-074) | storefront-web: checkout and order status | `apps/storefront-web` | P0 | 🟡 In progress |
 | [CF-015](TASKS.md#cf-015) | Decide catalog read model ownership | `docs` | P1 | ⬜ Not started |
 | [CF-072](TASKS.md#cf-072) | Catalog read model | `per CF-015` | P1 | ⬜ Not started |
-| [CF-073](TASKS.md#cf-073) | storefront-web: browse and product detail | `apps/storefront-web` | P1 | ⬜ Not started |
+| [CF-073](TASKS.md#cf-073) | storefront-web: browse and product detail | `apps/storefront-web` | P1 | 🟡 In progress |
 | [CF-075](TASKS.md#cf-075) | storefront-web: order history | `apps/storefront-web` | P2 | ⬜ Not started |
 
 ## Phase 10 — Complete testing
@@ -158,7 +158,7 @@ Tracing across async hops, dashboards, alerts, SLOs; security scanning and audit
 
 | Task | Title | Owner | Priority | Status |
 |---|---|---|---|---|
-| [CF-012](TASKS.md#cf-012) | OpenTelemetry in all services, trace through outbox | `services/*` | P1 | ⬜ Not started |
+| [CF-012](TASKS.md#cf-012) | OpenTelemetry in all services, trace through outbox | `services/*` | P1 | 🟡 In progress |
 | [CF-025](TASKS.md#cf-025) | Define SLOs | `docs` | P1 | ⬜ Not started |
 | [CF-070](TASKS.md#cf-070) | Secret and dependency scanning in CI | `.github/workflows` | P1 | ⬜ Not started |
 | [CF-071](TASKS.md#cf-071) | Threat model and security audit per release | `all` | P1 | ⬜ Not started |

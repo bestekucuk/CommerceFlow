@@ -17,11 +17,11 @@ Generated from one data source; IDs `CF-0xx` keep the numbers already used in `d
 | **CF-EPIC-10** Shipping Management | Shipments, carrier adapter, tracking. | 7 | F-17 | 0/2 | ⬜ Not started |
 | **CF-EPIC-11** Notification Processing | Customer notifications from order, payment and shipment events. | 7 | F-18 | 0/1 | ⬜ Not started |
 | **CF-EPIC-12** Event Driven Architecture | Contracts, schema registry, compatibility, outbox/CDC, DLT tooling. | 4, 7 | F-19, F-20 | 0/5 | 🟡 In progress |
-| **CF-EPIC-13** Admin Dashboard | Back-office UI through the admin BFF. | 8 | F-21 | 0/4 | ⬜ Not started |
-| **CF-EPIC-14** Storefront | Customer UI, catalog read model, checkout. | 9 | F-22, F-23 | 0/5 | ⬜ Not started |
+| **CF-EPIC-13** Admin Dashboard | Back-office UI through the admin BFF. | 8 | F-21 | 0/4 | 🟡 In progress |
+| **CF-EPIC-14** Storefront | Customer UI, catalog read model, checkout. | 9 | F-22, F-23 | 0/5 | 🟡 In progress |
 | **CF-EPIC-15** Testing and Quality | Architecture, contract, integration, E2E, performance and resilience tests. | 10 | F-24 | 0/6 | 🟡 In progress |
-| **CF-EPIC-16** Observability | Tracing, metrics, logs, dashboards, alerts, SLOs. | 11 | F-25 | 0/3 | ⬜ Not started |
-| **CF-EPIC-17** Security | Identity, authorization, secrets, scanning, threat models. | 8, 11 | F-26, F-27 | 0/4 | ⬜ Not started |
+| **CF-EPIC-16** Observability | Tracing, metrics, logs, dashboards, alerts, SLOs. | 11 | F-25 | 0/3 | 🟡 In progress |
+| **CF-EPIC-17** Security | Identity, authorization, secrets, scanning, threat models. | 8, 11 | F-26, F-27 | 0/4 | 🟡 In progress |
 | **CF-EPIC-18** Production Readiness | CI/CD, Helm, Kubernetes, Terraform, DR, retention. | 12 | F-28, F-29, F-30 | 0/19 | 🟡 In progress |
 
 ## CF-EPIC-01 — Engineering Foundation
@@ -76,8 +76,8 @@ Prices, price lists, quotes, promotions.
 
 Order aggregate, order creation, order history, saga orchestration.
 
-- **F-14 Order creation and history**: [CF-014](TASKS.md#cf-014) Decide cart ownership (🟡 In progress), [CF-055](TASKS.md#cf-055) order-service: create order (202, idempotency key) and OrderCreated (⬜ Not started), [CF-056](TASKS.md#cf-056) order-service: order history read model and GET APIs (⬜ Not started)
-- **F-15 Order saga**: [CF-010](TASKS.md#cf-010) Order saga happy path end to end (⬜ Not started), [CF-011](TASKS.md#cf-011) Saga compensation and timeouts (⬜ Not started), [CF-059](TASKS.md#cf-059) Stuck-saga metric and saga status endpoint (⬜ Not started), [CF-062](TASKS.md#cf-062) Cancel a confirmed order (OrderCancelled flow) (⬜ Not started)
+- **F-14 Order creation and history**: [CF-014](TASKS.md#cf-014) Decide cart ownership (🟡 In progress), [CF-055](TASKS.md#cf-055) order-service: create order (202, idempotency key) and OrderCreated (🟡 In progress), [CF-056](TASKS.md#cf-056) order-service: order history read model and GET APIs (🟡 In progress)
+- **F-15 Order saga**: [CF-010](TASKS.md#cf-010) Order saga happy path end to end (🟡 In progress), [CF-011](TASKS.md#cf-011) Saga compensation and timeouts (🟡 In progress), [CF-059](TASKS.md#cf-059) Stuck-saga metric and saga status endpoint (🟡 In progress), [CF-062](TASKS.md#cf-062) Cancel a confirmed order (OrderCancelled flow) (⬜ Not started)
 
 ## CF-EPIC-09 — Payment Management
 
@@ -108,14 +108,14 @@ Contracts, schema registry, compatibility, outbox/CDC, DLT tooling.
 
 Back-office UI through the admin BFF.
 
-- **F-21 Admin access and management screens**: [CF-024](TASKS.md#cf-024) API gateway and admin BFF (⬜ Not started), [CF-064](TASKS.md#cf-064) admin-web: login and role-gated routes (⬜ Not started), [CF-066](TASKS.md#cf-066) admin-web: catalog and price management (⬜ Not started), [CF-067](TASKS.md#cf-067) admin-web: orders and saga status (⬜ Not started)
+- **F-21 Admin access and management screens**: [CF-024](TASKS.md#cf-024) API gateway and admin BFF (⬜ Not started), [CF-064](TASKS.md#cf-064) admin-web: login and role-gated routes (⬜ Not started), [CF-066](TASKS.md#cf-066) admin-web: catalog and price management (🟡 In progress), [CF-067](TASKS.md#cf-067) admin-web: orders and saga status (⬜ Not started)
 
 ## CF-EPIC-14 — Storefront
 
 Customer UI, catalog read model, checkout.
 
-- **F-22 Catalog browsing**: [CF-015](TASKS.md#cf-015) Decide catalog read model ownership (⬜ Not started), [CF-072](TASKS.md#cf-072) Catalog read model (⬜ Not started), [CF-073](TASKS.md#cf-073) storefront-web: browse and product detail (⬜ Not started)
-- **F-23 Checkout and order tracking**: [CF-074](TASKS.md#cf-074) storefront-web: checkout and order status (⬜ Not started), [CF-075](TASKS.md#cf-075) storefront-web: order history (⬜ Not started)
+- **F-22 Catalog browsing**: [CF-015](TASKS.md#cf-015) Decide catalog read model ownership (⬜ Not started), [CF-072](TASKS.md#cf-072) Catalog read model (⬜ Not started), [CF-073](TASKS.md#cf-073) storefront-web: browse and product detail (🟡 In progress)
+- **F-23 Checkout and order tracking**: [CF-074](TASKS.md#cf-074) storefront-web: checkout and order status (🟡 In progress), [CF-075](TASKS.md#cf-075) storefront-web: order history (⬜ Not started)
 
 ## CF-EPIC-15 — Testing and Quality
 
@@ -127,13 +127,13 @@ Architecture, contract, integration, E2E, performance and resilience tests.
 
 Tracing, metrics, logs, dashboards, alerts, SLOs.
 
-- **F-25 Telemetry and SLOs**: [CF-012](TASKS.md#cf-012) OpenTelemetry in all services, trace through outbox (⬜ Not started), [CF-025](TASKS.md#cf-025) Define SLOs (⬜ Not started), [CF-079](TASKS.md#cf-079) Service dashboards and alert rules (⬜ Not started)
+- **F-25 Telemetry and SLOs**: [CF-012](TASKS.md#cf-012) OpenTelemetry in all services, trace through outbox (🟡 In progress), [CF-025](TASKS.md#cf-025) Define SLOs (⬜ Not started), [CF-079](TASKS.md#cf-079) Service dashboards and alert rules (⬜ Not started)
 
 ## CF-EPIC-17 — Security
 
 Identity, authorization, secrets, scanning, threat models.
 
-- **F-26 Identity and authorization**: [CF-065](TASKS.md#cf-065) Local identity provider (Keycloak) and roles (⬜ Not started), [CF-068](TASKS.md#cf-068) JWT resource server in every service (⬜ Not started), [CF-071](TASKS.md#cf-071) Threat model and security audit per release (⬜ Not started)
+- **F-26 Identity and authorization**: [CF-065](TASKS.md#cf-065) Local identity provider (Keycloak) and roles (🟡 In progress), [CF-068](TASKS.md#cf-068) JWT resource server in every service (⬜ Not started), [CF-071](TASKS.md#cf-071) Threat model and security audit per release (⬜ Not started)
 - **F-27 Supply chain and secrets**: [CF-070](TASKS.md#cf-070) Secret and dependency scanning in CI (⬜ Not started)
 
 ## CF-EPIC-18 — Production Readiness

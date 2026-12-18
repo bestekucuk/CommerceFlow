@@ -3,7 +3,7 @@
 Status legend: ✅ Done = verified in this repository (evidence given) · 🟡 In progress · ⛔ Blocked · ⬜ Not started.
 Generated from one data source; IDs `CF-0xx` keep the numbers already used in `docs/`. Snapshot: 2026-11-12.
 
-83 tasks — ✅ Done: 14, 🟡 In progress: 13, ⛔ Blocked: 0, ⬜ Not started: 56
+83 tasks — ✅ Done: 14, 🟡 In progress: 23, ⛔ Blocked: 0, ⬜ Not started: 46
 
 Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 
@@ -385,7 +385,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-038 |
-| Status | 🟡 In progress — product-service and inventory-service in the `apps` profile, healthy; 8 components and Toxiproxy remain |
+| Status | 🟡 In progress — product, pricing, inventory, payment, order-service, admin-web and storefront-web healthy in the profile apps 2026-12-18. Open: customer, shipping, notification (scaffolds), Toxiproxy |
 | Epic / feature | CF-EPIC-03 / F-06 Local Compose stack |
 | Owning service or application | `infrastructure` |
 | Priority | P1 |
@@ -849,7 +849,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-055 |
-| Status | ⬜ Not started |
+| Status | 🟡 In progress — guest checkout needs no customer-service (ADR-0012). POST /v1/orders with Idempotency-Key, order + saga + outbox in one transaction, 8 concurrent requests with one key -> one order; unit 22, IT 13; code review findings (changes required) fixed. Open: second review, Pact consumer test (CF-017) |
 | Epic / feature | CF-EPIC-08 / F-14 Order creation and history |
 | Owning service or application | `services/order-service` |
 | Priority | P0 |
@@ -970,7 +970,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-056 |
-| Status | ⬜ Not started |
+| Status | 🟡 In progress — GET /v1/orders/{id} and keyset list without personal data. Open: own orders per customer (needs CF-068) |
 | Epic / feature | CF-EPIC-08 / F-14 Order creation and history |
 | Owning service or application | `services/order-service` |
 | Priority | P1 |
@@ -1002,7 +1002,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-010 |
-| Status | ⬜ Not started |
+| Status | 🟡 In progress — both acceptance criteria met: order CONFIRMED, stock committed, one trace across order, inventory and payment: live E2E order_saga_e2e_test.go 2026-12-18 |
 | Epic / feature | CF-EPIC-08 / F-15 Order saga |
 | Owning service or application | `services/order-service + inventory + payment` |
 | Priority | P0 |
@@ -1032,7 +1032,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-011 |
-| Status | ⬜ Not started |
+| Status | 🟡 In progress — all state machine paths covered by unit (12) and Testcontainers tests (timeouts, late and duplicate replies, expired hold, repeated compensation); declined and out of stock in the live E2E order_saga_e2e_test.go 2026-12-18. Open: Toxiproxy scenarios R3, R4, R6 |
 | Epic / feature | CF-EPIC-08 / F-15 Order saga |
 | Owning service or application | `services/order-service + inventory + payment` |
 | Priority | P0 |
@@ -1120,7 +1120,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-049 |
-| Status | 🟡 In progress — commit on OrderConfirmed and expiry loop (StockReleased EXPIRED) implemented and tested (unit + IT) 2026-11-13; end to end with the real saga pending CF-010 |
+| Status | 🟡 In progress — commit on OrderConfirmed and expiry loop (StockReleased EXPIRED): unit + IT; stock committed with the real saga in the live E2E order_saga_e2e_test.go 2026-12-18 |
 | Epic / feature | CF-EPIC-06 / F-12 Reservations for the saga |
 | Owning service or application | `services/inventory-service` |
 | Priority | P1 |
@@ -1149,7 +1149,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-059 |
-| Status | ⬜ Not started |
+| Status | 🟡 In progress — gauge commerceflow_saga_stuck (sagas repeating a compensation 3 times or more) and WARN logs. Open: admin saga endpoint, alert rule |
 | Epic / feature | CF-EPIC-08 / F-15 Order saga |
 | Owning service or application | `services/order-service` |
 | Priority | P1 |
@@ -1331,7 +1331,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-065 |
-| Status | ⬜ Not started |
+| Status | 🟡 In progress — Keycloak 26.8.2 in Compose, realm import without users, client storefront-web (PKCE only), role customer; token claims and refusals checked, registration, sign-in and sign-out in the browser 2026-12-18 (ADR-0014). Open: admin BFF client, service clients, staff roles, security audit |
 | Epic / feature | CF-EPIC-17 / F-26 Identity and authorization |
 | Owning service or application | `infrastructure` |
 | Priority | P0 |
@@ -1420,7 +1420,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-066 |
-| Status | ⬜ Not started |
+| Status | 🟡 In progress — product list, create product, price and stock editors with 412/428/409 handling, generated API types; 25 component tests, checked in the browser against the real services 2026-12-18. Open: login (CF-064), product edit, Pact, code review |
 | Epic / feature | CF-EPIC-13 / F-21 Admin access and management screens |
 | Owning service or application | `apps/admin-web` |
 | Priority | P1 |
@@ -1482,7 +1482,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-074 |
-| Status | ⬜ Not started |
+| Status | 🟡 In progress — checkout with one idempotency key per attempt, status polling, optional sign-in (ADR-0014); 39 unit tests in the app, order placed in the browser against the real services 2026-12-18. Open: Playwright journey, code review |
 | Epic / feature | CF-EPIC-14 / F-23 Checkout and order tracking |
 | Owning service or application | `apps/storefront-web` |
 | Priority | P0 |
@@ -1570,7 +1570,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-073 |
-| Status | ⬜ Not started |
+| Status | 🟡 In progress — product list and detail with price and availability, generated API types; component tests, checked in the browser 2026-12-18. Open: gateway (CF-024), read model (CF-072), a11y checks, Pact |
 | Epic / feature | CF-EPIC-14 / F-22 Catalog browsing |
 | Owning service or application | `apps/storefront-web` |
 | Priority | P1 |
@@ -1662,7 +1662,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-020 |
-| Status | 🟡 In progress — _kotlin-service, _go-service, _web-app + 10 callers + contracts.yml written; actionlint 1.7.7: 0 errors in 14 files (2026-11-12); Avro check passes and fails a seeded bad schema; first GitHub runs pending the owner's push |
+| Status | 🟡 In progress — _kotlin-service, _go-service, _web-app + 10 callers + contracts.yml; actionlint 0 errors; all 11 pipelines green on GitHub 2026-11-13 (commit 48f629a). Open: runs for the commits after that |
 | Epic / feature | CF-EPIC-18 / F-28 CI/CD per component |
 | Owning service or application | `.github/workflows` |
 | Priority | P1 |
@@ -1841,7 +1841,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-012 |
-| Status | ⬜ Not started |
+| Status | 🟡 In progress — product, order, payment (Java agent) and inventory (Go SDK): one trace for a placed order in Tempo, live E2E order_saga_e2e_test.go 2026-12-18. Open: pricing-service agent, remaining services, dashboard links |
 | Epic / feature | CF-EPIC-16 / F-25 Telemetry and SLOs |
 | Owning service or application | `services/*` |
 | Priority | P1 |

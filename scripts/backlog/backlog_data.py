@@ -161,7 +161,7 @@ task("CF-038", "F-06", 3, "Wire application services and Toxiproxy into Compose"
      "Add the 10 images to Compose (profile `apps`) with env-based config and readiness-based dependencies; add Toxiproxy in front of PostgreSQL/Kafka for resilience tests.",
      ["`docker compose --profile apps up` starts all services healthy", "Each service connects with its own DB role"],
      "devops-engineer", ["docker-kubernetes", "resilience-testing"], ["health.ps1 extended to services"], ["README updated"],
-     evidence="product-service and inventory-service in the `apps` profile, healthy; 8 components and Toxiproxy remain")
+     evidence="product, pricing, inventory, payment, order-service, admin-web and storefront-web healthy in the profile apps 2026-12-18. Open: customer, shipping, notification (scaffolds), Toxiproxy")
 task("CF-039", "F-20", 3, "Expose Kafka Connect/Debezium metrics", "infrastructure", "P2", ["CF-005"], "Not started",
      "JMX exporter for Connect; dashboard panels for connector state and streaming lag.",
      ["Prometheus scrapes Connect metrics", "Dashboard shows connector state"], "devops-engineer", ["observability", "debezium-cdc"],
@@ -245,14 +245,16 @@ task("CF-014", "F-14", 6, "Decide cart ownership", "docs", "P1", ["CF-001"], "In
      "order-service vs dedicated context vs client-side cart.", ["ADR accepted"], "commerce-architect",
      ["microservice-design", "architecture-decision-records"], ["none (decision)"], ["ADR accepted"],
      evidence="MVP decision ADR-0012 (browser-side cart, guest checkout); the post-MVP cart owner is still open")
-task("CF-055", "F-14", 6, "order-service: create order (202, idempotency key) and OrderCreated", "services/order-service", "P0", ["CF-053", "CF-050"], "Not started",
+task("CF-055", "F-14", 6, "order-service: create order (202, idempotency key) and OrderCreated", "services/order-service", "P0", ["CF-053", "CF-050"], "In progress",
      "POST /v1/orders validates quote and customer, persists PENDING order and saga instance, writes OrderCreated + ReserveInventory to the outbox.",
      ["Retry with same Idempotency-Key returns the same order", "One transaction writes order, saga and outbox rows"],
      "kotlin-backend-engineer", ["create-api", "saga-pattern", "transactional-outbox"],
-     ["API + outbox integration tests", "Pact consumer tests against pricing and customer"], ["code-review approve"])
-task("CF-056", "F-14", 6, "order-service: order history read model and GET APIs", "services/order-service", "P1", ["CF-055"], "Not started",
+     ["API + outbox integration tests", "Pact consumer tests against pricing and customer"], ["code-review approve"],
+     evidence="guest checkout needs no customer-service (ADR-0012). POST /v1/orders with Idempotency-Key, order + saga + outbox in one transaction, 8 concurrent requests with one key -> one order; unit 22, IT 13; code review findings (changes required) fixed. Open: second review, Pact consumer test (CF-017)")
+task("CF-056", "F-14", 6, "order-service: order history read model and GET APIs", "services/order-service", "P1", ["CF-055"], "In progress",
      "Customer and admin order queries with cursor pagination.", ["Keyset pagination", "Customers see only own orders"],
-     "kotlin-backend-engineer", ["create-api", "postgresql-design"], ["API and authZ tests"], ["code-review approve"])
+     "kotlin-backend-engineer", ["create-api", "postgresql-design"], ["API and authZ tests"], ["code-review approve"],
+     evidence="GET /v1/orders/{id} and keyset list without personal data. Open: own orders per customer (needs CF-068)")
 task("CF-016", "F-16", 6, "Choose payment provider and sandbox; decide capture timing", "services/payment-service", "P1", ["CF-001"], "Not started",
      "Provider selection, sandbox access and capture policy (CF-028 merged).", ["ADR accepted", "Card data never touches CommerceFlow"],
      "commerce-architect", ["architecture-decision-records", "security-review"], ["none (decision)"], ["ADR accepted"])
@@ -264,17 +266,20 @@ task("CF-057", "F-16", 6, "payment-service: AuthorizePayment / VoidPayment with 
      evidence="needs only the payment messages of CF-002 (dependency narrowed 2026-11-13). AuthorizePayment/VoidPayment over Kafka with inbox, fake provider (ADR-0013), outbox replies; unit 14, IT 5 (duplicate authorizes once, void replies with nothing authorized, poison -> DLT), live E2E 2026-11-13; code review approve-with-comments fixed. Open: security audit (DoD)")
 
 # ---------------------------------------------------------------- Phase 7
-task("CF-010", "F-15", 7, "Order saga happy path end to end", "services/order-service + inventory + payment", "P0", ["CF-055", "CF-048", "CF-057", "CF-038"], "Not started",
+task("CF-010", "F-15", 7, "Order saga happy path end to end", "services/order-service + inventory + payment", "P0", ["CF-055", "CF-048", "CF-057", "CF-038"], "In progress",
      "Order reaches CONFIRMED through StockReserved and PaymentAuthorized on the Compose stack.",
      ["Order CONFIRMED with one reservation and one authorization", "One trace spans order, inventory and payment"],
-     "commerce-architect", ["implement-feature", "saga-pattern"], ["tests/integration saga happy path"], ["code-review approve"])
-task("CF-011", "F-15", 7, "Saga compensation and timeouts", "services/order-service + inventory + payment", "P0", ["CF-010"], "Not started",
+     "commerce-architect", ["implement-feature", "saga-pattern"], ["tests/integration saga happy path"], ["code-review approve"],
+     evidence="both acceptance criteria met: order CONFIRMED, stock committed, one trace across order, inventory and payment: live E2E order_saga_e2e_test.go 2026-12-18")
+task("CF-011", "F-15", 7, "Saga compensation and timeouts", "services/order-service + inventory + payment", "P0", ["CF-010"], "In progress",
      "Failure and timeout transitions, VoidPayment/ReleaseInventory, late replies ignored.",
      ["Every path in communication-patterns.md state machine reaches a terminal state"],
-     "kotlin-backend-engineer", ["saga-pattern", "resilience-testing"], ["Toxiproxy scenarios R3, R4, R6", "transition-table unit tests"], ["code-review approve"])
-task("CF-059", "F-15", 7, "Stuck-saga metric and saga status endpoint", "services/order-service", "P1", ["CF-010"], "Not started",
+     "kotlin-backend-engineer", ["saga-pattern", "resilience-testing"], ["Toxiproxy scenarios R3, R4, R6", "transition-table unit tests"], ["code-review approve"],
+     evidence="all state machine paths covered by unit (12) and Testcontainers tests (timeouts, late and duplicate replies, expired hold, repeated compensation); declined and out of stock in the live E2E order_saga_e2e_test.go 2026-12-18. Open: Toxiproxy scenarios R3, R4, R6")
+task("CF-059", "F-15", 7, "Stuck-saga metric and saga status endpoint", "services/order-service", "P1", ["CF-010"], "In progress",
      "commerceflow_sagas_past_deadline metric and an admin read endpoint for saga state.", ["Metric exposed", "Endpoint authorized for ROLE_ORDER_ADMIN"],
-     "kotlin-backend-engineer", ["observability", "create-api"], ["metric unit test", "API test"], ["Alert rule drafted"])
+     "kotlin-backend-engineer", ["observability", "create-api"], ["metric unit test", "API test"], ["Alert rule drafted"],
+     evidence="gauge commerceflow_saga_stuck (sagas repeating a compensation 3 times or more) and WARN logs. Open: admin saga endpoint, alert rule")
 task("CF-062", "F-15", 7, "Cancel a confirmed order (OrderCancelled flow)", "order + inventory + payment + shipping", "P1", ["CF-010", "CF-060"], "Not started",
      "Cancellation API, OrderCancelled consumers: release stock, refund, stop shipment.",
      ["Refund once per order", "Shipment stopped if not dispatched"], "commerce-architect", ["implement-feature", "saga-pattern"],
@@ -282,7 +287,7 @@ task("CF-062", "F-15", 7, "Cancel a confirmed order (OrderCancelled flow)", "ord
 task("CF-049", "F-12", 7, "inventory-service: commit reservation on OrderConfirmed and expiry", "services/inventory-service", "P1", ["CF-048", "CF-010"], "In progress",
      "Committed reservations never expire; unconfirmed ones expire and release.", ["Confirmed order stock never released by expiry"],
      "golang-backend-engineer", ["saga-pattern", "transaction-management"], ["expiry job test"], ["code-review approve"],
-     evidence="commit on OrderConfirmed and expiry loop (StockReleased EXPIRED) implemented and tested (unit + IT) 2026-11-13; end to end with the real saga pending CF-010")
+     evidence="commit on OrderConfirmed and expiry loop (StockReleased EXPIRED): unit + IT; stock committed with the real saga in the live E2E order_saga_e2e_test.go 2026-12-18")
 task("CF-060", "F-17", 7, "shipping-service: shipment from OrderConfirmed", "services/shipping-service", "P1", ["CF-010"], "Not started",
      "Consume OrderConfirmed, create shipment, publish ShipmentCreated.", ["One shipment per order"],
      "golang-backend-engineer", ["idempotent-consumer", "transactional-outbox"], ["consumer integration test"], ["code-review approve"])
@@ -301,10 +306,11 @@ task("CF-023", "F-20", 7, "Runbooks: slot growth, DLT replay, stuck saga, regist
      ["dry run of each runbook locally"], ["Reviewed by event-driven-engineer"])
 
 # ---------------------------------------------------------------- Phase 8
-task("CF-065", "F-26", 8, "Local identity provider (Keycloak) and roles", "infrastructure", "P0", ["CF-005"], "Not started",
+task("CF-065", "F-26", 8, "Local identity provider (Keycloak) and roles", "infrastructure", "P0", ["CF-005"], "In progress",
      "Keycloak in Compose with realm, clients (storefront PKCE, admin BFF, service clients) and roles from authentication-authorization.md.",
      ["Tokens carry correct issuer, audience and roles", "No credentials committed"], "devops-engineer", ["secure-backend-development"],
-     ["token issuance smoke test"], ["security-audit approve"])
+     ["token issuance smoke test"], ["security-audit approve"],
+     evidence="Keycloak 26.8.2 in Compose, realm import without users, client storefront-web (PKCE only), role customer; token claims and refusals checked, registration, sign-in and sign-out in the browser 2026-12-18 (ADR-0014). Open: admin BFF client, service clients, staff roles, security audit")
 task("CF-068", "F-26", 8, "JWT resource server in every service", "services/*", "P0", ["CF-065"], "Not started",
      "Issuer, audience and algorithm validation; function- and object-level authorization.",
      ["401/403/404 negative tests pass for every protected endpoint"], "kotlin-backend-engineer", ["secure-backend-development", "security-audit"],
@@ -316,9 +322,10 @@ task("CF-024", "F-21", 8, "API gateway and admin BFF", "apps/admin-web, infrastr
 task("CF-064", "F-21", 8, "admin-web: login and role-gated routes", "apps/admin-web", "P1", ["CF-024"], "Not started",
      "Login via BFF, session handling, RequireRole routes.", ["Routes redirect without role"], "frontend-engineer",
      ["admin-dashboard-development", "react-typescript"], ["component tests", "Playwright login test"], ["a11y checks"])
-task("CF-066", "F-21", 8, "admin-web: catalog and price management", "apps/admin-web", "P1", ["CF-064", "CF-043", "CF-052"], "Not started",
+task("CF-066", "F-21", 8, "admin-web: catalog and price management", "apps/admin-web", "P1", ["CF-064", "CF-043", "CF-052"], "In progress",
      "Paginated product list, product edit, price edit with ETag conflict handling.", ["412 shows conflict dialog"], "frontend-engineer",
-     ["admin-dashboard-development", "contract-testing"], ["component tests", "Pact consumer tests"], ["code-review approve"])
+     ["admin-dashboard-development", "contract-testing"], ["component tests", "Pact consumer tests"], ["code-review approve"],
+     evidence="product list, create product, price and stock editors with 412/428/409 handling, generated API types; 25 component tests, checked in the browser against the real services 2026-12-18. Open: login (CF-064), product edit, Pact, code review")
 task("CF-067", "F-21", 8, "admin-web: orders and saga status", "apps/admin-web", "P2", ["CF-064", "CF-059"], "Not started",
      "Order list, order detail with saga state, cancellation with confirmation.", ["Destructive action confirmed"],
      "frontend-engineer", ["admin-dashboard-development"], ["component tests", "Pact consumer tests"], ["code-review approve"])
@@ -331,12 +338,14 @@ task("CF-072", "F-22", 9, "Catalog read model", "per CF-015", "P1", ["CF-015", "
      "Projection from ProductCreated/Updated, ProductPriceChanged, StockLevelChanged; rebuildable by replay.",
      ["Replay into a new group rebuilds the model"], "golang-backend-engineer", ["idempotent-consumer", "kafka-event-driven"],
      ["projection and replay tests"], ["code-review approve"])
-task("CF-073", "F-22", 9, "storefront-web: browse and product detail", "apps/storefront-web", "P1", ["CF-072", "CF-024"], "Not started",
+task("CF-073", "F-22", 9, "storefront-web: browse and product detail", "apps/storefront-web", "P1", ["CF-072", "CF-024"], "In progress",
      "Product list and detail via gateway with generated clients.", ["Loading/empty/error states", "Keyboard accessible"],
-     "frontend-engineer", ["react-typescript", "contract-testing"], ["component tests", "Pact consumer tests"], ["a11y checks"])
-task("CF-074", "F-23", 9, "storefront-web: checkout and order status", "apps/storefront-web", "P0", ["CF-055", "CF-065", "CF-014"], "Not started",
+     "frontend-engineer", ["react-typescript", "contract-testing"], ["component tests", "Pact consumer tests"], ["a11y checks"],
+     evidence="product list and detail with price and availability, generated API types; component tests, checked in the browser 2026-12-18. Open: gateway (CF-024), read model (CF-072), a11y checks, Pact")
+task("CF-074", "F-23", 9, "storefront-web: checkout and order status", "apps/storefront-web", "P0", ["CF-055", "CF-065", "CF-014"], "In progress",
      "Checkout with idempotency key reuse on retry, 202 handling and status polling.", ["Double click creates one order"],
-     "frontend-engineer", ["react-typescript", "playwright-e2e"], ["component tests", "Playwright checkout journey"], ["code-review approve"])
+     "frontend-engineer", ["react-typescript", "playwright-e2e"], ["component tests", "Playwright checkout journey"], ["code-review approve"],
+     evidence="checkout with one idempotency key per attempt, status polling, optional sign-in (ADR-0014); 39 unit tests in the app, order placed in the browser against the real services 2026-12-18. Open: Playwright journey, code review")
 task("CF-075", "F-23", 9, "storefront-web: order history", "apps/storefront-web", "P2", ["CF-056", "CF-074"], "Not started",
      "Paginated history of own orders.", ["Only own orders visible"], "frontend-engineer", ["react-typescript"],
      ["component tests", "Pact consumer test"], ["code-review approve"])
@@ -363,10 +372,11 @@ task("CF-078", "F-24", 10, "Resilience scenario catalogue R1-R6", "tests/resilie
      ["resilience-testing"], ["the scenarios"], ["Nightly"])
 
 # ---------------------------------------------------------------- Phase 11
-task("CF-012", "F-25", 11, "OpenTelemetry in all services, trace through outbox", "services/*", "P1", ["CF-045"], "Not started",
+task("CF-012", "F-25", 11, "OpenTelemetry in all services, trace through outbox", "services/*", "P1", ["CF-045"], "In progress",
      "Java agent / Go SDK, traceparent into outbox and out of Kafka headers, trace ids in logs.",
      ["One trace for a placed order across services in Tempo"], "devops-engineer", ["distributed-tracing", "observability"],
-     ["tracing unit test (in-memory exporter)", "Tempo query in integration test"], ["Dashboard links work"])
+     ["tracing unit test (in-memory exporter)", "Tempo query in integration test"], ["Dashboard links work"],
+     evidence="product, order, payment (Java agent) and inventory (Go SDK): one trace for a placed order in Tempo, live E2E order_saga_e2e_test.go 2026-12-18. Open: pricing-service agent, remaining services, dashboard links")
 task("CF-079", "F-25", 11, "Service dashboards and alert rules", "infrastructure/monitoring", "P1", ["CF-012", "CF-059"], "Not started",
      "RED + messaging + business dashboards per service; alert rules with runbook links.", ["promtool check rules passes"],
      "devops-engineer", ["observability"], ["promtool test rules"], ["Runbooks linked"])
@@ -384,7 +394,7 @@ task("CF-071", "F-26", 11, "Threat model and security audit per release", "all",
 task("CF-020", "F-28", 10, "Reusable CI workflows per language", ".github/workflows", "P1", ["CF-021"], "In progress",
      "_kotlin-service, _go-service, _web-app templates; contracts workflow.", ["actionlint passes", "Runs green on GitHub"],
      "devops-engineer", ["github-actions-cicd"], ["actionlint", "first runs"], ["Documented"],
-     evidence="_kotlin-service, _go-service, _web-app + 10 callers + contracts.yml written; actionlint 1.7.7: 0 errors in 14 files (2026-11-12); Avro check passes and fails a seeded bad schema; first GitHub runs pending the owner's push")
+     evidence="_kotlin-service, _go-service, _web-app + 10 callers + contracts.yml; actionlint 0 errors; all 11 pipelines green on GitHub 2026-11-13 (commit 48f629a). Open: runs for the commits after that")
 task("CF-080", "F-28", 12, "Dependency-aware CI triggering", ".github/workflows", "P1", ["CF-020", "CF-002"], "In progress",
      "Path filters per component include consumed contracts (from the event catalogue); a contract change triggers every producer and consumer pipeline and the compatibility job.",
      ["Changing cf.order events triggers order, inventory, payment, shipping, notification", "Unrelated change triggers nothing else"],
