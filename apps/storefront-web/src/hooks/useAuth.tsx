@@ -7,6 +7,12 @@ export type AuthStatus = "disabled" | "restoring" | "anonymous" | "authenticated
 export type AuthState = {
   status: AuthStatus;
   user: AuthUser | null;
+  /**
+   * The session expired, or could not be restored, without the customer signing out. Orders
+   * must not silently become guest orders: ask to sign in or to go on as a guest.
+   */
+  sessionLost: boolean;
+  continueAsGuest: () => void;
   /** Set when Keycloak could not be reached for a sign-in redirect. */
   error: string | null;
   signIn: (returnTo?: string) => Promise<void>;
@@ -20,6 +26,8 @@ export type AuthState = {
 const disabledState: AuthState = {
   status: "disabled",
   user: null,
+  sessionLost: false,
+  continueAsGuest: () => undefined,
   error: null,
   signIn: async () => undefined,
   register: async () => undefined,
@@ -45,9 +53,11 @@ export function AuthProvider({ client, children }: { client: AuthClient | null; 
   const [user, setUserState] = useState<AuthUser | null>(null);
   const [status, setStatus] = useState<AuthStatus>(client ? (onAuthPage ? "anonymous" : "restoring") : "disabled");
   const [error, setError] = useState<string | null>(null);
+  const [sessionLost, setSessionLost] = useState(false);
   const tokenRef = useRef<string | null>(null);
 
-  const setUser = useCallback((next: AuthUser | null) => {
+  const setUser = useCallback((next: AuthUser | null, lost = false) => {
+    setSessionLost(lost);
     tokenRef.current = next?.accessToken ?? null;
     setUserState(next);
     setStatus(next ? "authenticated" : "anonymous");
@@ -61,11 +71,16 @@ export function AuthProvider({ client, children }: { client: AuthClient | null; 
   useEffect(() => {
     if (!client) return undefined;
     let active = true;
-    const unsubscribe = client.onUserChange((next) => active && setUser(next));
+    const unsubscribe = client.onUserChange((next) => {
+      if (!active) return;
+      if (next) setUser(next);
+      else if (tokenRef.current) setUser(null, true); // signing out clears the token first
+    });
     if (!onAuthPage) {
-      void client.restore().then((restored) => {
-        if (active) setUser(restored);
-      });
+      client.restore().then(
+        (restored) => active && setUser(restored),
+        () => active && setUser(null, true),
+      );
     }
     return () => {
       active = false;
@@ -92,6 +107,8 @@ export function AuthProvider({ client, children }: { client: AuthClient | null; 
         ? {
             status,
             user,
+            sessionLost,
+            continueAsGuest: () => setSessionLost(false),
             error,
             signIn: (returnTo) => redirect(false, returnTo),
             register: (returnTo) => redirect(true, returnTo),
@@ -104,11 +121,11 @@ export function AuthProvider({ client, children }: { client: AuthClient | null; 
                 setError(SIGN_OUT_INCOMPLETE);
               }
             },
-            setUser,
+            setUser: (next) => setUser(next),
             client,
           }
         : disabledState,
-    [client, status, user, error, redirect, setUser],
+    [client, status, user, sessionLost, error, redirect, setUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

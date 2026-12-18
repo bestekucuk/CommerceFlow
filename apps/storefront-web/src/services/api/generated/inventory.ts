@@ -47,7 +47,7 @@ export interface paths {
         };
         get?: never;
         /**
-         * Record a stock count for a SKU
+         * Record a stock count for a SKU - role inventory-admin
          * @description Requires `If-Match` with the ETag from GET (428 without, 412 when the item changed);
          *     `If-Match: *` matches any version, weak ETags never match. The count may not be
          *     lower than what is reserved for open orders (409 stock-below-reserved).
@@ -87,7 +87,7 @@ export interface components {
         };
     };
     responses: {
-        /** @description RFC 9457 problem details: invalid-request 400, not-found 404, stock-below-reserved 409,
+        /** @description RFC 9457 problem details: invalid-request 400, unauthenticated 401, forbidden 403, not-found 404, stock-below-reserved 409,
          *     precondition-failed 412, precondition-required 428
          *      */
         Problem: {
@@ -195,6 +195,8 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             412: components["responses"]["Problem"];

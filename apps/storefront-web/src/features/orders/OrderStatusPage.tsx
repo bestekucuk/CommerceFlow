@@ -1,14 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { ProblemAlert } from "../../components/ProblemAlert";
+import { useAuth } from "../../hooks/useAuth";
 import { formatMoney } from "../../lib/money";
+import { ApiError } from "../../services/api/http";
 import { getOrder, isTerminal, type Order, type OrderStatus } from "../../services/api/orderApi";
 import { appConfig } from "../../services/config";
 
 export function OrderStatusPage({ pollIntervalMs = appConfig.orderPollIntervalMs }: { pollIntervalMs?: number }) {
   const { orderId = "" } = useParams();
+  const auth = useAuth();
   const order = useQuery({
-    queryKey: ["order", orderId],
+    // An order placed while signed in is visible to its owner only (others get 404), so wait
+    // until the session is restored and ask again when somebody signs in or out.
+    queryKey: ["order", orderId, auth.user?.sub ?? null],
+    enabled: auth.status !== "restoring",
     queryFn: () => getOrder(orderId),
     // Poll while the saga runs (stock reservation, payment); stop at CONFIRMED / REJECTED.
     refetchInterval: (query) => (isTerminal(query.state.data?.status) ? false : pollIntervalMs),
@@ -26,6 +32,15 @@ export function OrderStatusPage({ pollIntervalMs = appConfig.orderPollIntervalMs
         </p>
       )}
       {order.error && !order.data && <ProblemAlert error={order.error} context="The order could not be loaded." />}
+      {order.error instanceof ApiError && order.error.status === 404 && !order.data && auth.status === "anonymous" && (
+        <p className="panel">
+          Did you order with your account?{" "}
+          <button type="button" className="link-inline" onClick={() => void auth.signIn(`/orders/${orderId}`)}>
+            Sign in
+          </button>{" "}
+          to see the order.
+        </p>
+      )}
       {order.data && <OrderView order={order.data} />}
       <p className="order-id" style={{ textAlign: "center" }}>
         Order number {orderId} · keep this page address to check the status later

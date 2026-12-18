@@ -36,7 +36,7 @@ export interface paths {
         /** Get the current price of a SKU */
         get: operations["getPrice"];
         /**
-         * Set the price of a SKU (create, or update with If-Match)
+         * Set the price of a SKU (create, or update with If-Match) - role pricing-admin
          * @description Creating a price needs no precondition. Updating an existing price requires
          *     `If-Match` with the ETag from GET (optimistic concurrency): 428 when it is missing,
          *     412 when another update came first. `If-Match: *` matches any existing price; a list
@@ -150,7 +150,7 @@ export interface components {
         };
     };
     responses: {
-        /** @description RFC 9457 problem details: invalid-request 400, not-found 404, precondition-failed 412,
+        /** @description RFC 9457 problem details: invalid-request 400, unauthenticated 401, forbidden 403, not-found 404, precondition-failed 412,
          *     precondition-required 428, unpriced-sku 422 (property `skus`), mixed-currency 422
          *      */
         Problem: {
@@ -276,6 +276,8 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
             428: components["responses"]["Problem"];
         };

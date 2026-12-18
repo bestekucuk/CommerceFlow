@@ -132,7 +132,17 @@ export function CheckoutPage() {
       <div className="two-col">
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate aria-labelledby="shipping-heading" className="panel">
           <h3 id="shipping-heading">Contact and shipping</h3>
-          {signedInUser ? (
+          {auth.sessionLost ? (
+            <div role="alert" className="alert alert-warning">
+              <p>You are not signed in any more, or we could not check it. An order placed as a guest does not appear in your account.</p>
+              <button type="button" onClick={() => void auth.signIn("/checkout")}>
+                Sign in again
+              </button>{" "}
+              <button type="button" className="secondary" onClick={auth.continueAsGuest}>
+                Continue as guest
+              </button>
+            </div>
+          ) : signedInUser ? (
             <p className="signin-hint">
               Signed in as <strong>{signedInUser.email ?? signedInUser.name}</strong>
             </p>
@@ -194,7 +204,8 @@ export function CheckoutPage() {
             type="submit"
             className="accent block"
             style={{ marginTop: "0.75rem" }}
-            disabled={!quote.data || quote.isFetching || placeOrder.isPending}
+            // until the session is restored the order would be placed as a guest order
+            disabled={auth.status === "restoring" || auth.sessionLost || !quote.data || quote.isFetching || placeOrder.isPending}
           >
             {placeOrder.isPending ? "Placing order…" : "Place order"}
           </button>

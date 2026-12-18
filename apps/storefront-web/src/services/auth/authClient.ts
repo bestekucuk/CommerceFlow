@@ -1,4 +1,4 @@
-import { InMemoryWebStorage, UserManager, WebStorageStateStore, type User } from "oidc-client-ts";
+import { ErrorResponse, InMemoryWebStorage, UserManager, WebStorageStateStore, type User } from "oidc-client-ts";
 import { safeReturnTo } from "../../lib/returnTo";
 import { appConfig } from "../config";
 
@@ -26,7 +26,7 @@ export type SignInOptions = {
 
 /** Seam between the React auth state and the OIDC library, so tests use a fake. */
 export interface AuthClient {
-  /** Restores an existing Keycloak session silently; null when nobody is signed in. */
+  /** Restores an existing Keycloak session silently; null when nobody is signed in. Fails when that is unknown. */
   restore(): Promise<AuthUser | null>;
   /** Redirects the browser to Keycloak. */
   signIn(options: SignInOptions): Promise<void>;
@@ -82,9 +82,10 @@ export function createOidcAuthClient(authority: string, clientId: string): AuthC
       try {
         const user = await manager.signinSilent();
         return user ? toAuthUser(user) : null;
-      } catch {
-        // login_required (nobody signed in) or Keycloak unreachable: continue as a guest.
-        return null;
+      } catch (e) {
+        // Keycloak's answer for "nobody is signed in"; anything else (timeout, outage) is unknown
+        if (e instanceof ErrorResponse && ["login_required", "interaction_required"].includes(e.error ?? "")) return null;
+        throw e;
       }
     },
     async signIn({ returnTo, register }) {

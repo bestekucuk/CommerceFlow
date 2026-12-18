@@ -14,7 +14,8 @@ until CONFIRMED or REJECTED. API types are generated from `contracts/openapi`.
 **Customer login (ADR-0014), optional.** `/account` offers sign-in and registration; Keycloak shows the
 forms (Authorization Code + PKCE, `oidc-client-ts`). Tokens stay in memory, the session is restored silently
 after a reload, and name and e-mail are filled in at checkout. Guest checkout works without Keycloak.
-Services do not validate the token yet (CF-068), so there is no order history.
+order-service validates the token: an order placed while signed in is visible to its owner only (ADR-0015).
+There is no order history page yet (CF-075).
 Unit tests with Vitest + Testing Library (fetch and the OIDC client are faked).
 
 ## Local development

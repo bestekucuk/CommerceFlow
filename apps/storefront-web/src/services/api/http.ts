@@ -66,7 +66,7 @@ let accessTokenProvider: () => string | null = () => null;
 /**
  * Set by the auth state. The token is sent as a bearer token only by calls that ask for it
  * (`authenticated`), i.e. to the services in its audience.
- * Services do not validate it yet (CF-068); guests send no Authorization header.
+ * Guests send no Authorization header.
  */
 export function setAccessTokenProvider(provider: () => string | null): void {
   accessTokenProvider = provider;

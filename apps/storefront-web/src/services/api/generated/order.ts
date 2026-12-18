@@ -11,7 +11,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Orders, newest first (staff view; keyset pagination) */
+        /**
+         * Orders, newest first (keyset pagination)
+         * @description With the role customer only the caller's own orders, with order-admin all orders.
+         */
         get: operations["listOrders"];
         put?: never;
         /** Place an order for a quote (asynchronous; poll the order) */
@@ -29,7 +32,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One order with its current status */
+        /**
+         * One order with its current status
+         * @description A guest order is readable by anyone who has its id. A customer's order only by that
+         *     customer and order-admin; everybody else gets 404, as if it did not exist.
+         *
+         */
         get: operations["getOrder"];
         put?: never;
         post?: never;
@@ -118,7 +126,7 @@ export interface components {
         };
     };
     responses: {
-        /** @description RFC 9457 problem details: invalid-request 400, not-found 404, unknown-quote 422,
+        /** @description RFC 9457 problem details: invalid-request 400, unauthenticated 401, forbidden 403, not-found 404, unknown-quote 422,
          *     quote-expired 422, zero-total 422, idempotency-key-reuse 422, pricing-unavailable 503
          *      */
         Problem: {
@@ -169,6 +177,8 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
         };
     };
     createOrder: {
@@ -214,6 +224,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
             503: components["responses"]["Problem"];
         };
@@ -242,6 +253,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };
