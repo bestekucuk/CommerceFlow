@@ -62,6 +62,8 @@ data class Order(
     val rejectionReason: RejectionReason?,
     val createdAt: Instant,
     val updatedAt: Instant,
+    /** The signed-in customer who placed it; null for a guest order. */
+    val customerId: UUID? = null,
 ) {
     init {
         if (lines.isEmpty()) throw InconsistentOrder("an order needs at least one line")
@@ -75,8 +77,8 @@ data class Order(
     companion object {
         private val EMAIL = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
 
-        fun place(quoteId: UUID, email: String, address: Address, lines: List<OrderLine>, total: Money, now: Instant, id: UUID = UUID.randomUUID()) =
-            Order(id, quoteId, email.trim(), address, lines, total, OrderStatus.PENDING, null, now, now)
+        fun place(quoteId: UUID, email: String, address: Address, lines: List<OrderLine>, total: Money, now: Instant, id: UUID = UUID.randomUUID(), customerId: UUID? = null) =
+            Order(id, quoteId, email.trim(), address, lines, total, OrderStatus.PENDING, null, now, now, customerId)
     }
 }
 
@@ -92,5 +94,5 @@ interface OrderRepository {
     fun updateStatus(id: UUID, status: OrderStatus, reason: RejectionReason?, now: Instant)
 
     /** Newest first; [after] is the (createdAt, id) of the last row of the previous page. */
-    fun page(limit: Int, after: Pair<Instant, UUID>?): List<Order>
+    fun page(limit: Int, after: Pair<Instant, UUID>?, customerId: UUID?): List<Order>
 }

@@ -72,13 +72,44 @@ class PlaceOrderTest {
         assertThat(orders.rows).isEmpty()
     }
 
+    @Test
+    fun `a customer's order belongs to them, and their key does not work for anybody else`() {
+        val ada = UUID.randomUUID()
+        val first = place.handle(cmd().copy(customerId = ada))
+        assertThat(first.order.customerId).isEqualTo(ada)
+        assertThat(place.handle(cmd().copy(customerId = ada)).order.id).isEqualTo(first.order.id)
+        assertThatThrownBy { place.handle(cmd()) }.isInstanceOf(IdempotencyKeyReuse::class.java)
+        assertThatThrownBy { place.handle(cmd().copy(customerId = UUID.randomUUID())) }.isInstanceOf(IdempotencyKeyReuse::class.java)
+    }
+
+    @Test
+    fun `customers see their own orders, guests' orders are found by id, admins see all`() {
+        val ada = Caller(UUID.randomUUID(), orderAdmin = false)
+        val bob = Caller(UUID.randomUUID(), orderAdmin = false)
+        val admin = Caller(UUID.randomUUID(), orderAdmin = true)
+        val adas = place.handle(cmd("key-ada-0001").copy(customerId = ada.customerId)).order
+        val guests = place.handle(cmd("key-guest-01")).order
+        val get = GetOrders(orders)
+
+        assertThat(get.one(adas.id, ada)).isEqualTo(adas)
+        assertThat(get.one(adas.id, admin)).isEqualTo(adas)
+        assertThat(get.one(adas.id, bob)).isNull()
+        assertThat(get.one(adas.id, null)).isNull()
+        assertThat(get.one(guests.id, null)).isEqualTo(guests)
+
+        assertThat(get.page(10, null, ada)).containsExactly(adas)
+        assertThat(get.page(10, null, bob)).isEmpty()
+        assertThat(get.page(10, null, admin)).containsExactlyInAnyOrder(adas, guests)
+    }
+
     private class InMemoryOrders : OrderRepository {
         val rows = mutableMapOf<String, Pair<Order, String>>()
         override fun insert(order: Order, idempotencyKey: String, requestHash: String) { rows[idempotencyKey] = order to requestHash }
         override fun findByIdempotencyKey(key: String) = rows[key]
         override fun find(id: UUID) = rows.values.map { it.first }.find { it.id == id }
         override fun updateStatus(id: UUID, status: OrderStatus, reason: RejectionReason?, now: Instant) = Unit
-        override fun page(limit: Int, after: Pair<Instant, UUID>?) = rows.values.map { it.first }
+        override fun page(limit: Int, after: Pair<Instant, UUID>?, customerId: UUID?) =
+            rows.values.map { it.first }.filter { customerId == null || it.customerId == customerId }
     }
 
     private class InMemorySagas : SagaRepository {

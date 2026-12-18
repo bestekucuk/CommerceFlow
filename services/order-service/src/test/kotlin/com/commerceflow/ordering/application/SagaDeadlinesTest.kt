@@ -43,7 +43,7 @@ class SagaDeadlinesTest {
         override fun findByIdempotencyKey(key: String): Pair<Order, String>? = null
         override fun find(id: UUID): Order? = if (id == broken) throw InconsistentOrder("contradictory row") else error("connection lost")
         override fun updateStatus(id: UUID, status: OrderStatus, reason: RejectionReason?, now: Instant) = Unit
-        override fun page(limit: Int, after: Pair<Instant, UUID>?) = emptyList<Order>()
+        override fun page(limit: Int, after: Pair<Instant, UUID>?, customerId: UUID?) = emptyList<Order>()
     }
     private val outbox = object : SagaOutbox {
         override fun orderCreated(order: Order, cause: Cause) = Unit

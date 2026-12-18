@@ -18,6 +18,7 @@ import org.springframework.dao.DuplicateKeyException
 import org.springframework.jdbc.core.simple.JdbcClient
 import java.sql.ResultSet
 import java.sql.Timestamp
+import java.sql.Types
 import java.time.Instant
 import java.util.UUID
 
@@ -27,8 +28,8 @@ class JdbcOrderRepository(private val jdbc: JdbcClient, private val json: Object
         val head = jdbc.sql(
             """
             INSERT INTO orders (id, idempotency_key, request_hash, quote_id, email, shipping_address, status, rejection_reason,
-                                total_minor, currency, created_at, updated_at)
-            VALUES (:id, :key, :hash, :quoteId, :email, CAST(:address AS jsonb), :status, :reason, :total, :currency, :createdAt, :updatedAt)
+                                total_minor, currency, created_at, updated_at, customer_id)
+            VALUES (:id, :key, :hash, :quoteId, :email, CAST(:address AS jsonb), :status, :reason, :total, :currency, :createdAt, :updatedAt, :customerId)
             """.trimIndent(),
         )
             .param("id", order.id).param("key", idempotencyKey).param("hash", requestHash).param("quoteId", order.quoteId)
@@ -36,6 +37,7 @@ class JdbcOrderRepository(private val jdbc: JdbcClient, private val json: Object
             .param("status", order.status.name).param("reason", order.rejectionReason?.name)
             .param("total", order.total.amountMinor).param("currency", order.total.currency)
             .param("createdAt", Timestamp.from(order.createdAt)).param("updatedAt", Timestamp.from(order.updatedAt))
+            .param("customerId", order.customerId, Types.OTHER)
         try {
             head.update()
         } catch (e: DuplicateKeyException) {
@@ -63,20 +65,22 @@ class JdbcOrderRepository(private val jdbc: JdbcClient, private val json: Object
             .update()
     }
 
-    override fun page(limit: Int, after: Pair<Instant, UUID>?): List<Order> {
-        val rows = if (after == null) {
-            jdbc.sql("$SELECT ORDER BY created_at DESC, id DESC LIMIT :limit").param("limit", limit)
-        } else {
-            jdbc.sql("$SELECT WHERE (created_at, id) < (:at, :id) ORDER BY created_at DESC, id DESC LIMIT :limit")
-                .param("at", Timestamp.from(after.first)).param("id", after.second).param("limit", limit)
-        }.query { rs, _ -> rs.toRow() }.list()
-        return withLines(rows)
+    override fun page(limit: Int, after: Pair<Instant, UUID>?, customerId: UUID?): List<Order> {
+        val where = listOfNotNull(
+            customerId?.let { "customer_id = :customerId" },
+            after?.let { "(created_at, id) < (:at, :id)" },
+        ).joinToString(" AND ").let { if (it.isEmpty()) "" else "WHERE $it" }
+        var query = jdbc.sql("$SELECT $where ORDER BY created_at DESC, id DESC LIMIT :limit").param("limit", limit)
+        if (customerId != null) query = query.param("customerId", customerId)
+        if (after != null) query = query.param("at", Timestamp.from(after.first)).param("id", after.second)
+        return withLines(query.query { rs, _ -> rs.toRow() }.list())
     }
 
     /** An orders row before its lines are loaded (the aggregate is only built complete). */
     private data class Row(
         val id: UUID, val quoteId: UUID, val email: String, val address: Address, val total: Money, val status: OrderStatus,
         val reason: RejectionReason?, val createdAt: Instant, val updatedAt: Instant, val requestHash: String,
+        val customerId: UUID?,
     )
 
     /** Loads the lines of all rows in one query. */
@@ -90,7 +94,7 @@ class JdbcOrderRepository(private val jdbc: JdbcClient, private val json: Object
                 id to OrderLine(rs.getString("sku"), rs.getInt("quantity"), Money(rs.getLong("unit_price_minor"), currency.getValue(id)))
             }
             .list().groupBy({ it.first }, { it.second })
-        return rows.map { r -> Order(r.id, r.quoteId, r.email, r.address, lines[r.id].orEmpty(), r.total, r.status, r.reason, r.createdAt, r.updatedAt) }
+        return rows.map { r -> Order(r.id, r.quoteId, r.email, r.address, lines[r.id].orEmpty(), r.total, r.status, r.reason, r.createdAt, r.updatedAt, r.customerId) }
     }
 
     private fun ResultSet.toRow() = Row(
@@ -104,11 +108,12 @@ class JdbcOrderRepository(private val jdbc: JdbcClient, private val json: Object
         createdAt = getTimestamp("created_at").toInstant(),
         updatedAt = getTimestamp("updated_at").toInstant(),
         requestHash = getString("request_hash"),
+        customerId = getObject("customer_id", UUID::class.java),
     )
 
     companion object {
         private const val SELECT = """SELECT id, quote_id, email, shipping_address::text AS shipping_address, status, rejection_reason,
-            total_minor, currency, created_at, updated_at, request_hash FROM orders"""
+            total_minor, currency, created_at, updated_at, request_hash, customer_id FROM orders"""
     }
 }
 

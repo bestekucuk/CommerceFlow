@@ -19,6 +19,7 @@ import com.commerceflow.events.payment.PaymentVoided
 import com.commerceflow.events.payment.PaymentVoidedPayload
 import com.commerceflow.events.common.Money as MoneyRecord
 import com.commerceflow.ordering.support.OrderIntegrationTest
+import com.commerceflow.ordering.support.TestTokens
 import io.confluent.kafka.serializers.KafkaAvroDeserializer
 import io.confluent.kafka.serializers.KafkaAvroSerializer
 import org.apache.avro.specific.SpecificRecord
@@ -35,6 +36,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.web.client.TestRestTemplate
 import org.springframework.http.HttpEntity
 import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpMethod
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
@@ -61,10 +63,10 @@ class OrderSagaIT : OrderIntegrationTest() {
 
     // ------------------------------------------------------------------ helpers
 
-    private fun place(quoteId: UUID, key: String = "it-" + UUID.randomUUID().toString().take(12)) = http.postForEntity(
+    private fun place(quoteId: UUID, key: String = "it-" + UUID.randomUUID().toString().take(12), token: String? = null) = http.postForEntity(
         "/v1/orders",
         HttpEntity("""{"quoteId":"$quoteId","email":"ada@example.com","shippingAddress":{"name":"Ada","line1":"Istiklal 1","city":"Istanbul","postalCode":"34430","country":"TR"}}""",
-            HttpHeaders().apply { contentType = MediaType.APPLICATION_JSON; set("Idempotency-Key", key) }),
+            HttpHeaders().apply { contentType = MediaType.APPLICATION_JSON; set("Idempotency-Key", key); token?.let(::setBearerAuth) }),
         Map::class.java,
     )
 
@@ -106,6 +108,9 @@ class OrderSagaIT : OrderIntegrationTest() {
 
     private fun outboxTypes(order: UUID): List<String> =
         jdbc.queryForList("SELECT type FROM outbox WHERE aggregate_id = ? ORDER BY occurred_at, type", String::class.java, order.toString())
+
+    private fun get(path: String, token: String?) =
+        http.exchange(path, HttpMethod.GET, HttpEntity<Void>(HttpHeaders().apply { token?.let(::setBearerAuth) }), Map::class.java)
 
     private fun status(order: UUID) = http.getForEntity("/v1/orders/$order", Map::class.java).body!!
 
@@ -272,12 +277,37 @@ class OrderSagaIT : OrderIntegrationTest() {
         assertThat(place(q, "bad key!").statusCode).isEqualTo(HttpStatus.BAD_REQUEST)
         assertThat(http.getForEntity("/v1/orders/${UUID.randomUUID()}", Map::class.java).statusCode).isEqualTo(HttpStatus.NOT_FOUND)
 
-        val page = http.getForEntity("/v1/orders?limit=2", Map::class.java).body!!
+        val admin = TestTokens.token("order-admin")
+        val page = get("/v1/orders?limit=2", admin).body!!
         assertThat(page["items"] as List<*>).hasSize(2)
         assertThat((page["items"] as List<*>).flatMap { (it as Map<*, *>).keys.map { k -> k.toString() } }).doesNotContain("email").contains("orderId")
         val hugeCursor = java.util.Base64.getUrlEncoder().encodeToString("99999999999999.0.${UUID.randomUUID()}".toByteArray())
-        assertThat(http.getForEntity("/v1/orders?cursor=$hugeCursor", Map::class.java).statusCode).isEqualTo(HttpStatus.BAD_REQUEST)
-        val next = http.getForEntity("/v1/orders?limit=2&cursor=${page["nextCursor"]}", Map::class.java)
+        assertThat(get("/v1/orders?cursor=$hugeCursor", admin).statusCode).isEqualTo(HttpStatus.BAD_REQUEST)
+        val next = get("/v1/orders?limit=2&cursor=${page["nextCursor"]}", admin)
         assertThat(next.statusCode).isEqualTo(HttpStatus.OK)
+    }
+
+    @Test
+    fun `a signed-in customer owns the order - others get 404, the list shows only own orders, events carry the owner`() {
+        val ada = UUID.randomUUID()
+        val adaToken = TestTokens.token("customer", subject = ada.toString())
+        val bobToken = TestTokens.token("customer")
+        val ids = (1..3).map { UUID.fromString(place(quote("SHOE-42" to 1), token = adaToken).body!!["orderId"] as String) }
+        place(quote("SHOE-42" to 1)) // a guest's
+
+        assertThat(get("/v1/orders/${ids[0]}", adaToken).statusCode).isEqualTo(HttpStatus.OK)
+        assertThat(get("/v1/orders/${ids[0]}", TestTokens.token("order-admin")).statusCode).isEqualTo(HttpStatus.OK)
+        assertThat(get("/v1/orders/${ids[0]}", bobToken).statusCode).isEqualTo(HttpStatus.NOT_FOUND)
+        assertThat(get("/v1/orders/${ids[0]}", null).statusCode).isEqualTo(HttpStatus.NOT_FOUND)
+
+        fun listed(r: Map<*, *>) = (r["items"] as List<*>).map { UUID.fromString((it as Map<*, *>)["orderId"] as String) }
+        val page = get("/v1/orders?limit=2", adaToken).body!!
+        val rest = get("/v1/orders?limit=2&cursor=${page["nextCursor"]}", adaToken).body!!
+        assertThat(listed(page) + listed(rest)).containsExactlyElementsOf(ids.reversed())
+        assertThat(listed(get("/v1/orders", bobToken).body!!)).isEmpty()
+
+        val payload = jdbc.queryForObject("SELECT payload FROM outbox WHERE aggregate_id = ? AND type = 'OrderCreated'", ByteArray::class.java, ids[0].toString())
+        val created = outboxDeserializer.deserialize("cf.order.events.v1", payload) as com.commerceflow.events.order.OrderCreated
+        assertThat(created.payload.customerId).isEqualTo(ada)
     }
 }

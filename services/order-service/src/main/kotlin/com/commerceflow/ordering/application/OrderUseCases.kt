@@ -25,7 +25,7 @@ class QuoteExpired(val quoteId: UUID) : RuntimeException("quote $quoteId expired
 class NothingToPay : RuntimeException("the quote total is zero")
 class IdempotencyKeyReuse : RuntimeException("Idempotency-Key was used for a different request")
 
-data class PlaceOrderCommand(val idempotencyKey: String, val quoteId: UUID, val email: String, val address: Address)
+data class PlaceOrderCommand(val idempotencyKey: String, val quoteId: UUID, val email: String, val address: Address, val customerId: UUID? = null)
 data class PlaceOrderResult(val order: Order, val created: Boolean)
 
 /**
@@ -47,7 +47,7 @@ class PlaceOrder(private val quotes: QuoteClient, private val creation: OrderCre
             Order.place(
                 quoteId = quote.id, email = cmd.email, address = cmd.address,
                 lines = quote.lines.map { OrderLine(it.sku, it.quantity, it.unitPrice) },
-                total = quote.total, now = Instant.now(clock),
+                total = quote.total, now = Instant.now(clock), customerId = cmd.customerId,
             )
         } catch (e: InconsistentOrder) {
             throw PricingUnavailable(e) // pricing's answer makes no sense: nothing is created
@@ -65,8 +65,9 @@ class PlaceOrder(private val quotes: QuoteClient, private val creation: OrderCre
     private fun requestHash(cmd: PlaceOrderCommand): String {
         // explicit field list: adding an address field must not change the hash of old requests
         val a = cmd.address
-        val canonical = listOf(cmd.quoteId, cmd.email.trim().lowercase(), a.name, a.line1, a.line2.orEmpty(), a.city, a.postalCode, a.country)
-            .joinToString("\u001f")
+        // the owner is part of the request: somebody else's key must not return this order
+        val canonical = (listOf(cmd.quoteId, cmd.email.trim().lowercase(), a.name, a.line1, a.line2.orEmpty(), a.city, a.postalCode, a.country) +
+            listOfNotNull(cmd.customerId)).joinToString("\u001f")
         return MessageDigest.getInstance("SHA-256").digest(canonical.toByteArray()).joinToString("") { "%02x".format(it) }
     }
 }
@@ -92,9 +93,23 @@ open class OrderCreation(
     }
 }
 
+/** Who is asking, from a validated token. Guests have no Caller. */
+data class Caller(val customerId: UUID, val orderAdmin: Boolean)
+
+/** Object-level authorization of order reads, independent of the entry point. */
 class GetOrders(private val orders: OrderRepository) {
-    fun one(id: UUID): Order? = orders.find(id)
-    fun page(limit: Int, after: Pair<Instant, UUID>?): List<Order> = orders.page(limit, after)
+    /**
+     * Guest orders are readable by whoever knows their random id (the link on the confirmation
+     * page). A customer's order only by that customer and order admins; for everybody else it
+     * does not exist (null, i.e. 404), so ids cannot be probed.
+     */
+    fun one(id: UUID, caller: Caller?): Order? = orders.find(id)?.takeIf { order ->
+        order.customerId == null || caller?.orderAdmin == true || order.customerId == caller?.customerId
+    }
+
+    /** Customers see their own orders, order admins all of them. */
+    fun page(limit: Int, after: Pair<Instant, UUID>?, caller: Caller): List<Order> =
+        orders.page(limit, after, customerId = if (caller.orderAdmin) null else caller.customerId)
 }
 
 /** A reply from a participant, already decoded and checked against its envelope. */

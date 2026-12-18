@@ -86,6 +86,7 @@ abstract class OrderIntegrationTest {
                     if (client.allSubjects.none { it == subject }) client.register(subject, AvroSchema(contractForm(s)))
                 }
             }
+            TestTokens.register(registry)
             registry.add("commerceflow.schema-registry.url") { "mock://$REGISTRY_SCOPE" }
             AdminClient.create(mapOf<String, Any>("bootstrap.servers" to kafka.bootstrapServers)).use { admin ->
                 val existing = admin.listTopics().names().get()

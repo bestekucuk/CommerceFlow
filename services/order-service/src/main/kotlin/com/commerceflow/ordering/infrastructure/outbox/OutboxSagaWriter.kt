@@ -53,7 +53,7 @@ class OutboxSagaWriter(
         write(EVENTS, "OrderCreated", order.id, cause) { meta ->
             OrderCreated.newBuilder().setMetadata(meta).setPayload(
                 OrderCreatedPayload.newBuilder()
-                    .setOrderId(order.id).setCustomerId(null).setQuoteId(order.quoteId).setTotal(money(order.total))
+                    .setOrderId(order.id).setCustomerId(order.customerId).setQuoteId(order.quoteId).setTotal(money(order.total))
                     .setLines(order.lines.map { OrderCreatedLine.newBuilder().setSku(it.sku).setQuantity(it.quantity).setUnitPrice(money(it.unitPrice)).build() })
                     .build(),
             ).build()
@@ -86,7 +86,7 @@ class OutboxSagaWriter(
             is SagaAction.Confirm -> write(EVENTS, "OrderConfirmed", order.id, cause) { meta ->
                 OrderConfirmed.newBuilder().setMetadata(meta).setPayload(
                     OrderConfirmedPayload.newBuilder()
-                        .setOrderId(order.id).setCustomerId(null)
+                        .setOrderId(order.id).setCustomerId(order.customerId)
                         .setReservationId(action.reservationId).setPaymentId(action.paymentId).setTotal(money(order.total))
                         .setLines(order.lines.map { OrderConfirmedLine.newBuilder().setSku(it.sku).setQuantity(it.quantity).setUnitPrice(money(it.unitPrice)).build() })
                         .build(),

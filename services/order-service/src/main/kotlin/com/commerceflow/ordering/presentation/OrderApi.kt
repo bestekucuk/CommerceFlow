@@ -1,5 +1,6 @@
 package com.commerceflow.ordering.presentation
 
+import com.commerceflow.ordering.application.Caller
 import com.commerceflow.ordering.application.GetOrders
 import com.commerceflow.ordering.application.IdempotencyKeyReuse
 import com.commerceflow.ordering.application.NothingToPay
@@ -23,6 +24,8 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
+import org.springframework.security.access.AccessDeniedException
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
 import org.springframework.stereotype.Component
 import org.springframework.web.bind.MissingRequestHeaderException
 import org.springframework.web.bind.annotation.ExceptionHandler
@@ -60,7 +63,7 @@ data class OrderDto(
     }
 }
 
-/** List view: no personal data (the list is not access-controlled before CF-068). */
+/** List view: no personal data. */
 data class OrderSummaryDto(
     val orderId: UUID, val status: String, val rejectionReason: String?, val total: MoneyDto, val itemCount: Int,
     val createdAt: Instant, val updatedAt: Instant,
@@ -74,14 +77,14 @@ data class OrderSummaryDto(
 }
 data class OrderPage(val items: List<OrderSummaryDto>, val nextCursor: String?)
 
-/** Orders API (contracts/openapi/order-service.v1.yaml). Authentication arrives with CF-068. */
+/** Orders API (contracts/openapi/order-service.v1.yaml). Access rules: SecurityConfig and GetOrders. */
 @RestController
 @RequestMapping("/v1/orders")
 class OrderController(private val placeOrder: PlaceOrder, private val getOrders: GetOrders) {
     private val log = LoggerFactory.getLogger(javaClass)
 
     @PostMapping
-    fun create(@RequestHeader("Idempotency-Key") key: String, @RequestBody body: CreateOrderRequest): ResponseEntity<OrderDto> {
+    fun create(@RequestHeader("Idempotency-Key") key: String, @RequestBody body: CreateOrderRequest, auth: JwtAuthenticationToken?): ResponseEntity<OrderDto> {
         if (!KEY.matches(key)) throw InvalidRequest("Idempotency-Key must be 8-64 of A-Z a-z 0-9 _ -")
         val a = body.shippingAddress ?: throw InvalidRequest("shippingAddress is required")
         val result = placeOrder.handle(
@@ -97,6 +100,7 @@ class OrderController(private val placeOrder: PlaceOrder, private val getOrders:
                     a.postalCode ?: throw InvalidRequest("shippingAddress.postalCode is required"),
                     a.country ?: throw InvalidRequest("shippingAddress.country is required"),
                 ),
+                customerId = auth?.caller()?.customerId,
             ),
         )
         if (result.created) log.info("order placed orderId={} lines={} total={} {}", result.order.id, result.order.lines.size, result.order.total.amountMinor, result.order.total.currency)
@@ -104,16 +108,22 @@ class OrderController(private val placeOrder: PlaceOrder, private val getOrders:
     }
 
     @GetMapping("/{id}")
-    fun get(@PathVariable id: UUID): OrderDto = getOrders.one(id)?.let(OrderDto::of) ?: throw NotFound()
+    fun get(@PathVariable id: UUID, auth: JwtAuthenticationToken?): OrderDto = getOrders.one(id, auth?.caller())?.let(OrderDto::of) ?: throw NotFound()
 
     @GetMapping
-    fun list(@RequestParam(defaultValue = "20") limit: Int, @RequestParam(required = false) cursor: String?): OrderPage {
+    fun list(@RequestParam(defaultValue = "20") limit: Int, @RequestParam(required = false) cursor: String?, auth: JwtAuthenticationToken): OrderPage {
         if (limit !in 1..100) throw InvalidRequest("limit must be 1..100")
         val after = cursor?.let(::decodeCursor)
-        val items = getOrders.page(limit, after)
+        val items = getOrders.page(limit, after, auth.caller())
         val next = if (items.size == limit) items.last().let { encodeCursor(it.createdAt, it.id) } else null
         return OrderPage(items.map(OrderSummaryDto::of), next)
     }
+
+    /** The token is already validated; a subject that is not a user id has no business here (403). */
+    private fun JwtAuthenticationToken.caller() = Caller(
+        customerId = try { UUID.fromString(token.subject.orEmpty()) } catch (e: IllegalArgumentException) { throw AccessDeniedException("unexpected subject") },
+        orderAdmin = authorities.any { it.authority == "ROLE_order-admin" },
+    )
 
     private fun encodeCursor(at: Instant, id: UUID) =
         Base64.getUrlEncoder().withoutPadding().encodeToString("${at.epochSecond}.${at.nano}.$id".toByteArray())
