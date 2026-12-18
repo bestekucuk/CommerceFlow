@@ -6,8 +6,7 @@ Catalog management, pricing and promotions, inventory adjustments, order and shi
 
 ## Status
 
-**MVP screens (CF-066, without login).** Product list (cursor pages; the list endpoint is an assumed
-shape until product-service publishes it), create product with SKUs (react-hook-form + zod), and per SKU:
+**MVP screens (CF-066, without login).** Product list (cursor pages), create product with SKUs (react-hook-form + zod), and per SKU:
 set price (PUT with If-Match; 412/428 show a re-read prompt) and record on-hand stock (PUT with If-Match;
 409 stock-below-reserved explained). Unit tests with Vitest + Testing Library (fetch mocked).
 
@@ -26,7 +25,7 @@ From this folder:
 | Regenerate API types from `contracts/openapi` | `npm run api:generate` |
 | Image | from the repo root: `powershell -File scripts/build-service.ps1 admin-web -Image` |
 
-Container: nginx on port 8080 with `GET /healthz` and `GET /readyz`.
+In Compose: http://localhost:7173. Container: nginx on port 8080 with `GET /healthz` and `GET /readyz`.
 
 ## Reaching the services (ADR-0012)
 
