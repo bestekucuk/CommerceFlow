@@ -28,7 +28,12 @@ data class OrderLine(val sku: String, val quantity: Int, val unitPrice: Money) {
         if (quantity < 1) throw InconsistentOrder("quantity must be positive")
     }
 
-    val lineTotal: Money get() = Money(Math.multiplyExact(unitPrice.amountMinor, quantity.toLong()), unitPrice.currency)
+    val lineTotal: Money
+        get() = try {
+            Money(Math.multiplyExact(unitPrice.amountMinor, quantity.toLong()), unitPrice.currency)
+        } catch (e: ArithmeticException) {
+            throw InconsistentOrder("line total is out of range")
+        }
 }
 
 /** Guest shipping address (personal data: stays in order_db, never in events). */

@@ -83,8 +83,8 @@ data class Saga(
         }
         SagaState.AWAITING_PAYMENT -> when (input) {
             is SagaInput.PaymentAuthorized ->
-                if (reservationExpiresAt != null && !now.isBefore(reservationExpiresAt)) {
-                    // paid, but the stock hold is over: never confirm an order without stock
+                if (reservationExpiresAt != null && !now.isBefore(reservationExpiresAt - HOLD_MARGIN)) {
+                    // paid, but the stock hold is (almost) over: never confirm an order without stock
                     copy(paymentId = input.paymentId).compensate(RejectionReason.TIMEOUT, stock = true, payment = true, now, timeouts)
                 } else {
                     Step(
@@ -135,6 +135,9 @@ data class Saga(
         }
 
     companion object {
+        /** OrderConfirmed must reach inventory before the hold ends: allow for delivery time and clock skew. */
+        val HOLD_MARGIN: Duration = Duration.ofSeconds(30)
+
         fun start(orderId: UUID, now: Instant, timeouts: SagaTimeouts, traceParent: String? = null) = Step(
             Saga(orderId, SagaState.AWAITING_STOCK, now + timeouts.step, null, null, false, false, null, traceParent = traceParent),
             listOf(SagaAction.ReserveStock),

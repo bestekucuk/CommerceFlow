@@ -124,8 +124,12 @@ class SagaTest {
 
     @Test
     fun `an authorization after the stock hold ended is undone, never confirmed`() {
-        val late = now.plusSeconds(901)
-        val c = awaitingPayment().on(SagaInput.PaymentAuthorized(payment), late, t)
+        // also within the margin: the confirmation would reach inventory too late
+        listOf(901L, 880L).forEach { s ->
+            assertThat(awaitingPayment().on(SagaInput.PaymentAuthorized(payment), now.plusSeconds(s), t).saga.state).isEqualTo(SagaState.COMPENSATING)
+        }
+        assertThat(awaitingPayment().on(SagaInput.PaymentAuthorized(payment), now.plusSeconds(860), t).saga.state).isEqualTo(SagaState.CONFIRMED)
+        val c = awaitingPayment().on(SagaInput.PaymentAuthorized(payment), now.plusSeconds(901), t)
         assertThat(c.saga.state).isEqualTo(SagaState.COMPENSATING)
         assertThat(c.actions).containsExactly(SagaAction.VoidPayment(payment), SagaAction.ReleaseStock)
     }

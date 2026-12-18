@@ -137,6 +137,7 @@ class OrderConfig {
 class SagaDeadlineJob(private val deadlines: SagaDeadlines, meters: MeterRegistry) {
     private val log = LoggerFactory.getLogger(javaClass)
     private val stuck = AtomicInteger()
+    private val failures = meters.counter("commerceflow_saga_deadline_failures")
 
     init {
         meters.gauge("commerceflow_saga_stuck", stuck)
@@ -147,6 +148,7 @@ class SagaDeadlineJob(private val deadlines: SagaDeadlines, meters: MeterRegistr
         try {
             val result = deadlines.run(50)
             if (result.advanced > 0) log.warn("saga deadlines fired count={}", result.advanced)
+            failures.increment(result.failed.size.toDouble())
             result.failed.forEach { (orderId, e) -> log.error("saga deadline failed, postponed order={}", orderId, e) }
             stuck.set(deadlines.stuck())
         } catch (e: Exception) {

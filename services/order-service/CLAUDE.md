@@ -64,10 +64,11 @@ contract `contracts/openapi/order-service.v1.yaml`.
 Order saga (ADR-0009): `domain/Saga.kt` is a pure state machine; `SagaCoordinator` applies each
 reply or deadline in one transaction (inbox, locked saga row, order status, outbox).
 - Deadlines: `SagaDeadlines` advances each overdue saga in its own transaction; one that fails
-  is postponed and logged, so it never blocks the others. Compensations are repeated with
+  is postponed (briefly, or 10 min when its data is contradictory), logged and counted in
+  `commerceflow_saga_deadline_failures`, so it never blocks the others. Compensations are repeated with
   capped back-off; `commerceflow_saga_stuck` > 0 means a participant does not answer.
 - An order is never confirmed without stock: a StockReleased (EXPIRED) or a late
-  PaymentAuthorized after the hold ended leads to compensation.
+  PaymentAuthorized from 30 s before the hold ends leads to compensation.
 - Permanent reply errors go to `<topic>.order-service.dlt`.
 - E-mail and address stay in `order_db`: never in events or logs.
 Tests: saga transition table, use cases, pricing client (unit); Testcontainers (PostgreSQL,

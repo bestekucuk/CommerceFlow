@@ -3,6 +3,7 @@ package com.commerceflow.ordering.application
 import com.commerceflow.ordering.domain.Address
 import com.commerceflow.ordering.domain.DuplicateOrderKey
 import com.commerceflow.ordering.domain.InconsistentOrder
+import com.commerceflow.ordering.domain.InvalidOrder
 import com.commerceflow.ordering.domain.Order
 import com.commerceflow.ordering.domain.OrderLine
 import com.commerceflow.ordering.domain.OrderRepository
@@ -133,7 +134,8 @@ open class SagaCoordinator(
     }
 
     @Transactional
-    open fun postpone(orderId: UUID) = sagas.postpone(orderId, Instant.now(clock) + SagaTimeouts.MAX_RETRY)
+    open fun postpone(orderId: UUID, permanent: Boolean) =
+        sagas.postpone(orderId, Instant.now(clock) + if (permanent) SagaTimeouts.MAX_RETRY else timeouts.compensationRetry)
 
     private fun advance(saga: Saga, input: SagaInput, cause: Cause): Boolean {
         val now = Instant.now(clock)
@@ -173,7 +175,12 @@ class SagaDeadlines(private val coordinator: SagaCoordinator, private val sagas:
                 if (coordinator.onDeadline(orderId)) advanced++
             } catch (e: Exception) {
                 failed[orderId] = e
-                coordinator.postpone(orderId)
+                // contradictory data will not heal soon; a registry or database hiccup will
+                try {
+                    coordinator.postpone(orderId, permanent = e is InconsistentOrder || e is InvalidOrder)
+                } catch (p: Exception) {
+                    e.addSuppressed(p) // still due: tried again in the next run, the others go on
+                }
             }
         }
         return Result(advanced, failed)
