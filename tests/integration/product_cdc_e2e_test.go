@@ -91,6 +91,7 @@ func TestProductCreatedFlowsFromHTTPToInventory(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Correlation-Id", correlationID)
 	req.Header.Set("traceparent", traceparent)
+	req.Header.Set("Authorization", "Bearer "+staffToken(t))
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatalf("POST /v1/products: %v", err)

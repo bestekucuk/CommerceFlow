@@ -153,7 +153,10 @@ func TestInventoryReservationOverKafka(t *testing.T) {
 	}
 	sku := "E2E-" + strings.ToUpper(randomHex(4))
 	body := fmt.Sprintf(`{"name":"Saga Shoe","skus":[{"sku":"%s","name":"Size 42"}]}`, sku)
-	resp, err := http.Post(productURL+"/v1/products", "application/json", strings.NewReader(body))
+	create, _ := http.NewRequest(http.MethodPost, productURL+"/v1/products", strings.NewReader(body))
+	create.Header.Set("Content-Type", "application/json")
+	create.Header.Set("Authorization", "Bearer "+staffToken(t))
+	resp, err := http.DefaultClient.Do(create)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -174,6 +177,7 @@ func TestInventoryReservationOverKafka(t *testing.T) {
 		req, _ := http.NewRequest(http.MethodPut, inventoryURL+"/v1/stock/"+sku+"/on-hand", strings.NewReader(fmt.Sprintf(`{"onHand":%d}`, onHand)))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("If-Match", ifMatch)
+		req.Header.Set("Authorization", "Bearer "+staffToken(t))
 		r, err := http.DefaultClient.Do(req)
 		if err != nil {
 			t.Fatal(err)

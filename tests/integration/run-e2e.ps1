@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
   Runs the cross-service E2E tests (build tag e2e) inside the Compose network, so they
-  reach services by their container names. Needs the stack and the apps profile running:
+  reach services by their container names. For the staff operations it creates temporary
+  Keycloak clients (one staff, two customers) with a random secret and deletes them afterwards. Needs the stack and the apps profile running:
     infrastructure/scripts/up.ps1
     infrastructure/scripts/migrate.ps1 -Service product; -Service inventory; -Service payment
     infrastructure/scripts/register-schemas.ps1
@@ -10,11 +11,57 @@
 .EXAMPLE
   powershell -File tests/integration/run-e2e.ps1
 #>
-$ErrorActionPreference = 'Continue'
-$root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path -replace '\\', '/'
-$env:MSYS_NO_PATHCONV = '1'
-& docker run --rm --network commerceflow_default `
-    -v "${root}:/repo" -w /repo/tests/integration `
-    -v commerceflow-go-mod:/go/pkg/mod -v commerceflow-go-build:/root/.cache/go-build `
-    golang:1.23 sh -c 'go mod tidy && go vet -tags=e2e ./... && go test -tags=e2e -count=1 -v ./...'
-exit $LASTEXITCODE
+param([string]$Run = '')
+. (Join-Path $PSScriptRoot '../../infrastructure/scripts/lib/infra.ps1')
+
+$mount = $script:Root -replace '\\', '/'
+$client = 'e2e-' + [guid]::NewGuid().ToString('N').Substring(0, 12)
+$secret = New-RandomSecret
+$mappers = (('product', 'pricing', 'inventory', 'order') | ForEach-Object {
+    '{"name":"audience ' + $_ + '","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper","config":{"included.custom.audience":"' + $_ + '-service","access.token.claim":"true"}}'
+}) -join ','
+$json = '{"clientId":"CLIENT_ID","enabled":true,"publicClient":false,"standardFlowEnabled":false,"directAccessGrantsEnabled":false,"serviceAccountsEnabled":true,"fullScopeAllowed":true,"secret":"' + $secret + '","protocolMappers":[' + $mappers + ']}'
+
+$code = 1
+try {
+    Invoke-KcAdmin @"
+cat > "`$TMP/client.json" <<'CLIENT_JSON'
+$json
+CLIENT_JSON
+for ID in $client $client-a $client-b; do
+  sed "s/CLIENT_ID/`$ID/" "`$TMP/client.json" > "`$TMP/one.json"
+  kc create clients -r commerceflow -f "`$TMP/one.json" >/dev/null 2>&1
+done
+for ID in $client-a $client-b; do kc add-roles -r commerceflow --uusername "service-account-`$ID" --rolename customer; done
+kc add-roles -r commerceflow --uusername service-account-$client --rolename catalog-admin --rolename pricing-admin --rolename inventory-admin --rolename order-admin
+# Even for a staff member the store's tokens carry no staff role (client scope), the back office's do.
+SA=`$(kc get users -r commerceflow -q username=service-account-$client -q exact=true --fields id --format csv --noquotes 2>/dev/null)
+for APP in storefront-web admin-web; do
+  CID=`$(kc get clients -r commerceflow -q clientId=`$APP --fields id --format csv --noquotes 2>/dev/null)
+  kc get "clients/`$CID/evaluate-scopes/generate-example-access-token?userId=`$SA&scope=openid" -r commerceflow > "`$TMP/`$APP.json" 2>/dev/null
+done
+grep -q '"customer"' "`$TMP/storefront-web.json" && ! grep -q -- '-admin"' "`$TMP/storefront-web.json" || { echo 'FAIL: roles in a storefront token' >&2; exit 1; }
+grep -q '"catalog-admin"' "`$TMP/admin-web.json" || { echo 'FAIL: roles in an admin-web token' >&2; exit 1; }
+echo 'PASS: storefront tokens carry no staff roles'
+"@
+    if ($LASTEXITCODE -ne 0) { throw 'Keycloak test clients could not be created or checked (run infrastructure/scripts/keycloak-apply.ps1 first)' }
+
+    $env:MSYS_NO_PATHCONV = '1'
+    $env:E2E_CLIENT_ID = $client
+    $env:E2E_CLIENT_SECRET = $secret
+    $filter = if ($Run) { "-run $Run" } else { '' }
+    & docker run --rm --network commerceflow_default -e E2E_CLIENT_ID -e E2E_CLIENT_SECRET `
+        -v "${mount}:/repo" -w /repo/tests/integration `
+        -v commerceflow-go-mod:/go/pkg/mod -v commerceflow-go-build:/root/.cache/go-build `
+        golang:1.23 sh -c "go mod tidy && go vet -tags=e2e ./... && go test -tags=e2e -count=1 -v $filter ./..."
+    $code = $LASTEXITCODE
+} finally {
+    $env:E2E_CLIENT_SECRET = $null
+    Invoke-KcAdmin @"
+for ID in $client $client-a $client-b; do
+  CID=`$(kc get clients -r commerceflow -q clientId=`$ID --fields id --format csv --noquotes 2>/dev/null)
+  [ -z "`$CID" ] || kc delete "clients/`$CID" -r commerceflow
+done
+"@
+}
+exit $code

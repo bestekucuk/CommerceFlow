@@ -45,7 +45,7 @@ func stockedProduct(t *testing.T, onHand int, priceMinor int64) string {
 	t.Helper()
 	sku := "MVP-" + strings.ToUpper(randomHex(4))
 	code, _, b := call(t, http.MethodPost, productURL+"/v1/products",
-		map[string]any{"name": "MVP Shoe", "skus": []map[string]any{{"sku": sku, "name": "Size 42"}}}, nil)
+		map[string]any{"name": "MVP Shoe", "skus": []map[string]any{{"sku": sku, "name": "Size 42"}}}, staff(t, nil))
 	if code != http.StatusCreated {
 		t.Fatalf("create product: %d %v", code, b)
 	}
@@ -55,10 +55,10 @@ func stockedProduct(t *testing.T, onHand int, priceMinor int64) string {
 		etag = e
 		return c == http.StatusOK
 	})
-	if code, _, b := call(t, http.MethodPut, inventoryURL+"/v1/stock/"+sku+"/on-hand", map[string]any{"onHand": onHand}, map[string]string{"If-Match": etag}); code != http.StatusOK {
+	if code, _, b := call(t, http.MethodPut, inventoryURL+"/v1/stock/"+sku+"/on-hand", map[string]any{"onHand": onHand}, staff(t, map[string]string{"If-Match": etag})); code != http.StatusOK {
 		t.Fatalf("set stock: %d %v", code, b)
 	}
-	if code, _, b := call(t, http.MethodPut, pricingURL+"/v1/prices/"+sku, map[string]any{"amountMinor": priceMinor, "currency": "TRY"}, nil); code != http.StatusCreated {
+	if code, _, b := call(t, http.MethodPut, pricingURL+"/v1/prices/"+sku, map[string]any{"amountMinor": priceMinor, "currency": "TRY"}, staff(t, nil)); code != http.StatusCreated {
 		t.Fatalf("set price: %d %v", code, b)
 	}
 	return sku
@@ -67,14 +67,21 @@ func stockedProduct(t *testing.T, onHand int, priceMinor int64) string {
 // checkout quotes the basket and places a guest order; returns the order id.
 func checkout(t *testing.T, sku string, quantity int, traceparent string) string {
 	t.Helper()
+	headers := map[string]string{}
+	if traceparent != "" {
+		headers["traceparent"] = traceparent
+	}
+	return checkoutAs(t, sku, quantity, headers)
+}
+
+// checkoutAs is checkout with extra request headers, e.g. a customer's token.
+func checkoutAs(t *testing.T, sku string, quantity int, headers map[string]string) string {
+	t.Helper()
 	code, _, q := call(t, http.MethodPost, pricingURL+"/v1/quotes", map[string]any{"lines": []map[string]any{{"sku": sku, "quantity": quantity}}}, nil)
 	if code != http.StatusCreated {
 		t.Fatalf("quote: %d %v", code, q)
 	}
-	headers := map[string]string{"Idempotency-Key": "e2e-" + randomHex(8)}
-	if traceparent != "" {
-		headers["traceparent"] = traceparent
-	}
+	headers["Idempotency-Key"] = "e2e-" + randomHex(8)
 	body := map[string]any{"quoteId": q["id"], "email": "ada@example.com",
 		"shippingAddress": map[string]any{"name": "Ada Lovelace", "line1": "Istiklal Cad. 1", "city": "Istanbul", "postalCode": "34430", "country": "TR"}}
 	code, _, o := call(t, http.MethodPost, orderURL+"/v1/orders", body, headers)
