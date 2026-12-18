@@ -1,6 +1,7 @@
 package com.commerceflow.catalog
 
 import com.commerceflow.catalog.support.PostgresIntegrationTest
+import com.commerceflow.catalog.support.TestTokens
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -20,6 +21,7 @@ class ProductApiIT : PostgresIntegrationTest() {
         "/v1/products",
         HttpEntity(body, HttpHeaders().apply {
             contentType = MediaType.APPLICATION_JSON
+            setBearerAuth(TestTokens.token("catalog-admin"))
             correlationId?.let { set("X-Correlation-Id", it) }
         }),
         Map::class.java,

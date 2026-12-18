@@ -47,7 +47,7 @@ data class ProductResponse(
     }
 }
 
-/** Catalog API (contracts/openapi/product-service.v1.yaml). Authentication arrives with CF-068. */
+/** Catalog API (contracts/openapi/product-service.v1.yaml). Access rules: SecurityConfig. */
 @RestController
 @RequestMapping("/v1/products")
 class ProductController(private val createProduct: CreateProduct, private val getProduct: GetProduct) {

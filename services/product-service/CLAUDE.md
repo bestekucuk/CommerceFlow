@@ -63,4 +63,5 @@ pagination, `GET /v1/products/{id}`, contract `contracts/openapi/product-service
 JDBC persistence (Flyway V2, V3 list index), ProductCreated through the transactional outbox (Avro, registered
 schema), correlation id filter, JSON logs and OTel Java agent in the image. Tests: domain,
 use case, ArchUnit (unit) and API, outbox atomicity, transaction rollback (Testcontainers).
-Not yet: update/discontinue, authentication (CF-068).
+`POST /v1/products` needs the role `catalog-admin` (`SecurityConfig`, ADR-0015).
+Not yet: update/discontinue.

@@ -42,6 +42,7 @@ abstract class PostgresIntegrationTest {
                 // register the contract form: the class schema without Java-only properties
                 client.register(SUBJECT, AvroSchema(contractSchema()))
             }
+            TestTokens.register(registry)
             registry.add("commerceflow.schema-registry.url") { "mock://$REGISTRY_SCOPE" }
         }
 
