@@ -1,16 +1,33 @@
 # CommerceFlow
 
-> 🇹🇷 Türkçe: [README.tr.md](README.tr.md)
+![Product events to Inventory updates](docs/project-cover.svg)
 
-CommerceFlow is an **online shop platform under construction**, built the way large
-companies build theirs: many small programs (*microservices*) that talk to each other
-through messages. It is also a **workshop for building software together with Claude**,
-an AI assistant that writes, tests and reviews the code inside this repository under
-strict safety rules.
+![Kotlin](https://img.shields.io/badge/Kotlin-c4dfef?style=flat) ![Go](https://img.shields.io/badge/Go-c4dfef?style=flat) ![Kafka](https://img.shields.io/badge/Kafka-c4dfef?style=flat) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-c4dfef?style=flat)
 
-This page explains everything in plain words. No prior knowledge needed.
+A product created in one service needs an inventory record in another. CommerceFlow uses a database outbox and Kafka to deliver that change without requiring the product service to call inventory during the request.
 
----
+[Architecture](#architecture) · [Integration test](tests/integration/run-e2e.ps1) · [Service catalog](docs/service-catalog.md) · [Türkçe](README.tr.md)
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[Product service] --> B[(PostgreSQL outbox)]
+    B --> C[Debezium]
+    C --> D[Kafka]
+    D --> E[Inventory service]
+    E --> F[(Inventory database)]
+```
+
+**What to verify.** Run the [end-to-end test](tests/integration/run-e2e.ps1) after starting the local stack. It creates a product and checks the inventory side. If the record is missing, inspect Kafka UI on port 8095 before tracing the consumer.
+
+**Design decision.** Each service owns its writes. Publishing from the outbox keeps the product change and its event in the same transaction. The trade-off is a delay before inventory reflects the new product.
+
+## Roadmap
+
+The product-to-inventory path is the first working slice. Next milestones include order and payment coordination, shipping, and the storefront and admin interfaces. The detailed status below records the original verification date.
+
+## Engineering guide
 
 ## 1. The idea in one picture
 
