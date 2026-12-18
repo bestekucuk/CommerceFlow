@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useStaff } from "../../hooks/useStaff";
 import { ApiError } from "../../services/api/http";
 import { listProducts } from "../../services/api/productApi";
 import { ProblemAlert } from "../../components/ProblemAlert";
@@ -8,6 +9,7 @@ import { ProblemAlert } from "../../components/ProblemAlert";
 const PAGE_SIZE = 50;
 
 export function ProductListPage() {
+  const { can } = useStaff();
   const [params, setParams] = useSearchParams();
   const cursor = params.get("cursor");
   const query = useQuery({
@@ -26,9 +28,11 @@ export function ProductListPage() {
           <h2 id="products-heading">Products</h2>
           <p>Catalog items, their SKUs and lifecycle status.</p>
         </div>
-        <Link to="/products/new" className="button">
-          + Create a product
-        </Link>
+        {can("catalog-admin") && (
+          <Link to="/products/new" className="button">
+            + Create a product
+          </Link>
+        )}
       </div>
       {query.isPending && (
         <p role="status" className="card muted">

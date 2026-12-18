@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { useStaff } from "../../hooks/useStaff";
 import { ApiError } from "../../services/api/http";
 import { getStock, setOnHand, type VersionedStock } from "../../services/api/inventoryApi";
 import { ConflictNotice } from "../../components/ConflictNotice";
@@ -21,6 +22,7 @@ type StockFormInput = z.input<typeof stockFormSchema>;
 type StockFormOutput = z.output<typeof stockFormSchema>;
 
 export function StockEditor({ sku }: { sku: string }) {
+  const canEdit = useStaff().can("inventory-admin");
   const queryClient = useQueryClient();
   const queryKey = ["stock", sku];
   const query = useQuery({ queryKey, queryFn: () => getStock(sku) });
@@ -100,38 +102,42 @@ export function StockEditor({ sku }: { sku: string }) {
               <dd>{current.stock.available}</dd>
             </div>
           </dl>
-          <form
-            onSubmit={form.handleSubmit((value) => {
-              setSaved(false);
-              save.mutate(value);
-            })}
-            noValidate
-            aria-label={`Set on-hand stock of ${sku}`}
-          >
-            <div className="inline-form two">
-              <div>
-                <label htmlFor={`${idPrefix}-onhand`}>Counted on hand</label>
-                <input
-                  id={`${idPrefix}-onhand`}
-                  inputMode="numeric"
-                  aria-invalid={!!errors.onHand}
-                  aria-describedby={`${idPrefix}-onhand-hint${errors.onHand ? ` ${idPrefix}-onhand-error` : ""}`}
-                  {...form.register("onHand", { onChange: () => setSaved(false) })}
-                />
+          {canEdit ? (
+            <form
+              onSubmit={form.handleSubmit((value) => {
+                setSaved(false);
+                save.mutate(value);
+              })}
+              noValidate
+              aria-label={`Set on-hand stock of ${sku}`}
+            >
+              <div className="inline-form two">
+                <div>
+                  <label htmlFor={`${idPrefix}-onhand`}>Counted on hand</label>
+                  <input
+                    id={`${idPrefix}-onhand`}
+                    inputMode="numeric"
+                    aria-invalid={!!errors.onHand}
+                    aria-describedby={`${idPrefix}-onhand-hint${errors.onHand ? ` ${idPrefix}-onhand-error` : ""}`}
+                    {...form.register("onHand", { onChange: () => setSaved(false) })}
+                  />
+                </div>
+                <button type="submit" disabled={save.isPending || conflict}>
+                  {save.isPending ? "Saving…" : "Save count"}
+                </button>
               </div>
-              <button type="submit" disabled={save.isPending || conflict}>
-                {save.isPending ? "Saving…" : "Save count"}
-              </button>
-            </div>
-            <p id={`${idPrefix}-onhand-hint`} className="hint">
-              Must be at least {current.stock.reserved} (reserved for open orders).
-            </p>
-            {errors.onHand && (
-              <p id={`${idPrefix}-onhand-error`} className="field-error">
-                {errors.onHand.message}
+              <p id={`${idPrefix}-onhand-hint`} className="hint">
+                Must be at least {current.stock.reserved} (reserved for open orders).
               </p>
-            )}
-          </form>
+              {errors.onHand && (
+                <p id={`${idPrefix}-onhand-error`} className="field-error">
+                  {errors.onHand.message}
+                </p>
+              )}
+            </form>
+          ) : (
+            <p className="hint">Changing the stock needs the role inventory-admin.</p>
+          )}
         </>
       )}
       {saved && !save.error && (

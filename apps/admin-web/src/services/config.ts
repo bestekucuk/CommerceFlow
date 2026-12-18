@@ -10,5 +10,7 @@ export const appConfig: AppConfig = {
   productApiUrl: import.meta.env.VITE_PRODUCT_API_URL ?? `${apiBaseUrl}/product`,
   pricingApiUrl: import.meta.env.VITE_PRICING_API_URL ?? `${apiBaseUrl}/pricing`,
   inventoryApiUrl: import.meta.env.VITE_INVENTORY_API_URL ?? `${apiBaseUrl}/inventory`,
+  oidcAuthority: import.meta.env.VITE_OIDC_AUTHORITY ?? "http://localhost:8180/realms/commerceflow",
+  oidcClientId: import.meta.env.VITE_OIDC_CLIENT_ID ?? "admin-web",
   locale: import.meta.env.VITE_LOCALE ?? "tr-TR",
 };

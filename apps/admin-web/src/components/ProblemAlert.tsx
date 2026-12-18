@@ -8,6 +8,7 @@ type ProblemAlertProps = {
 
 export function describeError(error: unknown): string {
   if (error instanceof ApiError) {
+    if (error.status === 401) return "Your session has ended. Sign in again, then retry.";
     const title = error.problem?.title;
     const detail = error.problem?.detail;
     const text = [title, detail].filter((part): part is string => !!part).join(": ");

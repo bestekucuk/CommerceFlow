@@ -51,3 +51,8 @@ set price (PUT with If-Match; 412/428 show a re-read prompt) and record on-hand 
 409 stock-below-reserved explained). Unit tests with Vitest + Testing Library (fetch mocked).
 
 See README.md for the proxy prefixes and configuration.
+
+**Staff login (ADR-0015).** Keycloak, Authorization Code + PKCE, tokens in memory. Pages and editors follow the
+roles `catalog-admin`, `pricing-admin`, `inventory-admin`; the services enforce them. Interim until the BFF (CF-024).
+Accounts: `infrastructure/scripts/create-staff-user.ps1`. Settings: `VITE_OIDC_AUTHORITY`, `VITE_OIDC_CLIENT_ID`,
+and `OIDC_ORIGIN` for the container's Content-Security-Policy.

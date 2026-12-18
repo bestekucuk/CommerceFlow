@@ -11,6 +11,7 @@ FROM nginxinc/nginx-unprivileged:1.27-alpine
 ENV PRODUCT_API_URL=http://host.docker.internal:8081 \
     PRICING_API_URL=http://host.docker.internal:8086 \
     INVENTORY_API_URL=http://host.docker.internal:8083 \
+    OIDC_ORIGIN=http://localhost:8180 \
     NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 COPY nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html

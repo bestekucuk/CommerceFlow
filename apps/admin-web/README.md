@@ -49,3 +49,8 @@ Build-time configuration (public, never secrets): `VITE_API_BASE_URL` (default `
 - `src/services/api/` — the only place that calls `fetch`: `http.ts` (problem details, ETag, traceparent),
   one client per service, `generated/` types from `contracts/openapi` (`npm run api:generate`).
 - `src/features/<feature>/` — pages and forms. `src/lib/money.ts` — integer minor units, display only.
+
+**Staff login (ADR-0015).** Keycloak, Authorization Code + PKCE, tokens in memory. Pages and editors follow the
+roles `catalog-admin`, `pricing-admin`, `inventory-admin`; the services enforce them. Interim until the BFF (CF-024).
+Accounts: `infrastructure/scripts/create-staff-user.ps1`. Settings: `VITE_OIDC_AUTHORITY`, `VITE_OIDC_CLIENT_ID`,
+and `OIDC_ORIGIN` for the container's Content-Security-Policy.

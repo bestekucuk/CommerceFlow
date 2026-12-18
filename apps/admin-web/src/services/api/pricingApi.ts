@@ -34,6 +34,7 @@ export async function setPrice(sku: string, body: SetPriceRequest, etag: string 
   const headers: Record<string, string> = etag ? { "If-Match": etag } : {};
   const { data, etag: newEtag } = await request<Price>(`${base()}/${encodeURIComponent(sku)}`, {
     method: "PUT",
+    authenticated: true,
     body,
     headers,
   });

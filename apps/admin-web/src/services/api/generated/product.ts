@@ -14,7 +14,7 @@ export interface paths {
         /** Products, newest first (keyset pagination) */
         get: operations["listProducts"];
         put?: never;
-        /** Create a product (status DRAFT) with at least one SKU */
+        /** Create a product (status DRAFT) with at least one SKU - role catalog-admin */
         post: operations["createProduct"];
         delete?: never;
         options?: never;
@@ -79,7 +79,7 @@ export interface components {
         };
     };
     responses: {
-        /** @description RFC 9457 problem details (invalid-request 400, duplicate-sku 409, invalid-product 422, not-found 404) */
+        /** @description RFC 9457 problem details (invalid-request 400, unauthenticated 401, forbidden 403, duplicate-sku 409, invalid-product 422, not-found 404) */
         Problem: {
             headers: {
                 [name: string]: unknown;
@@ -175,6 +175,8 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
         };

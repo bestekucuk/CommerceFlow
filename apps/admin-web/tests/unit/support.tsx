@@ -3,6 +3,8 @@ import { render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { vi } from "vitest";
+import { StaffProvider } from "../../src/hooks/useStaff";
+import { STAFF_ROLES, type StaffAuth, type StaffRole, type StaffUser } from "../../src/services/auth/staffAuth";
 
 export type RecordedCall = {
   method: string;
@@ -69,18 +71,39 @@ export function sequence(method: string, path: string, replies: Reply[]): Handle
   });
 }
 
-export function renderWithProviders(ui: ReactElement, { route = "/", path = "*" }: { route?: string; path?: string } = {}) {
+export function staffUser(roles: readonly StaffRole[] = STAFF_ROLES): StaffUser {
+  return { name: "Deniz Staff", email: "deniz@example.com", roles, accessToken: "staff-token" };
+}
+
+/** In-memory StaffAuth; `session` is the user a silent sign-in restores. */
+export function fakeStaffAuth(session: StaffUser | null = staffUser()) {
+  return {
+    restore: vi.fn(async () => session),
+    signIn: vi.fn(async (_returnTo: string) => undefined),
+    completeSignIn: vi.fn(async () => ({ user: staffUser(), returnTo: "/products" })),
+    completeSilentSignIn: vi.fn(async () => undefined),
+    signOut: vi.fn(async () => undefined),
+    onChange: () => () => undefined,
+  } satisfies StaffAuth;
+}
+
+export function renderWithProviders(
+  ui: ReactElement,
+  { route = "/", path = "*", auth = fakeStaffAuth() }: { route?: string; path?: string; auth?: StaffAuth } = {},
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } },
   });
   return render(
     <QueryClientProvider client={queryClient}>
+      <StaffProvider auth={auth}>
       <MemoryRouter initialEntries={[route]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <Routes>
           <Route path={path} element={ui} />
           <Route path="*" element={<LocationProbe />} />
         </Routes>
       </MemoryRouter>
+      </StaffProvider>
     </QueryClientProvider>,
   );
 }

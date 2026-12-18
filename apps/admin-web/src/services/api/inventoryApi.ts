@@ -33,6 +33,7 @@ export async function setOnHand(sku: string, onHand: number, etag: string | null
   const headers: Record<string, string> = etag ? { "If-Match": etag } : {};
   const { data, etag: newEtag } = await request<StockItem>(`${base()}/${encodeURIComponent(sku)}/on-hand`, {
     method: "PUT",
+    authenticated: true,
     body: { onHand },
     headers,
   });

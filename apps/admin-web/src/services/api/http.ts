@@ -39,6 +39,8 @@ export type ApiResponse<T> = {
 };
 
 type RequestOptions = {
+  /** Send the staff member's access token (operations that change data). */
+  authenticated?: boolean;
   method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
   headers?: Record<string, string>;
@@ -59,6 +61,13 @@ export function newTraceparent(): string {
   return `00-${randomHex(16)}-${randomHex(8)}-01`;
 }
 
+let accessTokenProvider: () => string | null = () => null;
+
+/** Set by the sign-in state; the token is used only by calls marked `authenticated`. */
+export function setAccessTokenProvider(provider: () => string | null): void {
+  accessTokenProvider = provider;
+}
+
 async function readProblem(response: Response): Promise<Problem | undefined> {
   const text = await response.text();
   if (!text) return undefined;
@@ -76,6 +85,8 @@ export async function request<T>(url: string, options: RequestOptions = {}): Pro
     traceparent: newTraceparent(),
     ...options.headers,
   };
+  const token = options.authenticated ? accessTokenProvider() : null;
+  if (token) headers["Authorization"] = `Bearer ${token}`;
   const init: RequestInit = { method: options.method ?? "GET", headers };
   if (options.body !== undefined) {
     headers["Content-Type"] = "application/json";

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { useStaff } from "../../hooks/useStaff";
 import { ApiError } from "../../services/api/http";
 import { getPrice, setPrice, type VersionedPrice } from "../../services/api/pricingApi";
 import { ConflictNotice } from "../../components/ConflictNotice";
@@ -38,6 +39,7 @@ const priceFormSchema = z
 type PriceFormInput = z.input<typeof priceFormSchema>;
 
 export function PriceEditor({ sku }: { sku: string }) {
+  const canEdit = useStaff().can("pricing-admin");
   const queryClient = useQueryClient();
   const queryKey = ["price", sku];
   const query = useQuery({ queryKey, queryFn: () => getPrice(sku) });
@@ -91,46 +93,50 @@ export function PriceEditor({ sku }: { sku: string }) {
           )}
         </p>
       )}
-      <form
-        onSubmit={form.handleSubmit((money) => {
-          setSaved(false);
-          save.mutate(money);
-        })}
-        noValidate
-        aria-label={`Set price of ${sku}`}
-      >
-        <div className="inline-form">
-          <div>
-            <label htmlFor={`${idPrefix}-amount`}>Amount</label>
-            <input
-              id={`${idPrefix}-amount`}
-              inputMode="decimal"
-              placeholder="1299.90"
-              aria-invalid={!!errors.amount}
-              aria-describedby={errors.amount ? `${idPrefix}-amount-error` : undefined}
-              {...form.register("amount", { onChange: () => setSaved(false) })}
-            />
+      {canEdit ? (
+        <form
+          onSubmit={form.handleSubmit((money) => {
+            setSaved(false);
+            save.mutate(money);
+          })}
+          noValidate
+          aria-label={`Set price of ${sku}`}
+        >
+          <div className="inline-form">
+            <div>
+              <label htmlFor={`${idPrefix}-amount`}>Amount</label>
+              <input
+                id={`${idPrefix}-amount`}
+                inputMode="decimal"
+                placeholder="1299.90"
+                aria-invalid={!!errors.amount}
+                aria-describedby={errors.amount ? `${idPrefix}-amount-error` : undefined}
+                {...form.register("amount", { onChange: () => setSaved(false) })}
+              />
+            </div>
+            <div>
+              <label htmlFor={`${idPrefix}-currency`}>Currency</label>
+              <select id={`${idPrefix}-currency`} {...form.register("currency")}>
+                {CURRENCIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button type="submit" disabled={save.isPending || query.isPending || conflict}>
+              {save.isPending ? "Saving…" : "Save price"}
+            </button>
           </div>
-          <div>
-            <label htmlFor={`${idPrefix}-currency`}>Currency</label>
-            <select id={`${idPrefix}-currency`} {...form.register("currency")}>
-              {CURRENCIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </div>
-          <button type="submit" disabled={save.isPending || query.isPending || conflict}>
-            {save.isPending ? "Saving…" : "Save price"}
-          </button>
-        </div>
-        {errors.amount && (
-          <p id={`${idPrefix}-amount-error`} className="field-error">
-            {errors.amount.message}
-          </p>
-        )}
-      </form>
+          {errors.amount && (
+            <p id={`${idPrefix}-amount-error`} className="field-error">
+              {errors.amount.message}
+            </p>
+          )}
+        </form>
+      ) : (
+        <p className="hint">Changing the price needs the role pricing-admin.</p>
+      )}
       {saved && !save.error && (
         <p role="status" className="alert alert-ok">
           Price saved.

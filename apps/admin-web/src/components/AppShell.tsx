@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { NavLink } from "react-router-dom";
+import { useStaff } from "../hooks/useStaff";
 
 type AppShellProps = {
   title: string;
@@ -21,6 +22,7 @@ const PlusIcon = () => (
 );
 
 export function AppShell({ title, children }: AppShellProps) {
+  const { user, can, signOut } = useStaff();
   return (
     <div className="layout">
       <aside className="sidebar">
@@ -39,14 +41,19 @@ export function AppShell({ title, children }: AppShellProps) {
             <BoxIcon />
             Products
           </NavLink>
-          <NavLink to="/products/new">
-            <PlusIcon />
-            New product
-          </NavLink>
+          {can("catalog-admin") && (
+            <NavLink to="/products/new">
+              <PlusIcon />
+              New product
+            </NavLink>
+          )}
         </nav>
         <div className="sidebar-foot">
-          <strong>Local MVP</strong>
-          No login yet — localhost only (ADR-0012).
+          <strong>{user?.name}</strong>
+          {user?.email}
+          <button type="button" className="secondary" onClick={() => void signOut()}>
+            Sign out
+          </button>
         </div>
       </aside>
       <main className="content">{children}</main>

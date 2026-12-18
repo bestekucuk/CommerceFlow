@@ -4,6 +4,9 @@ export type AppConfig = {
   productApiUrl: string;
   pricingApiUrl: string;
   inventoryApiUrl: string;
+  /** OIDC issuer (Keycloak realm) that signs staff in. */
+  oidcAuthority: string;
+  oidcClientId: string;
   /** BCP 47 locale used for display formatting only. */
   locale: string;
 };

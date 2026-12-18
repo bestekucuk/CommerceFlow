@@ -22,6 +22,6 @@ export async function getProduct(id: string): Promise<Product> {
 }
 
 export async function createProduct(body: CreateProductRequest): Promise<Product> {
-  const { data } = await request<Product>(base(), { method: "POST", body });
+  const { data } = await request<Product>(base(), { method: "POST", authenticated: true, body });
   return data;
 }

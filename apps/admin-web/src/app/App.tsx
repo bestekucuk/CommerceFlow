@@ -2,32 +2,57 @@ import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "../components/AppShell";
+import { RequireRole, SignInCallbackPage, SilentCallbackPage, StaffOnly } from "../features/auth/AuthPages";
 import { CreateProductPage } from "../features/products/CreateProductPage";
 import { ProductDetailPage } from "../features/products/ProductDetailPage";
 import { ProductListPage } from "../features/products/ProductListPage";
+import { StaffProvider } from "../hooks/useStaff";
+import { CALLBACK_PATH, SILENT_PATH, createStaffAuth, type StaffAuth } from "../services/auth/staffAuth";
 import { createQueryClient } from "./queryClient";
 
 export function AppRoutes() {
   return (
-    <AppShell title="CommerceFlow Admin">
-      <Routes>
-        <Route path="/" element={<Navigate to="/products" replace />} />
-        <Route path="/products" element={<ProductListPage />} />
-        <Route path="/products/new" element={<CreateProductPage />} />
-        <Route path="/products/:productId" element={<ProductDetailPage />} />
-        <Route path="*" element={<p>Page not found.</p>} />
-      </Routes>
-    </AppShell>
+    <Routes>
+      <Route path={SILENT_PATH} element={<SilentCallbackPage />} />
+      <Route path={CALLBACK_PATH} element={<SignInCallbackPage />} />
+      <Route
+        path="*"
+        element={
+          <StaffOnly>
+            <AppShell title="CommerceFlow Admin">
+              <Routes>
+                <Route path="/" element={<Navigate to="/products" replace />} />
+                <Route path="/products" element={<ProductListPage />} />
+                <Route
+                  path="/products/new"
+                  element={
+                    <RequireRole role="catalog-admin">
+                      <CreateProductPage />
+                    </RequireRole>
+                  }
+                />
+                <Route path="/products/:productId" element={<ProductDetailPage />} />
+                <Route path="*" element={<p>Page not found.</p>} />
+              </Routes>
+            </AppShell>
+          </StaffOnly>
+        }
+      />
+    </Routes>
   );
 }
 
-export function App({ queryClient }: { queryClient?: QueryClient }) {
+/** `auth` is injected in tests. */
+export function App({ queryClient, auth }: { queryClient?: QueryClient; auth?: StaffAuth }) {
+  const [staffAuth] = useState(() => auth ?? createStaffAuth());
   const [client] = useState(() => queryClient ?? createQueryClient());
   return (
     <QueryClientProvider client={client}>
-      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <AppRoutes />
-      </BrowserRouter>
+      <StaffProvider auth={staffAuth}>
+        <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <AppRoutes />
+        </BrowserRouter>
+      </StaffProvider>
     </QueryClientProvider>
   );
 }
