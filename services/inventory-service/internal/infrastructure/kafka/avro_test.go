@@ -33,12 +33,17 @@ func TestDecodeProductCreated_FromContractSchema(t *testing.T) {
 func TestDecodeProductCreated_PermanentFailures(t *testing.T) {
 	schema, _ := testsupport.ProductCreatedSchema()
 	good, _ := testsupport.Encode(schema, 7, testsupport.ValidEvent("e", "p", "SHOE-42"))
+	oversized, err := testsupport.Encode(schema, 7, testsupport.ValidEvent("e", "p", make([]string, maxCollectionItems+1)...))
+	if err != nil {
+		t.Fatal(err)
+	}
 	dec := NewDecoder(testsupport.StaticRegistry{7: schema})
 	tests := map[string][]byte{
 		"not framed":       []byte("{\"json\":true}"),
 		"unknown schema":   append([]byte{0, 0, 0, 0, 99}, good[5:]...),
 		"truncated body":   good[:12],
 		"too short header": {0, 1},
+		"oversized array":  oversized,
 	}
 	for name, value := range tests {
 		t.Run(name, func(t *testing.T) {

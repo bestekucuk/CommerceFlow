@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hamba/avro/v2"
+	"github.com/iskorotkov/avro/v2"
 )
 
 // SKU returns a unique, valid SKU code for test n.

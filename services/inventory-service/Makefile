@@ -1,4 +1,4 @@
-# Run from this folder. Requires Go 1.23+ (or use scripts/build-service.ps1, which falls
+# Run from this folder. Requires Go 1.26+ (or use scripts/build-service.ps1, which falls
 # back to the golang Docker image).
 .PHONY: lint test integration build
 

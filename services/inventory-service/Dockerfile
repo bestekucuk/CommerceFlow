@@ -2,7 +2,7 @@
 # Build context: this folder plus --build-context contracts=contracts (Compose:
 # additional_contexts). The event contracts are copied in: the service writes with exactly
 # these schemas (looked up in Schema Registry by content, never auto-registered).
-FROM golang:1.23 AS build
+FROM golang:1.26.12 AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
