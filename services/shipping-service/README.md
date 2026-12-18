@@ -11,7 +11,7 @@ integration test. No business logic or Kafka integration yet.
 
 ## Stack
 
-Go 1.23 modules, pgx v5, `log/slog`, PostgreSQL (`shipping_db`), Go testing,
+Go 1.26 modules, pgx v5, `log/slog`, PostgreSQL (`shipping_db`), Go testing,
 Testcontainers for Go.
 
 ## Local development
