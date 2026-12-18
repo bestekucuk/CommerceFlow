@@ -3,7 +3,7 @@
 Status legend: ✅ Done = verified in this repository (evidence given) · 🟡 In progress · ⛔ Blocked · ⬜ Not started.
 Generated from one data source; IDs `CF-0xx` keep the numbers already used in `docs/`. Snapshot: 2026-11-12.
 
-83 tasks — ✅ Done: 14, 🟡 In progress: 23, ⛔ Blocked: 0, ⬜ Not started: 46
+83 tasks — ✅ Done: 14, 🟡 In progress: 24, ⛔ Blocked: 0, ⬜ Not started: 45
 
 Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 
@@ -970,7 +970,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-056 |
-| Status | 🟡 In progress — GET /v1/orders/{id} and keyset list without personal data. Open: own orders per customer (needs CF-068) |
+| Status | 🟡 In progress — GET /v1/orders/{id} and keyset list without personal data. Customers list and read only their own orders, order-admin all (CF-068, tests 2026-12-18). Open: code review |
 | Epic / feature | CF-EPIC-08 / F-14 Order creation and history |
 | Owning service or application | `services/order-service` |
 | Priority | P1 |
@@ -1331,7 +1331,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-065 |
-| Status | 🟡 In progress — Keycloak 26.8.2 in Compose, realm import without users, client storefront-web (PKCE only), role customer; token claims and refusals checked, registration, sign-in and sign-out in the browser 2026-12-18 (ADR-0014). Open: admin BFF client, service clients, staff roles, security audit |
+| Status | 🟡 In progress — Keycloak 26.8.2 in Compose, realm import without users, client storefront-web (PKCE only), role customer; token claims and refusals checked, registration, sign-in and sign-out in the browser 2026-12-18 (ADR-0014). Staff roles and client admin-web added with CF-068 (ADR-0015). Open: admin BFF client and service clients (CF-024), their security audit |
 | Epic / feature | CF-EPIC-17 / F-26 Identity and authorization |
 | Owning service or application | `infrastructure` |
 | Priority | P0 |
@@ -1361,7 +1361,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-068 |
-| Status | ⬜ Not started |
+| Status | 🟡 In progress — product-, pricing-, inventory- and order-service validate RS256 signature, issuer, audience and expiry themselves and decide by role and order owner (ADR-0015); slice tests, integration tests and live E2E (401, 403, 404, two customers, storefront tokens without staff roles) pass, security-reviewer approve 2026-12-18. payment-service has no HTTP API; the scaffolds get the checks with their first endpoint. Stays open until CF-065 is done |
 | Epic / feature | CF-EPIC-17 / F-26 Identity and authorization |
 | Owning service or application | `services/*` |
 | Priority | P0 |
@@ -1420,7 +1420,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-066 |
-| Status | 🟡 In progress — product list, create product, price and stock editors with 412/428/409 handling, generated API types; 25 component tests, checked in the browser against the real services 2026-12-18. Open: login (CF-064), product edit, Pact, code review |
+| Status | 🟡 In progress — product list, create product, price and stock editors with 412/428/409 handling, generated API types; 25 component tests, checked in the browser against the real services 2026-12-18. Staff sign-in and role-gated editors (interim, ADR-0015). Open: login through the BFF (CF-064), product edit, Pact, code review |
 | Epic / feature | CF-EPIC-13 / F-21 Admin access and management screens |
 | Owning service or application | `apps/admin-web` |
 | Priority | P1 |
@@ -1482,7 +1482,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-074 |
-| Status | 🟡 In progress — checkout with one idempotency key per attempt, status polling, optional sign-in (ADR-0014); 39 unit tests in the app, order placed in the browser against the real services 2026-12-18. Open: Playwright journey, code review |
+| Status | 🟡 In progress — checkout with one idempotency key per attempt, status polling, optional sign-in (ADR-0014); 39 unit tests in the app, order placed in the browser against the real services 2026-12-18; asks before an order of an ended session becomes a guest order (CF-068). Open: Playwright journey, code review; after a lost response followed by a new quote a second order is possible |
 | Epic / feature | CF-EPIC-14 / F-23 Checkout and order tracking |
 | Owning service or application | `apps/storefront-web` |
 | Priority | P0 |
@@ -1662,7 +1662,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-020 |
-| Status | 🟡 In progress — _kotlin-service, _go-service, _web-app + 10 callers + contracts.yml; actionlint 0 errors; all 11 pipelines green on GitHub 2026-11-13 (commit 48f629a). Open: runs for the commits after that |
+| Status | 🟡 In progress — _kotlin-service, _go-service, _web-app + 10 callers + contracts.yml; actionlint 0 errors; all 11 pipelines green on GitHub 2026-11-13 (commit 48f629a). All 7 pipelines of the MVP push green on GitHub 2026-12-18 (commit 9b2177d) |
 | Epic / feature | CF-EPIC-18 / F-28 CI/CD per component |
 | Owning service or application | `.github/workflows` |
 | Priority | P1 |

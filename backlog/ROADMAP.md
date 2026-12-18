@@ -3,7 +3,7 @@
 Status legend: ✅ Done = verified in this repository (evidence given) · 🟡 In progress · ⛔ Blocked · ⬜ Not started.
 Generated from one data source; IDs `CF-0xx` keep the numbers already used in `docs/`. Snapshot: 2026-11-12.
 
-83 tasks — ✅ Done: 14, 🟡 In progress: 23, ⛔ Blocked: 0, ⬜ Not started: 46
+83 tasks — ✅ Done: 14, 🟡 In progress: 24, ⛔ Blocked: 0, ⬜ Not started: 45
 
 Phases are ordered by dependency, not by calendar; no dates are committed. The vertical slice (phases 3–7) is prioritised over breadth.
 
@@ -121,7 +121,7 @@ Staff manage catalog, prices and orders through the admin BFF with real identity
 |---|---|---|---|---|
 | [CF-024](TASKS.md#cf-024) | API gateway and admin BFF | `apps/admin-web, infrastructure` | P0 | ⬜ Not started |
 | [CF-065](TASKS.md#cf-065) | Local identity provider (Keycloak) and roles | `infrastructure` | P0 | 🟡 In progress |
-| [CF-068](TASKS.md#cf-068) | JWT resource server in every service | `services/*` | P0 | ⬜ Not started |
+| [CF-068](TASKS.md#cf-068) | JWT resource server in every service | `services/*` | P0 | 🟡 In progress |
 | [CF-064](TASKS.md#cf-064) | admin-web: login and role-gated routes | `apps/admin-web` | P1 | ⬜ Not started |
 | [CF-066](TASKS.md#cf-066) | admin-web: catalog and price management | `apps/admin-web` | P1 | 🟡 In progress |
 | [CF-067](TASKS.md#cf-067) | admin-web: orders and saga status | `apps/admin-web` | P2 | ⬜ Not started |

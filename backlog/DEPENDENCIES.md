@@ -69,7 +69,7 @@ flowchart LR
         CF065["CF-065<br/>Local identity provider (Keycloak) and"]:::wip
         CF066["CF-066<br/>admin-web: catalog and price managemen"]:::wip
         CF067["CF-067<br/>admin-web: orders and saga status"]:::todo
-        CF068["CF-068<br/>JWT resource server in every service"]:::todo
+        CF068["CF-068<br/>JWT resource server in every service"]:::wip
     end
     subgraph P9["Phase 9: Storefront"]
         CF015["CF-015<br/>Decide catalog read model ownership"]:::todo

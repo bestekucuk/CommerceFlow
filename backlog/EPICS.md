@@ -133,7 +133,7 @@ Tracing, metrics, logs, dashboards, alerts, SLOs.
 
 Identity, authorization, secrets, scanning, threat models.
 
-- **F-26 Identity and authorization**: [CF-065](TASKS.md#cf-065) Local identity provider (Keycloak) and roles (🟡 In progress), [CF-068](TASKS.md#cf-068) JWT resource server in every service (⬜ Not started), [CF-071](TASKS.md#cf-071) Threat model and security audit per release (⬜ Not started)
+- **F-26 Identity and authorization**: [CF-065](TASKS.md#cf-065) Local identity provider (Keycloak) and roles (🟡 In progress), [CF-068](TASKS.md#cf-068) JWT resource server in every service (🟡 In progress), [CF-071](TASKS.md#cf-071) Threat model and security audit per release (⬜ Not started)
 - **F-27 Supply chain and secrets**: [CF-070](TASKS.md#cf-070) Secret and dependency scanning in CI (⬜ Not started)
 
 ## CF-EPIC-18 — Production Readiness

@@ -254,7 +254,7 @@ task("CF-055", "F-14", 6, "order-service: create order (202, idempotency key) an
 task("CF-056", "F-14", 6, "order-service: order history read model and GET APIs", "services/order-service", "P1", ["CF-055"], "In progress",
      "Customer and admin order queries with cursor pagination.", ["Keyset pagination", "Customers see only own orders"],
      "kotlin-backend-engineer", ["create-api", "postgresql-design"], ["API and authZ tests"], ["code-review approve"],
-     evidence="GET /v1/orders/{id} and keyset list without personal data. Open: own orders per customer (needs CF-068)")
+     evidence="GET /v1/orders/{id} and keyset list without personal data. Customers list and read only their own orders, order-admin all (CF-068, tests 2026-12-18). Open: code review")
 task("CF-016", "F-16", 6, "Choose payment provider and sandbox; decide capture timing", "services/payment-service", "P1", ["CF-001"], "Not started",
      "Provider selection, sandbox access and capture policy (CF-028 merged).", ["ADR accepted", "Card data never touches CommerceFlow"],
      "commerce-architect", ["architecture-decision-records", "security-review"], ["none (decision)"], ["ADR accepted"])
@@ -310,11 +310,12 @@ task("CF-065", "F-26", 8, "Local identity provider (Keycloak) and roles", "infra
      "Keycloak in Compose with realm, clients (storefront PKCE, admin BFF, service clients) and roles from authentication-authorization.md.",
      ["Tokens carry correct issuer, audience and roles", "No credentials committed"], "devops-engineer", ["secure-backend-development"],
      ["token issuance smoke test"], ["security-audit approve"],
-     evidence="Keycloak 26.8.2 in Compose, realm import without users, client storefront-web (PKCE only), role customer; token claims and refusals checked, registration, sign-in and sign-out in the browser 2026-12-18 (ADR-0014). Open: admin BFF client, service clients, staff roles, security audit")
-task("CF-068", "F-26", 8, "JWT resource server in every service", "services/*", "P0", ["CF-065"], "Not started",
+     evidence="Keycloak 26.8.2 in Compose, realm import without users, client storefront-web (PKCE only), role customer; token claims and refusals checked, registration, sign-in and sign-out in the browser 2026-12-18 (ADR-0014). Staff roles and client admin-web added with CF-068 (ADR-0015). Open: admin BFF client and service clients (CF-024), their security audit")
+task("CF-068", "F-26", 8, "JWT resource server in every service", "services/*", "P0", ["CF-065"], "In progress",
      "Issuer, audience and algorithm validation; function- and object-level authorization.",
      ["401/403/404 negative tests pass for every protected endpoint"], "kotlin-backend-engineer", ["secure-backend-development", "security-audit"],
-     ["security slice tests per service"], ["security-audit approve"])
+     ["security slice tests per service"], ["security-audit approve"],
+     evidence="product-, pricing-, inventory- and order-service validate RS256 signature, issuer, audience and expiry themselves and decide by role and order owner (ADR-0015); slice tests, integration tests and live E2E (401, 403, 404, two customers, storefront tokens without staff roles) pass, security-reviewer approve 2026-12-18. payment-service has no HTTP API; the scaffolds get the checks with their first endpoint. Stays open until CF-065 is done")
 task("CF-024", "F-21", 8, "API gateway and admin BFF", "apps/admin-web, infrastructure", "P0", ["CF-065", "CF-001"], "Not started",
      "Gateway routing, rate and size limits, CORS; admin BFF with token handler and read composition via service APIs only.",
      ["BFF has no business database", "Admin browser holds no tokens"], "frontend-engineer", ["admin-dashboard-development", "secure-backend-development"],
@@ -325,7 +326,7 @@ task("CF-064", "F-21", 8, "admin-web: login and role-gated routes", "apps/admin-
 task("CF-066", "F-21", 8, "admin-web: catalog and price management", "apps/admin-web", "P1", ["CF-064", "CF-043", "CF-052"], "In progress",
      "Paginated product list, product edit, price edit with ETag conflict handling.", ["412 shows conflict dialog"], "frontend-engineer",
      ["admin-dashboard-development", "contract-testing"], ["component tests", "Pact consumer tests"], ["code-review approve"],
-     evidence="product list, create product, price and stock editors with 412/428/409 handling, generated API types; 25 component tests, checked in the browser against the real services 2026-12-18. Open: login (CF-064), product edit, Pact, code review")
+     evidence="product list, create product, price and stock editors with 412/428/409 handling, generated API types; 25 component tests, checked in the browser against the real services 2026-12-18. Staff sign-in and role-gated editors (interim, ADR-0015). Open: login through the BFF (CF-064), product edit, Pact, code review")
 task("CF-067", "F-21", 8, "admin-web: orders and saga status", "apps/admin-web", "P2", ["CF-064", "CF-059"], "Not started",
      "Order list, order detail with saga state, cancellation with confirmation.", ["Destructive action confirmed"],
      "frontend-engineer", ["admin-dashboard-development"], ["component tests", "Pact consumer tests"], ["code-review approve"])
@@ -345,7 +346,7 @@ task("CF-073", "F-22", 9, "storefront-web: browse and product detail", "apps/sto
 task("CF-074", "F-23", 9, "storefront-web: checkout and order status", "apps/storefront-web", "P0", ["CF-055", "CF-065", "CF-014"], "In progress",
      "Checkout with idempotency key reuse on retry, 202 handling and status polling.", ["Double click creates one order"],
      "frontend-engineer", ["react-typescript", "playwright-e2e"], ["component tests", "Playwright checkout journey"], ["code-review approve"],
-     evidence="checkout with one idempotency key per attempt, status polling, optional sign-in (ADR-0014); 39 unit tests in the app, order placed in the browser against the real services 2026-12-18. Open: Playwright journey, code review")
+     evidence="checkout with one idempotency key per attempt, status polling, optional sign-in (ADR-0014); 39 unit tests in the app, order placed in the browser against the real services 2026-12-18; asks before an order of an ended session becomes a guest order (CF-068). Open: Playwright journey, code review; after a lost response followed by a new quote a second order is possible")
 task("CF-075", "F-23", 9, "storefront-web: order history", "apps/storefront-web", "P2", ["CF-056", "CF-074"], "Not started",
      "Paginated history of own orders.", ["Only own orders visible"], "frontend-engineer", ["react-typescript"],
      ["component tests", "Pact consumer test"], ["code-review approve"])
@@ -394,7 +395,7 @@ task("CF-071", "F-26", 11, "Threat model and security audit per release", "all",
 task("CF-020", "F-28", 10, "Reusable CI workflows per language", ".github/workflows", "P1", ["CF-021"], "In progress",
      "_kotlin-service, _go-service, _web-app templates; contracts workflow.", ["actionlint passes", "Runs green on GitHub"],
      "devops-engineer", ["github-actions-cicd"], ["actionlint", "first runs"], ["Documented"],
-     evidence="_kotlin-service, _go-service, _web-app + 10 callers + contracts.yml; actionlint 0 errors; all 11 pipelines green on GitHub 2026-11-13 (commit 48f629a). Open: runs for the commits after that")
+     evidence="_kotlin-service, _go-service, _web-app + 10 callers + contracts.yml; actionlint 0 errors; all 11 pipelines green on GitHub 2026-11-13 (commit 48f629a). All 7 pipelines of the MVP push green on GitHub 2026-12-18 (commit 9b2177d)")
 task("CF-080", "F-28", 12, "Dependency-aware CI triggering", ".github/workflows", "P1", ["CF-020", "CF-002"], "In progress",
      "Path filters per component include consumed contracts (from the event catalogue); a contract change triggers every producer and consumer pipeline and the compatibility job.",
      ["Changing cf.order events triggers order, inventory, payment, shipping, notification", "Unrelated change triggers nothing else"],
