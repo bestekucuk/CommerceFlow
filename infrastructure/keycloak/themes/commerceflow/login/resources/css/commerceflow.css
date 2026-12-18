@@ -1,0 +1,86 @@
+/* CommerceFlow storefront look for Keycloak sign-in and registration pages.
+   Loaded after keycloak.v2's css/styles.css; overrides PatternFly 5 variables only. */
+:root {
+  --cf-bg: #f7f7f5;
+  --cf-ink: #17171a;
+  --cf-muted: #5c5c66;
+  --cf-line: #e4e4df;
+  --cf-card: #ffffff;
+  --cf-accent: #ff5a36;
+  --cf-accent-hover: #e94a27;
+  --cf-radius-card: 18px;
+  --cf-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --pf-v5-global--FontFamily--text: var(--cf-font);
+  --pf-v5-global--FontFamily--heading: var(--cf-font);
+  --pf-v5-global--Color--100: var(--cf-ink);
+  --pf-v5-global--Color--200: var(--cf-muted);
+  --pf-v5-global--primary-color--100: var(--cf-accent);
+  --pf-v5-global--primary-color--200: var(--cf-accent-hover);
+  --pf-v5-global--link--Color: var(--cf-ink);
+  --pf-v5-global--link--Color--hover: var(--cf-accent);
+  --pf-v5-global--BorderColor--100: var(--cf-line);
+}
+
+html.login-pf, body, .pf-v5-c-login {
+  background: var(--cf-bg) !important;
+  color: var(--cf-ink);
+  font-family: var(--cf-font);
+}
+
+.pf-v5-c-login__container { max-width: 30rem; }
+
+/* realm name above the card */
+#kc-header-wrapper, .pf-v5-c-login__header, .pf-v5-c-brand {
+  color: var(--cf-ink) !important; /* the parent theme uses white text on a dark background */
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+
+.pf-v5-c-login__main {
+  background: var(--cf-card);
+  border: 1px solid var(--cf-line);
+  border-radius: var(--cf-radius-card);
+  box-shadow: 0 1px 2px rgba(23, 23, 26, 0.04), 0 8px 24px rgba(23, 23, 26, 0.06);
+  overflow: hidden;
+}
+/* the parent theme's blue stripe on top of the card */
+.pf-v5-c-login__main, .pf-v5-c-login__main-header { border-block-start-color: var(--cf-line) !important; border-block-start-width: 1px; }
+.pf-v5-c-login__main-header { border-block-start: 0 !important; }
+
+.pf-v5-c-login__main-header .pf-v5-c-title { font-weight: 700; letter-spacing: -0.02em; }
+
+.pf-v5-c-form-control {
+  --pf-v5-c-form-control--after--BorderBottomColor: transparent;
+  border: 1px solid var(--cf-line);
+  border-radius: 12px;
+  background: #fff;
+}
+.pf-v5-c-form-control:focus-within {
+  border-color: var(--cf-ink);
+  box-shadow: 0 0 0 3px rgba(255, 90, 54, 0.25);
+}
+.pf-v5-c-form-control::before, .pf-v5-c-form-control::after { border: 0 !important; }
+
+.pf-v5-c-button.pf-m-primary {
+  --pf-v5-c-button--m-primary--BackgroundColor: var(--cf-accent);
+  --pf-v5-c-button--m-primary--hover--BackgroundColor: var(--cf-accent-hover);
+  --pf-v5-c-button--m-primary--focus--BackgroundColor: var(--cf-accent-hover);
+  --pf-v5-c-button--m-primary--active--BackgroundColor: var(--cf-accent-hover);
+  /* ink on accent: ~6:1 contrast (white on #ff5a36 would be ~3:1) */
+  --pf-v5-c-button--m-primary--Color: var(--cf-ink);
+  --pf-v5-c-button--m-primary--hover--Color: var(--cf-ink);
+  --pf-v5-c-button--m-primary--focus--Color: var(--cf-ink);
+  --pf-v5-c-button--m-primary--active--Color: var(--cf-ink);
+  border-radius: 999px;
+  font-weight: 600;
+  padding-block: 0.7rem;
+}
+.pf-v5-c-button.pf-m-secondary { border-radius: 999px; }
+.pf-v5-c-button:focus-visible { outline: 3px solid var(--cf-ink); outline-offset: 2px; }
+
+a, .pf-v5-c-button.pf-m-link { color: var(--cf-ink); text-decoration: underline; text-underline-offset: 3px; }
+a:hover, .pf-v5-c-button.pf-m-link:hover { color: var(--cf-accent-hover); }
+
+.pf-v5-c-alert { border-radius: 12px; }

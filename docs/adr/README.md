@@ -18,6 +18,7 @@ Use `0000-template.md` (or `/architecture-decision-records`).
 | [0011](0011-independent-service-deployment.md) | Independent build, release and deployment per service | Proposed |
 | [0012](0012-mvp-scope-cart-and-guest-checkout.md) | MVP scope: browser-side cart, guest checkout, no login yet | Accepted (MVP) |
 | [0013](0013-fake-payment-provider-for-mvp.md) | Fake payment provider adapter for the MVP | Accepted (MVP) |
+| [0014](0014-optional-customer-login-with-keycloak.md) | Optional customer login with Keycloak, next to guest checkout | Accepted (local) |
 
 ## By topic
 
@@ -34,3 +35,4 @@ Use `0000-template.md` (or `/architecture-decision-records`).
 | Independent service deployment | 0011 |
 | MVP scope: cart, guest checkout, no login | 0012 |
 | Payment provider for the MVP | 0013 |
+| Customer login | 0014 |

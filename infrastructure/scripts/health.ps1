@@ -14,7 +14,7 @@ function Add-Row($component, $check, [bool]$ok, $detail) { $rows.Add([pscustomob
 # Containers
 $ps = Invoke-Compose ps --all --format json | ForEach-Object { $_ | ConvertFrom-Json }
 foreach ($c in $ps) {
-    if ($c.Service -eq 'kafka-init') { Add-Row 'kafka-init' 'topic job' ($c.State -eq 'exited' -and $c.ExitCode -eq 0) "state=$($c.State) exit=$($c.ExitCode)"; continue }
+    if ($c.Service -in 'kafka-init', 'keycloak-init') { Add-Row $c.Service 'one-shot job' ($c.State -eq 'exited' -and $c.ExitCode -eq 0) "state=$($c.State) exit=$($c.ExitCode)"; continue }
     $ok = $c.State -eq 'running' -and ($c.Health -eq '' -or $c.Health -eq 'healthy')
     Add-Row $c.Service 'container' $ok "state=$($c.State) health=$(if ($c.Health) { $c.Health } else { 'n/a' })"
 }
@@ -29,6 +29,7 @@ $http = [ordered]@{
     'grafana'         = 'http://localhost:3000/api/health'
     'loki'            = 'http://localhost:3100/ready'
     'tempo'           = 'http://localhost:3200/ready'
+    'keycloak'        = 'http://localhost:8180/realms/commerceflow/.well-known/openid-configuration'
 }
 foreach ($k in $http.Keys) { $r = Test-Http $http[$k]; Add-Row $k 'http' $r.Ok "$($http[$k]) -> $($r.Status)" }
 

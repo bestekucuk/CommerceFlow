@@ -1,6 +1,7 @@
 # 0012. MVP scope: browser-side cart, guest checkout, no login yet
 
-- Status: Accepted (for the MVP; revisit before any shared environment)
+- Status: Accepted (for the MVP; revisit before any shared environment). Decision 3 amended by
+  ADR-0014: customers can sign in, guest checkout stays.
 - Date: 2026-11-12
 - Deciders: project owner (MVP scope chosen 2026-11-12), commerce-architect
 - Affected areas: `apps/storefront-web`, `apps/admin-web`, `services/order-service`,

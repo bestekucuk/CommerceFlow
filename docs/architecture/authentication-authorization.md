@@ -1,8 +1,9 @@
 # Authentication and authorization
 
-Status: **planned**. No identity provider, gateway or secured endpoint exists. The OIDC
-provider product is **open**; local development is planned with Keycloak in Compose.
-Decisions: ADR-0010 (gateway, admin BFF). Skill: `secure-backend-development`.
+Status: **customer login implemented locally, authorization planned**. storefront-web signs
+customers in with Keycloak (ADR-0014), but no service validates tokens yet (CF-068), and
+admin-web has no login (CF-064). The provider for shared environments is **open**.
+Decisions: ADR-0010 (gateway, admin BFF), ADR-0014. Skill: `secure-backend-development`.
 
 ## Identities
 

@@ -21,9 +21,12 @@ What has actually been verified on a machine is recorded in
 | grafana | `grafana/grafana:11.2.2` | 3000 | dashboards (folder "CommerceFlow") |
 | loki | `grafana/loki:3.2.0` | 3100 | logs |
 | tempo | `grafana/tempo:2.6.0` | 3200 | traces |
+| keycloak | `quay.io/keycloak/keycloak:26.8.2` (dev mode, H2 in a volume) | 8180 | customer login for storefront-web (ADR-0014) |
+| keycloak-init | same image (one-shot) | — | gives a new `keycloak-data` volume to Keycloak's user |
 | postgres-exporter, kafka-exporter, redis-exporter | pinned versions in `docker-compose.yml` | — | metrics for dashboards |
 
-Application services are **not** in the Compose file yet.
+Application services and both web apps run in the profile `apps` (next section). customer-,
+shipping- and notification-service are still scaffolds and not in the Compose file.
 
 ## Quick start
 
@@ -31,6 +34,8 @@ Application services are **not** in the Compose file yet.
 powershell -File infrastructure/scripts/up.ps1                 # creates .env on first run, waits for health
 powershell -File infrastructure/scripts/health.ps1             # full check table
 powershell -File infrastructure/scripts/migrate.ps1 -All       # each service's own migrations + CDC grants
+powershell -File infrastructure/scripts/register-schemas.ps1   # event schemas, needed before the services write
+docker compose --profile apps up -d --build --wait             # services, admin-web, storefront-web
 powershell -File infrastructure/scripts/register-connectors.ps1
 powershell -File infrastructure/scripts/verify-cdc.ps1 -Service product
 powershell -File infrastructure/scripts/down.ps1               # keeps volumes
@@ -40,6 +45,9 @@ With `make`: `make -C infrastructure up|health|migrate|connectors|verify-cdc|dow
 
 | UI | URL | Login |
 |---|---|---|
+| Store | http://localhost:7174 | optional: create an account with **Sign in** |
+| Back office | http://localhost:7173 | none (local only) |
+| Keycloak admin | http://localhost:8180/admin | `KEYCLOAK_ADMIN_USER` / `KEYCLOAK_ADMIN_PASSWORD` from `.env` |
 | Grafana | http://localhost:3000 | `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD` from `.env` |
 | Kafka UI | http://localhost:8095 | none (local only) |
 | Prometheus | http://localhost:9090 | none |
@@ -47,7 +55,7 @@ With `make`: `make -C infrastructure up|health|migrate|connectors|verify-cdc|dow
 ## Credentials
 
 - `.env.example` (committed) lists every variable with **local-only** values; `up.ps1` copies
-  it to `.env` (gitignored). Nothing in compose files, scripts or connector configs contains a
+  it to `.env` (gitignored) and later adds variables that are new in it. Nothing in compose files, scripts or connector configs contains a
   password; connector files use `${env:<NAME>}` resolved inside Connect.
 - PostgreSQL: superuser for bootstrap only; per service **three roles**
   (`<svc>_migrator` DDL/owner, `<svc>_service` DML, `<svc>_cdc` replication for publishers),
@@ -179,9 +187,28 @@ logs → Loki (OTLP). Grafana datasources link traces ↔ logs.
 - Application services are not wired into Compose yet; their migrations are applied with
   `migrate.ps1` using the same migration files as the services.
 
+## Keycloak (customer login)
+
+- Realm file: `keycloak/realm-commerceflow.json`, imported only when the realm does not exist.
+  To apply a changed file locally, remove the `keycloak-data` volume (this deletes the local
+  test accounts). Theme: `keycloak/themes/commerceflow`.
+- Issuer `http://localhost:8180/realms/commerceflow`, client `storefront-web` (public, PKCE).
+- No users are shipped: register one in the store.
+- If the stack needs more memory than Docker has (about 6 GB with everything running), start
+  without Grafana, Loki and Tempo first.
+
 ## Verification log
 
 Filled in after each verified run on a real machine (date, Docker version, results).
+
+### 2026-12-18 — Windows 10, Docker Desktop (Engine 29.9.3)
+
+| Check | Result |
+|---|---|
+| `run-e2e.ps1` | 4/4 PASS, incl. the order saga: confirmed (one trace across order, inventory, payment), declined, out of stock |
+| Keycloak on an empty volume | healthy; without PKCE, with a foreign redirect URI, with a short password and with the password grant: refused; token has issuer, audiences `order-service`/`customer-service`, role `customer`, 5 min lifetime |
+| Browser, admin-web | product created, price and stock saved; stock item created by the ProductCreated event |
+| Browser, storefront-web | register, sign in, session kept after reload, checkout filled in, order CONFIRMED, stock 5 → 4, sign out; no token in browser storage |
 
 ### 2026-11-12 — Windows 10, Docker Desktop (Engine 29.9.3)
 
