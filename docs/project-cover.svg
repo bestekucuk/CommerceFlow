@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 146" width="920" height="146">
+<rect width="920" height="146" rx="20" fill="#29243e"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#c4dfef">
+<text x="36" y="43" font-size="16" letter-spacing="3">BESTE KÜÇÜK  /  01</text>
+<text x="34" y="89" font-weight="bold" font-size="34" fill="#fffafa">CommerceFlow</text>
+<text x="36" y="122" font-size="18">Product events  →  Inventory updates</text>
+<path d="M700 82 L754 43 812 94 867 48" fill="none" stroke="#c4dfef" stroke-width="3"/>
+<circle cx="700" cy="82" r="9"/><circle cx="754" cy="43" r="14"/><circle cx="812" cy="94" r="10"/><circle cx="867" cy="48" r="17"/>
+</g></svg>
