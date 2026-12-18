@@ -3,6 +3,8 @@ import { render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { vi } from "vitest";
+import { AuthProvider } from "../../src/hooks/useAuth";
+import type { AuthClient, AuthUser } from "../../src/services/auth/authClient";
 
 export type RecordedCall = {
   method: string;
@@ -69,20 +71,51 @@ export function sequence(method: string, path: string, replies: Reply[]): Handle
   });
 }
 
-export function renderWithProviders(ui: ReactElement, { route = "/", path = "*" }: { route?: string; path?: string } = {}) {
+export function renderWithProviders(
+  ui: ReactElement,
+  { route = "/", path = "*", authClient = null }: { route?: string; path?: string; authClient?: AuthClient | null } = {},
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } },
   });
   return render(
     <QueryClientProvider client={queryClient}>
+      <AuthProvider client={authClient}>
       <MemoryRouter initialEntries={[route]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <Routes>
           <Route path={path} element={ui} />
           <Route path="*" element={<LocationProbe />} />
         </Routes>
       </MemoryRouter>
+      </AuthProvider>
     </QueryClientProvider>,
   );
+}
+
+export const customer: AuthUser = {
+  sub: "u-1",
+  email: "ayse@example.com",
+  name: "Ayşe Yılmaz",
+  givenName: "Ayşe",
+  accessToken: "token-1",
+  expiresAt: null,
+};
+
+/** In-memory AuthClient; `session` is the user a silent sign-in restores. */
+export function fakeAuthClient(session: AuthUser | null = null) {
+  const listeners = new Set<(user: AuthUser | null) => void>();
+  return {
+    restore: vi.fn(async () => session),
+    signIn: vi.fn(async (_options: { returnTo: string; register?: boolean }) => undefined),
+    completeSignIn: vi.fn(async () => ({ user: customer, returnTo: "/checkout" })),
+    completeSilentSignIn: vi.fn(async () => undefined),
+    signOut: vi.fn(async () => undefined),
+    onUserChange: (listener: (user: AuthUser | null) => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    emit: (user: AuthUser | null) => listeners.forEach((l) => l(user)),
+  } satisfies AuthClient & { emit: (user: AuthUser | null) => void };
 }
 
 function LocationProbe() {

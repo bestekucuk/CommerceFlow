@@ -9,8 +9,13 @@ Browse and search catalog, product detail, cart, checkout, order history, accoun
 **MVP screens (CF-073 browse, CF-074 checkout).** Product list with price and availability, product
 detail, cart in `localStorage` (SKU + quantity only, ADR-0012), checkout that creates a pricing quote,
 shows its total and places a guest order (idempotency key per attempt), and an order status page that polls
-until CONFIRMED or REJECTED. The order calls use an assumed API in `src/services/api/orderApi.ts` (TODO
-markers) until order-service publishes its contract. Unit tests with Vitest + Testing Library (fetch mocked).
+until CONFIRMED or REJECTED. API types are generated from `contracts/openapi`.
+
+**Customer login (ADR-0014), optional.** `/account` offers sign-in and registration; Keycloak shows the
+forms (Authorization Code + PKCE, `oidc-client-ts`). Tokens stay in memory, the session is restored silently
+after a reload, and name and e-mail are filled in at checkout. Guest checkout works without Keycloak.
+Services do not validate the token yet (CF-068), so there is no order history.
+Unit tests with Vitest + Testing Library (fetch and the OIDC client are faked).
 
 ## Local development
 
@@ -27,7 +32,7 @@ From this folder:
 | Regenerate API types from `contracts/openapi` | `npm run api:generate` |
 | Image | from the repo root: `powershell -File scripts/build-service.ps1 storefront-web -Image` |
 
-Container: nginx on port 8080 with `GET /healthz` and `GET /readyz`.
+In Compose: http://localhost:7174. Container: nginx on port 8080 with `GET /healthz` and `GET /readyz`.
 
 ## Reaching the services (ADR-0012)
 
@@ -45,7 +50,8 @@ override them with `docker run -e PRODUCT_API_URL=http://product-service:8081 ..
 Compose. nginx resolves upstreams per request, so the container starts even when a service is down.
 
 Build-time configuration (public, never secrets): `VITE_API_BASE_URL` (default `/api`), per-service
-`VITE_<SERVICE>_API_URL` overrides, `VITE_LOCALE` (display formatting, default `tr-TR`).
+`VITE_<SERVICE>_API_URL` overrides, `VITE_LOCALE` (display formatting, default `tr-TR`), `VITE_OIDC_AUTHORITY`
+(default `http://localhost:8180/realms/commerceflow`; empty turns sign-in off), `VITE_OIDC_CLIENT_ID`.
 
 ## Code layout
 

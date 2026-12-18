@@ -59,6 +59,16 @@ export function newTraceparent(): string {
   return `00-${randomHex(16)}-${randomHex(8)}-01`;
 }
 
+let accessTokenProvider: () => string | null = () => null;
+
+/**
+ * Set by the auth state: the signed-in customer's access token is sent as a bearer token.
+ * Services do not validate it yet (CF-068); guests send no Authorization header.
+ */
+export function setAccessTokenProvider(provider: () => string | null): void {
+  accessTokenProvider = provider;
+}
+
 async function readProblem(response: Response): Promise<Problem | undefined> {
   const text = await response.text();
   if (!text) return undefined;
@@ -76,6 +86,8 @@ export async function request<T>(url: string, options: RequestOptions = {}): Pro
     traceparent: newTraceparent(),
     ...options.headers,
   };
+  const token = accessTokenProvider();
+  if (token) headers["Authorization"] = `Bearer ${token}`;
   const init: RequestInit = { method: options.method ?? "GET", headers };
   if (options.body !== undefined) {
     headers["Content-Type"] = "application/json";

@@ -1,9 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { ProblemAlert } from "../../components/ProblemAlert";
+import { useAuth } from "../../hooks/useAuth";
 import { useCart } from "../../hooks/useCart";
 import { formatMoney } from "../../lib/money";
 import { ApiError } from "../../services/api/http";
@@ -55,18 +56,29 @@ export function CheckoutPage() {
   });
   const errors = form.formState.errors;
 
+  // Signed-in customers get their e-mail and name filled in (still editable).
+  const auth = useAuth();
+  const signedInUser = auth.status === "authenticated" ? auth.user : null;
+  useEffect(() => {
+    if (!signedInUser) return;
+    if (signedInUser.email && !form.getValues("email")) form.setValue("email", signedInUser.email);
+    if (!form.getValues("fullName")) form.setValue("fullName", signedInUser.name);
+  }, [signedInUser, form]);
+
   const placeOrder = useMutation({
     mutationFn: ({ quoteId: id, values }: { quoteId: string; values: CheckoutValues }) =>
       createOrder(
-        id,
-        values.email,
         {
-          fullName: values.fullName,
-          line1: values.line1,
-          line2: values.line2 === "" ? null : values.line2,
-          city: values.city,
-          postalCode: values.postalCode,
-          countryCode: values.countryCode,
+          quoteId: id,
+          email: values.email,
+          shippingAddress: {
+            name: values.fullName,
+            line1: values.line1,
+            line2: values.line2 === "" ? null : values.line2,
+            city: values.city,
+            postalCode: values.postalCode,
+            country: values.countryCode,
+          },
         },
         idempotencyKey,
       ),
@@ -120,6 +132,19 @@ export function CheckoutPage() {
       <div className="two-col">
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate aria-labelledby="shipping-heading" className="panel">
           <h3 id="shipping-heading">Contact and shipping</h3>
+          {signedInUser ? (
+            <p className="signin-hint">
+              Signed in as <strong>{signedInUser.email ?? signedInUser.name}</strong>
+            </p>
+          ) : auth.status === "anonymous" ? (
+            <p className="signin-hint">
+              Have an account?{" "}
+              <button type="button" className="link-inline" onClick={() => void auth.signIn("/checkout")}>
+                Sign in
+              </button>{" "}
+              to fill in your details.
+            </p>
+          ) : null}
           <div className="form-grid">
             <Field id="email" label="E-mail" error={errors.email?.message} span={6}>
               <input id="email" type="email" autoComplete="email" placeholder="you@example.com" aria-invalid={!!errors.email} {...describedBy("email", errors.email?.message)} {...form.register("email")} />

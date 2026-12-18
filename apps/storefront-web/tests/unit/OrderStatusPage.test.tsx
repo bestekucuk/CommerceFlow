@@ -43,10 +43,10 @@ describe("OrderStatusPage", () => {
   });
 
   it("shows why an order was rejected", async () => {
-    mockFetch(sequence("GET", "/api/order/v1/orders/ord-1", [order("REJECTED", "Payment declined")]));
+    mockFetch(sequence("GET", "/api/order/v1/orders/ord-1", [order("REJECTED", "PAYMENT_FAILED")]));
     renderOrder();
 
-    expect(await screen.findByText(/Your order could not be completed: Payment declined/)).toBeInTheDocument();
+    expect(await screen.findByText(/The payment was declined\. You have not been charged/)).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Not completed.");
   });
 });

@@ -57,6 +57,19 @@ const icons: Record<OrderStatus, JSX.Element> = {
   ),
 };
 
+function rejectionText(reason: Order["rejectionReason"]): string {
+  switch (reason) {
+    case "OUT_OF_STOCK":
+      return "One of your items is no longer in stock in the quantity you asked for.";
+    case "PAYMENT_FAILED":
+      return "The payment was declined.";
+    case "TIMEOUT":
+      return "We could not finish your order in time. Please try again.";
+    default:
+      return "Your order could not be completed.";
+  }
+}
+
 function OrderView({ order }: { order: Order }) {
   const locale = appConfig.locale;
   return (
@@ -82,8 +95,7 @@ function OrderView({ order }: { order: Order }) {
             <>
               <strong>Not completed.</strong>
               <p>
-                Your order could not be completed
-                {order.rejectionReason ? `: ${order.rejectionReason}` : "."} You have not been charged.
+                {rejectionText(order.rejectionReason)} You have not been charged.
               </p>
             </>
           )}

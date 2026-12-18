@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { initialsOf, useAuth } from "../hooks/useAuth";
 import { useCart } from "../hooks/useCart";
 
 type AppShellProps = {
@@ -25,6 +26,7 @@ export function AppShell({ title, children }: AppShellProps) {
             <NavLink to="/" end>
               Products
             </NavLink>
+            <AccountLink />
             <NavLink to="/cart" className="cart-pill" aria-label={`Cart, ${cart.count} items`}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                 <path d="M6 7h12l-1 13H7L6 7Z" strokeLinejoin="round" />
@@ -38,5 +40,27 @@ export function AppShell({ title, children }: AppShellProps) {
       </header>
       <main>{children}</main>
     </>
+  );
+}
+
+function AccountLink() {
+  const auth = useAuth();
+  const location = useLocation();
+  if (auth.status === "disabled") return null;
+  if (auth.status === "authenticated" && auth.user) {
+    return (
+      <NavLink to="/account" className="account-link" aria-label={`Account of ${auth.user.name}`}>
+        <span className="avatar" aria-hidden="true">
+          {initialsOf(auth.user.name)}
+        </span>
+        <span className="account-name">{auth.user.givenName ?? auth.user.name}</span>
+      </NavLink>
+    );
+  }
+  const returnTo = location.pathname === "/account" ? "/" : `${location.pathname}${location.search}`;
+  return (
+    <NavLink to={`/account?returnTo=${encodeURIComponent(returnTo)}`} className="account-link" aria-busy={auth.status === "restoring"}>
+      Sign in
+    </NavLink>
   );
 }

@@ -1,0 +1,130 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { setAccessTokenProvider } from "../services/api/http";
+import { AUTH_CALLBACK_PATH, AUTH_SILENT_PATH, type AuthClient, type AuthUser } from "../services/auth/authClient";
+
+export type AuthStatus = "disabled" | "restoring" | "anonymous" | "authenticated";
+
+export type AuthState = {
+  status: AuthStatus;
+  user: AuthUser | null;
+  /** Set when Keycloak could not be reached for a sign-in redirect. */
+  error: string | null;
+  signIn: (returnTo?: string) => Promise<void>;
+  register: (returnTo?: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  /** Used by the callback page once the code exchange succeeded. */
+  setUser: (user: AuthUser) => void;
+  client: AuthClient | null;
+};
+
+const disabledState: AuthState = {
+  status: "disabled",
+  user: null,
+  error: null,
+  signIn: async () => undefined,
+  register: async () => undefined,
+  signOut: async () => undefined,
+  setUser: () => undefined,
+  client: null,
+};
+
+const AuthContext = createContext<AuthState>(disabledState);
+
+const UNAVAILABLE =
+  "Sign-in is not available right now (the identity provider could not be reached). You can still check out as a guest.";
+
+export function AuthProvider({ client, children }: { client: AuthClient | null; children: ReactNode }) {
+  // Decided once: after the callback navigates on, the fresh session must not be restored again
+  // (a failing silent sign-in would sign the customer out right after signing in).
+  const [onAuthPage] = useState(
+    () => window.location.pathname === AUTH_CALLBACK_PATH || window.location.pathname === AUTH_SILENT_PATH,
+  );
+  const [user, setUserState] = useState<AuthUser | null>(null);
+  const [status, setStatus] = useState<AuthStatus>(client ? (onAuthPage ? "anonymous" : "restoring") : "disabled");
+  const [error, setError] = useState<string | null>(null);
+  const tokenRef = useRef<string | null>(null);
+
+  const setUser = useCallback((next: AuthUser | null) => {
+    tokenRef.current = next?.accessToken ?? null;
+    setUserState(next);
+    setStatus(next ? "authenticated" : "anonymous");
+  }, []);
+
+  useEffect(() => {
+    setAccessTokenProvider(() => tokenRef.current);
+    return () => setAccessTokenProvider(() => null);
+  }, []);
+
+  useEffect(() => {
+    if (!client) return undefined;
+    let active = true;
+    const unsubscribe = client.onUserChange((next) => active && setUser(next));
+    if (!onAuthPage) {
+      void client.restore().then((restored) => {
+        if (active) setUser(restored);
+      });
+    }
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [client, onAuthPage, setUser]);
+
+  const redirect = useCallback(
+    async (register: boolean, returnTo?: string) => {
+      if (!client) return;
+      setError(null);
+      try {
+        await client.signIn({ returnTo: returnTo ?? currentPath(), register });
+      } catch {
+        setError(UNAVAILABLE);
+      }
+    },
+    [client],
+  );
+
+  const value = useMemo<AuthState>(
+    () =>
+      client
+        ? {
+            status,
+            user,
+            error,
+            signIn: (returnTo) => redirect(false, returnTo),
+            register: (returnTo) => redirect(true, returnTo),
+            signOut: async () => {
+              setUser(null);
+              try {
+                await client.signOut();
+              } catch {
+                // Local sign-out already happened; the Keycloak session ends when it expires.
+              }
+            },
+            setUser,
+            client,
+          }
+        : disabledState,
+    [client, status, user, error, redirect, setUser],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+function currentPath(): string {
+  return `${window.location.pathname}${window.location.search}`;
+}
+
+export function useAuth(): AuthState {
+  return useContext(AuthContext);
+}
+
+export function initialsOf(name: string): string {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") || "?"
+  );
+}

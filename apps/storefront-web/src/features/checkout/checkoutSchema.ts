@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// TODO(order-service contract): align limits with the real order-service request schema.
+// Limits match CreateOrderRequest in contracts/openapi/order-service.v1.yaml.
 const required = (label: string, max: number) =>
   z.string().trim().min(1, `Enter your ${label}`).max(max, `At most ${max} characters`);
 

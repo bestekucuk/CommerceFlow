@@ -78,12 +78,12 @@ describe("CheckoutPage", () => {
       quoteId: "9a1b2c3d-0000-4000-8000-00000000abcd",
       email: "ayse@example.com",
       shippingAddress: {
-        fullName: "Ayşe Yılmaz",
+        name: "Ayşe Yılmaz",
         line1: "Bağdat Cad. 1",
         line2: null,
         city: "İstanbul",
         postalCode: "34710",
-        countryCode: "TR",
+        country: "TR",
       },
     });
     expect(readCart()).toEqual([]);

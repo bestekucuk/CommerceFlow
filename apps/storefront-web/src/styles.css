@@ -233,3 +233,48 @@ tfoot th, tfoot td { border-bottom: 0; padding-top: 1rem; font-size: 1.1rem; }
 .steps li.failed { color: var(--danger); }
 .steps li.failed::before { background: var(--danger); border-color: var(--danger); }
 .order-id { font-family: var(--mono); font-size: 0.8rem; color: var(--text-3); }
+
+/* ---------- Account and sign-in ---------- */
+.account-link { display: inline-flex; align-items: center; gap: 0.5rem; }
+.account-link[aria-busy="true"] { opacity: 0.6; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 0.75rem; font-weight: 750; color: #fff; background: linear-gradient(135deg, var(--accent), #e0306b); }
+.avatar-lg { width: 64px; height: 64px; font-size: 1.4rem; flex: none; }
+@media (max-width: 560px) { .account-name { display: none; } }
+
+.auth { max-width: 880px; margin: 0 auto; }
+.auth-intro { text-align: center; margin: 1rem 0 2rem; }
+.auth-intro p { margin: 0 auto; max-width: 52ch; }
+.auth-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+.auth-card { display: flex; flex-direction: column; gap: 0.6rem; }
+.auth-card h3 { margin: 0.25rem 0 0; font-size: 1.2rem; }
+.auth-card p { margin: 0; }
+.auth-card button { margin-top: auto; }
+.auth-card-accent { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); background: linear-gradient(180deg, var(--accent-soft), var(--surface) 55%); }
+.auth-icon { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--surface-2); color: var(--text); }
+.auth-card-accent .auth-icon { background: var(--accent); color: #fff; }
+.auth-icon svg { width: 24px; height: 24px; }
+.benefits { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.45rem; font-size: 0.9rem; color: var(--text-2); }
+.benefits li { display: flex; gap: 0.5rem; align-items: baseline; }
+.benefits li::before { content: "✓"; color: var(--success); font-weight: 800; }
+.auth-foot { text-align: center; margin-top: 1.75rem; }
+.auth-foot a { font-weight: 650; }
+
+.auth-status { max-width: 520px; margin: 2rem auto; text-align: center; }
+.auth-status .alert { text-align: left; }
+.spinner { width: 40px; height: 40px; margin: 0.5rem auto 1rem; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+.account { max-width: 880px; margin: 0 auto; }
+.profile-card { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.profile-card > div:nth-child(2) { flex: 1; min-width: 200px; }
+.profile-card h2 { margin: 0; font-size: 1.6rem; }
+.profile-card p { margin: 0.2rem 0 0; }
+.eyebrow-dark { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--success); }
+.account-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+.details { margin: 0; display: grid; gap: 0.75rem; }
+.details dt { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-3); }
+.details dd { margin: 0.15rem 0 0; font-weight: 550; overflow-wrap: anywhere; }
+
+.signin-hint { margin: -0.4rem 0 1.1rem; font-size: 0.88rem; color: var(--text-2); background: var(--surface-2); border-radius: var(--radius-sm); padding: 0.6rem 0.8rem; }
+button.link-inline { background: none; border: 0; padding: 0; color: var(--accent); font-weight: 650; font-size: inherit; text-decoration: underline; border-radius: 4px; }
+button.link-inline:hover:not([disabled]) { background: none; color: #ee4a27; }
