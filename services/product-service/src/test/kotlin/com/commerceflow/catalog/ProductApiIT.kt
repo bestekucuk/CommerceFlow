@@ -92,6 +92,8 @@ class ProductApiIT : PostgresIntegrationTest() {
 
         assertThat(http.getForEntity("/v1/products?limit=0", Map::class.java).statusCode).isEqualTo(HttpStatus.BAD_REQUEST)
         assertThat(http.getForEntity("/v1/products?cursor=nope", Map::class.java).statusCode).isEqualTo(HttpStatus.BAD_REQUEST)
+        val hugeCursor = java.util.Base64.getUrlEncoder().encodeToString("99999999999999.0.${UUID.randomUUID()}".toByteArray())
+        assertThat(http.getForEntity("/v1/products?cursor=$hugeCursor", Map::class.java).statusCode).isEqualTo(HttpStatus.BAD_REQUEST)
     }
 
     @Test
