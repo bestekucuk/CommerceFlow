@@ -11,8 +11,8 @@ import org.junit.jupiter.api.DynamicTest.dynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest
-import org.springframework.boot.test.mock.mockito.MockBean
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.context.annotation.Import
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
@@ -39,11 +39,11 @@ class SecurityTest {
     }
 
     @Autowired lateinit var mvc: MockMvc
-    @MockBean lateinit var createQuote: CreateQuote
-    @MockBean lateinit var getPrices: GetPrices
-    @MockBean lateinit var getQuote: GetQuote
-    @MockBean lateinit var setPrice: SetPrice
-    @MockBean lateinit var clock: java.time.Clock
+    @MockitoBean lateinit var createQuote: CreateQuote
+    @MockitoBean lateinit var getPrices: GetPrices
+    @MockitoBean lateinit var getQuote: GetQuote
+    @MockitoBean lateinit var setPrice: SetPrice
+    @MockitoBean lateinit var clock: java.time.Clock
 
     private fun call(method: HttpMethod, path: String, token: String? = null, body: String? = null) = mvc.perform(
         request(method, path).apply {

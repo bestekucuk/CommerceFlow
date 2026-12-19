@@ -6,7 +6,8 @@ import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.boot.test.web.client.TestRestTemplate
+import org.springframework.boot.resttestclient.TestRestTemplate
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
 import org.springframework.http.HttpEntity
 import org.springframework.http.HttpHeaders
@@ -16,7 +17,7 @@ import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
-import org.testcontainers.containers.PostgreSQLContainer
+import org.testcontainers.postgresql.PostgreSQLContainer
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import java.time.Duration
@@ -26,6 +27,7 @@ import java.util.UUID
 /** Prices and quotes against a real PostgreSQL migrated by Flyway. */
 @Tag("integration")
 @Testcontainers
+@AutoConfigureTestRestTemplate
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class PricingApiIT {
 
@@ -161,7 +163,7 @@ class PricingApiIT {
         val tl = sku(); val eur = sku()
         put(tl, """{"amountMinor":100,"currency":"TRY"}"""); put(eur, """{"amountMinor":100,"currency":"EUR"}""")
         val mixed = quote("""{"lines":[{"sku":"$tl","quantity":1},{"sku":"$eur","quantity":1}]}""")
-        assertThat(mixed.statusCode).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY)
+        assertThat(mixed.statusCode).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT)
         assertThat(mixed.body!!["type"]).isEqualTo("https://commerceflow.dev/problems/mixed-currency")
     }
 
@@ -182,7 +184,7 @@ class PricingApiIT {
         put(shoe, """{"amountMinor":100,"currency":"TRY"}""")
 
         val r = quote("""{"lines":[{"sku":"$shoe","quantity":1},{"sku":"$missing","quantity":1}]}""")
-        assertThat(r.statusCode).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY)
+        assertThat(r.statusCode).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT)
         assertThat(r.body!!["skus"]).isEqualTo(listOf(missing))
         assertThat(quote("""{"lines":[]}""").statusCode).isEqualTo(HttpStatus.BAD_REQUEST)
         assertThat(http.getForEntity("/v1/quotes/${UUID.randomUUID()}", Map::class.java).statusCode).isEqualTo(HttpStatus.NOT_FOUND)

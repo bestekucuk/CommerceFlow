@@ -87,12 +87,12 @@ class ProblemHandler {
 
     @ExceptionHandler(UnpricedSkus::class)
     fun unpriced(e: UnpricedSkus, request: HttpServletRequest) =
-        problem(HttpStatus.UNPROCESSABLE_ENTITY, "unpriced-sku", "Some SKUs have no price", e.message, request)
+        problem(HttpStatus.UNPROCESSABLE_CONTENT, "unpriced-sku", "Some SKUs have no price", e.message, request)
             .apply { setProperty("skus", e.skus) }
 
     @ExceptionHandler(MixedCurrencies::class)
     fun mixed(e: MixedCurrencies, request: HttpServletRequest) =
-        problem(HttpStatus.UNPROCESSABLE_ENTITY, "mixed-currency", "Basket mixes currencies", e.message, request)
+        problem(HttpStatus.UNPROCESSABLE_CONTENT, "mixed-currency", "Basket mixes currencies", e.message, request)
 
     private fun problem(status: HttpStatus, type: String, title: String, detail: String?, request: HttpServletRequest) =
         ProblemDetail.forStatus(status).apply {
