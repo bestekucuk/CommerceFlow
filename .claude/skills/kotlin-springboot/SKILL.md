@@ -32,11 +32,11 @@ production-ready baseline while keeping each one an **independent Gradle build**
   `build/`, never committed, never shared.
 - **Versions:** pinned in the service's own `gradle/libs.versions.toml`. Services may
   upgrade independently; keep them aligned by convention, not by a shared BOM project.
-- **Runtime:** Spring Boot 3.3, bytecode target Java 17 (current repository choice: builds on any JDK 17+, images use Temurin 17); moving to Java 21 and virtual threads is a later per-service decision.
+- **Runtime:** Spring Boot 4.0 (Jackson 3, package `tools.jackson`), bytecode target Java 17 (current repository choice: builds on any JDK 17+, images use Temurin 17); moving to Java 21 and virtual threads is a later per-service decision.
 
 ## Step-by-step workflow
 
-1. Generate the wrapper: `gradle wrapper --gradle-version 8.10.2` in the service folder
+1. Generate the wrapper: `gradle wrapper --gradle-version 8.14.9` in the service folder
    (or copy from another service and run `./gradlew wrapper` to verify).
 2. Create `settings.gradle.kts`, `build.gradle.kts`, `gradle/libs.versions.toml`.
 3. Create the package layout from `clean-architecture`.
@@ -58,11 +58,11 @@ rootProject.name = "order-service"
 
 ```kotlin
 plugins {
-    id("org.springframework.boot") version "3.3.5"
-    id("io.spring.dependency-management") version "1.1.6"
-    kotlin("jvm") version "2.0.21"
-    kotlin("plugin.spring") version "2.0.21"
-    kotlin("plugin.jpa") version "2.0.21"
+    id("org.springframework.boot") version "4.0.11"
+    id("io.spring.dependency-management") version "1.1.7"
+    kotlin("jvm") version "2.2.21"
+    kotlin("plugin.spring") version "2.2.21"
+    kotlin("plugin.jpa") version "2.2.21"
     id("com.github.davidmc24.gradle.plugin.avro") version "1.9.1"
 }
 
@@ -87,26 +87,26 @@ tasks.named<com.github.davidmc24.gradle.plugin.avro.GenerateAvroJavaTask>("gener
 }
 
 dependencies {
-    implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
-    implementation("org.springframework.boot:spring-boot-starter-oauth2-resource-server")
-    implementation("org.springframework.kafka:spring-kafka")
-    implementation("org.flywaydb:flyway-core")
+    implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
+    implementation("org.springframework.boot:spring-boot-starter-kafka")
+    implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-database-postgresql")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
-    implementation("io.confluent:kafka-avro-serializer:7.7.1")
+    implementation("tools.jackson.module:jackson-module-kotlin")
+    implementation("io.confluent:kafka-avro-serializer:8.1.7")
     implementation("io.micrometer:micrometer-registry-prometheus")
     runtimeOnly("org.postgresql:postgresql")
 
-    testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.boot:spring-boot-testcontainers")
-    testImplementation("org.springframework.kafka:spring-kafka-test")
-    testImplementation("org.testcontainers:junit-jupiter")
-    testImplementation("org.testcontainers:postgresql")
-    testImplementation("org.testcontainers:kafka")
-    testImplementation("com.tngtech.archunit:archunit-junit5:1.3.0")
+    testImplementation("org.springframework.boot:spring-boot-starter-kafka-test")
+    testImplementation("org.testcontainers:testcontainers-junit-jupiter")
+    testImplementation("org.testcontainers:testcontainers-postgresql")
+    testImplementation("org.testcontainers:testcontainers-kafka")
+    testImplementation("com.tngtech.archunit:archunit-junit5:1.5.1")
     testImplementation("io.mockk:mockk:1.13.13")
 }
 

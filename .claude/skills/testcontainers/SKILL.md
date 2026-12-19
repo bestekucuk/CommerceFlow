@@ -40,7 +40,7 @@ the test itself, so each service's suite runs from its own folder with only Dock
 
 ## Practical code examples
 
-Kotlin base class (Spring Boot 3.1+):
+Kotlin base class (Spring Boot 4, Testcontainers 2):
 
 ```kotlin
 @Testcontainers
@@ -66,7 +66,8 @@ abstract class IntegrationTest {
 `mock://` uses Confluent's in-memory registry for serializer tests; use a real
 Schema Registry container (`GenericContainer("confluentinc/cp-schema-registry:7.7.1")`
 on the Kafka network) when testing compatibility or cross-process flows.
-`ConfluentKafkaContainer` is in `org.testcontainers.kafka` (Testcontainers 1.20+).
+`ConfluentKafkaContainer` is in `org.testcontainers.kafka`, `PostgreSQLContainer` in
+`org.testcontainers.postgresql` (Testcontainers 2).
 
 Outbox atomicity test:
 

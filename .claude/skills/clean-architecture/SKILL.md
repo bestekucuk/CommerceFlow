@@ -90,7 +90,7 @@ class ArchitectureTest {
     @ArchTest
     val domainIsPure: ArchRule = noClasses().that().resideInAPackage("..domain..")
         .should().dependOnClassesThat().resideInAnyPackage(
-            "org.springframework..", "jakarta.persistence..", "org.apache.kafka..", "com.fasterxml.jackson..",
+            "org.springframework..", "jakarta.persistence..", "org.apache.kafka..", "com.fasterxml.jackson..", "tools.jackson..",
             "..application..", "..adapters..")
 
     @ArchTest

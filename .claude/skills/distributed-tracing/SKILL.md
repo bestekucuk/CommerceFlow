@@ -58,7 +58,7 @@ browser ──traceparent──> order-service HTTP span
 Kotlin with the Java agent (Dockerfile / Compose env):
 
 ```dockerfile
-ADD https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v2.9.0/opentelemetry-javaagent.jar /otel/agent.jar
+ADD https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v2.34.0/opentelemetry-javaagent.jar /otel/agent.jar
 ENV JAVA_TOOL_OPTIONS="-javaagent:/otel/agent.jar"
 ```
 
