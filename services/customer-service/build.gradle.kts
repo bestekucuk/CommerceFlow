@@ -5,6 +5,7 @@ plugins {
     id("io.spring.dependency-management") version "1.1.7"
     kotlin("jvm") version "2.2.21"
     kotlin("plugin.spring") version "2.2.21"
+    id("com.github.davidmc24.gradle.plugin.avro") version "1.9.1"
 }
 
 group = "com.commerceflow"
@@ -25,12 +26,41 @@ kotlin {
 
 repositories {
     mavenCentral()
+    maven("https://packages.confluent.io/maven/")
 }
 
+// Event contracts are generated from contracts/events (CF-003). Override with
+// -PcontractsDir=/contracts inside Docker builds. Generated code stays in build/.
+val contractsDir = providers.gradleProperty("contractsDir").orElse("../../contracts").get()
+
+avro {
+    stringType.set("String")
+}
+
+tasks.named<com.github.davidmc24.gradle.plugin.avro.GenerateAvroJavaTask>("generateAvroJava") {
+    // only the contracts this service produces; common types first so references resolve
+    setSource(files("$contractsDir/events/common", "$contractsDir/events/customer"))
+}
+
+// Kotlin must see the generated Java classes (javac still compiles them).
+kotlin.sourceSets.named("main") {
+    kotlin.srcDir(tasks.named("generateAvroJava"))
+}
+
+// Patched versions newer than the ones Spring Boot 4.0.11 manages; drop them once Boot catches up.
+extra["httpclient5.version"] = "5.6.6"
+extra["httpcore5.version"] = "5.4.4"
+extra["opentelemetry.version"] = "1.69.1"
+
 dependencies {
+    implementation("org.apache.avro:avro:1.12.2")
+    implementation("io.confluent:kafka-avro-serializer:8.1.7")
+    implementation("io.opentelemetry:opentelemetry-api")
+    implementation("net.logstash.logback:logstash-logback-encoder:9.0")
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
+    implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-database-postgresql")
     implementation("tools.jackson.module:jackson-module-kotlin")
@@ -38,7 +68,15 @@ dependencies {
     implementation("io.micrometer:micrometer-registry-prometheus")
     runtimeOnly("org.postgresql:postgresql")
 
+    // patched versions of libraries that kafka-clients and the Avro serializer bring along
+    constraints {
+        implementation("com.google.guava:guava:33.8.0-jre")
+        implementation("org.xerial.snappy:snappy-java:1.1.10.12")
+        implementation("at.yawk.lz4:lz4-java:1.16.0")
+    }
+
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server-test")
     testImplementation("org.springframework.boot:spring-boot-resttestclient")
     testImplementation("org.springframework.boot:spring-boot-restclient")
     testImplementation("org.springframework.boot:spring-boot-testcontainers")

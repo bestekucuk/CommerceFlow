@@ -5,10 +5,27 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:15432/customer_db}
     username: ${DB_USER:customer_service}
     password: ${DB_PASSWORD:}
+    hikari:
+      data-source-properties:
+        # a failed constraint would otherwise log the whole row: name, address, e-mail
+        logServerErrorDetail: false
   flyway:
-    enabled: true
+    # In Compose/Kubernetes migrations run as a separate job with the migrator role
+    # (FLYWAY_ENABLED=false); tests and local bootRun migrate at startup.
+    enabled: ${FLYWAY_ENABLED:true}
+  mvc:
+    problemdetails:
+      enabled: true
   lifecycle:
     timeout-per-shutdown-phase: 20s
+
+commerceflow:
+  auth:
+    # issuer exactly as in the tokens; keys may be read from another (internal) address
+    issuer: ${OIDC_ISSUER:http://localhost:8180/realms/commerceflow}
+    jwks-url: ${OIDC_JWKS_URL:http://localhost:8180/realms/commerceflow/protocol/openid-connect/certs}
+  schema-registry:
+    url: ${SCHEMA_REGISTRY_URL:http://localhost:8090}
 
 server:
   port: ${PORT:8085}

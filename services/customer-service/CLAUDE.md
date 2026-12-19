@@ -34,10 +34,10 @@ src/main/kotlin/com/commerceflow/customer/
   infrastructure/  persistence, outbox writer, Kafka, HTTP clients, Spring config
   presentation/    REST controllers, DTOs, problem details
 src/main/resources/application.yml
-src/main/resources/db/migration/   Flyway (V1 = outbox)
+src/main/resources/db/migration/   Flyway (V1 = outbox, V2 = customer, address)
 src/test/kotlin/com/commerceflow/customer/
   ArchitectureTest.kt      layer and cross-service rules (unit)
-  ApplicationHealthIT.kt   Testcontainers, tag "integration"
+  ApplicationHealthIT.kt, CustomerApiIT.kt   Testcontainers, tag "integration"
 build.gradle.kts, settings.gradle.kts, gradlew   own Gradle build (not part of any root build)
 Dockerfile
 ```
@@ -54,8 +54,12 @@ Build: `./gradlew build` (unit), `./gradlew integrationTest` (Docker). Follow th
 - Propagate OpenTelemetry trace context over HTTP and Kafka headers.
 - Tests: unit tests for domain, Testcontainers for adapters, Pact for HTTP APIs used by
   apps or other services.
+- The customer id and the e-mail come from the validated token, never from a request. Keep every
+  path under `/v1/customers/me`.
+- Personal data: events carry `customerId` and `email` only; log ids, never values.
 - Run the build and tests before reporting that something works.
 
 ## Status
 
-Buildable scaffold — health/readiness, Flyway baseline, tests. No business logic yet.
+Implemented: registration on first sign-in, profile, address book, CustomerRegistered and
+CustomerContactChanged (CF-050, CF-051). Not built: contact preferences, erasure (CF-026).
