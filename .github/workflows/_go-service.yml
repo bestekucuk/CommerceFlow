@@ -36,6 +36,8 @@ jobs:
         run: make integration
       - name: Build
         run: make build
+      - name: Vulnerability scan (reachable code)
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest -test -tags=integration ./...
 
   image:
     name: image build
@@ -51,6 +53,13 @@ jobs:
           context: services/${{ inputs.service }}
           build-contexts: contracts=contracts
           push: false
+          outputs: type=docker,dest=/tmp/image.tar
           tags: commerceflow/${{ inputs.service }}:${{ github.sha }}
           cache-from: type=gha,scope=${{ inputs.service }}
           cache-to: type=gha,mode=max,scope=${{ inputs.service }}
+      - name: Scan image (fails on fixable high and critical findings)
+        run: >
+          docker run --rm -v /tmp/image.tar:/image.tar:ro
+          aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+          image --input /image.tar --scanners vuln --severity HIGH,CRITICAL
+          --ignore-unfixed --exit-code 1
