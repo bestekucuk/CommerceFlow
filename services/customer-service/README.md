@@ -10,7 +10,7 @@ health test. No business logic, API endpoints or Kafka integration yet.
 
 ## Stack
 
-Kotlin 2.0, Spring Boot 3.3, Gradle Kotlin DSL (wrapper in this folder), Flyway,
+Kotlin 2.2, Spring Boot 4.0, Gradle Kotlin DSL (wrapper in this folder), Flyway,
 PostgreSQL (`customer_db`), JUnit 5, ArchUnit, Testcontainers. Bytecode target: Java 17.
 
 ## Local development
