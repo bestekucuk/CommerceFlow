@@ -12,7 +12,7 @@ and `docs/architecture/service-definitions.md`.
 
 | Component | Path | Stack | Build tool | Port | Liveness | Readiness | Migrations | Image |
 |---|---|---|---|---|---|---|---|---|
-| product-service | `services/product-service` | Kotlin 2.0, Spring Boot 3.3 | Gradle 8.10.2 wrapper | 8081 | `/actuator/health/liveness` | `/actuator/health/readiness` (incl. DB) | Flyway `V1` outbox | `commerceflow/product-service` |
+| product-service | `services/product-service` | Kotlin 2.2, Spring Boot 4.0 | Gradle 8.14.9 wrapper | 8081 | `/actuator/health/liveness` | `/actuator/health/readiness` (incl. DB) | Flyway `V1` outbox | `commerceflow/product-service` |
 | order-service | `services/order-service` | Kotlin, Spring Boot | Gradle wrapper | 8082 | same | same | Flyway `V1` outbox, inbox | `commerceflow/order-service` |
 | payment-service | `services/payment-service` | Kotlin, Spring Boot | Gradle wrapper | 8084 | same | same | Flyway `V1` outbox, inbox | `commerceflow/payment-service` |
 | customer-service | `services/customer-service` | Kotlin, Spring Boot | Gradle wrapper | 8085 | same | same | Flyway `V1` outbox | `commerceflow/customer-service` |
@@ -74,9 +74,12 @@ Images: recorded in the completion report of the scaffolding change.
 
 ## Known constraints
 
-- Testcontainers 1.19 (managed by Spring Boot 3.3) defaults to a Docker API version that
-  Docker Engine 29 rejects; each Kotlin `integrationTest` task sets
-  `systemProperty("api.version", "1.44")`.
+- The Kotlin services need Spring Boot 4 (CF-068): the fix for CVE-2026-47884 exists only in
+  Spring Framework 7. JSON is Jackson 3 (`tools.jackson`); the Confluent Avro serializer still
+  brings Jackson 2. Avro 1.12 loads only trusted classes: product-, order- and payment-service
+  allow `com.commerceflow.events` in their configuration class.
+- The Kotlin images install pending Ubuntu updates at build time. Docker caches that layer:
+  rebuild with `--pull --no-cache` to pick up newer patches.
 - Kotlin bytecode targets Java 17 so the build runs on the installed JDK 18; images use
   Temurin 17. Moving to Java 21 is a later, per-service decision.
 - `npm` 8.5 with Node 24 works but is old; CI uses Node 24 LTS, like the image in the
