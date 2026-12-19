@@ -33,7 +33,7 @@ import org.apache.kafka.common.serialization.StringSerializer
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.web.client.TestRestTemplate
+import org.springframework.boot.resttestclient.TestRestTemplate
 import org.springframework.http.HttpEntity
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
@@ -270,7 +270,7 @@ class OrderSagaIT : OrderIntegrationTest() {
         val again = place(q, "same-key-0001")
         assertThat(again.statusCode).isEqualTo(HttpStatus.ACCEPTED)
         assertThat(again.body!!["orderId"]).isEqualTo(first.body!!["orderId"])
-        assertThat(place(quote("SHOE-43" to 1), "same-key-0001").statusCode).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY)
+        assertThat(place(quote("SHOE-43" to 1), "same-key-0001").statusCode).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT)
 
         assertThat(place(UUID.randomUUID()).body!!["type"]).isEqualTo("https://commerceflow.dev/problems/unknown-quote")
         assertThat(place(quote("SHOE-42" to 1, expired = true)).body!!["type"]).isEqualTo("https://commerceflow.dev/problems/quote-expired")

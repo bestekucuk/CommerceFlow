@@ -1,7 +1,7 @@
 package com.commerceflow.ordering.infrastructure.config
 
 import com.commerceflow.ordering.presentation.CorrelationIdFilter
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import com.nimbusds.jose.JWSAlgorithm
 import com.nimbusds.jose.jwk.source.JWKSourceBuilder
 import com.nimbusds.jose.proc.JWSVerificationKeySelector

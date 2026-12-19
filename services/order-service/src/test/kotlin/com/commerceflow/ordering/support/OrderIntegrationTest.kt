@@ -10,15 +10,16 @@ import com.commerceflow.events.payment.VoidPayment
 import com.commerceflow.ordering.application.Quote
 import com.commerceflow.ordering.application.QuoteClient
 import com.commerceflow.ordering.domain.Money
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.node.ObjectNode
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.node.ObjectNode
 import io.confluent.kafka.schemaregistry.avro.AvroSchema
 import io.confluent.kafka.schemaregistry.testutil.MockSchemaRegistry
 import org.apache.avro.Schema
 import org.apache.kafka.clients.admin.AdminClient
 import org.apache.kafka.clients.admin.NewTopic
 import org.junit.jupiter.api.Tag
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
@@ -27,8 +28,8 @@ import org.springframework.context.annotation.Import
 import org.springframework.context.annotation.Primary
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
-import org.testcontainers.containers.KafkaContainer
-import org.testcontainers.containers.PostgreSQLContainer
+import org.testcontainers.kafka.ConfluentKafkaContainer
+import org.testcontainers.postgresql.PostgreSQLContainer
 import org.testcontainers.utility.DockerImageName
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -39,6 +40,7 @@ import java.util.concurrent.ConcurrentHashMap
  * contract form, and a stub pricing client whose quotes the tests define.
  */
 @Tag("integration")
+@AutoConfigureTestRestTemplate
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = [
     "commerceflow.saga.step-timeout=PT3S", "commerceflow.saga.compensation-retry=PT3S", "commerceflow.saga.poll-interval=PT0.5S",
 ])
@@ -67,10 +69,10 @@ abstract class OrderIntegrationTest {
         @JvmStatic
         val postgres = PostgreSQLContainer("postgres:16.4-alpine").apply { start() }
 
-        // embedded ZooKeeper: the KRaft wait strategy is flaky with Testcontainers 1.19
+        // KRaft mode, as in Compose
         @ServiceConnection
         @JvmStatic
-        val kafka = KafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.5.0")).apply { start() }
+        val kafka = ConfluentKafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.5.0")).apply { start() }
 
         @JvmStatic
         @DynamicPropertySource

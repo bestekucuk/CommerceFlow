@@ -18,10 +18,11 @@ import com.commerceflow.ordering.infrastructure.persistence.JdbcInbox
 import com.commerceflow.ordering.infrastructure.persistence.JdbcOrderRepository
 import com.commerceflow.ordering.infrastructure.persistence.JdbcSagaRepository
 import com.commerceflow.ordering.infrastructure.pricing.HttpQuoteClient
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import io.confluent.kafka.serializers.KafkaAvroDeserializer
 import io.confluent.kafka.serializers.KafkaAvroSerializer
 import io.micrometer.core.instrument.MeterRegistry
+import org.apache.avro.util.ClassSecurityValidator
 import org.apache.kafka.common.TopicPartition
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
@@ -45,6 +46,13 @@ import java.util.concurrent.atomic.AtomicInteger
 @Configuration
 @EnableScheduling
 class OrderConfig {
+
+    // Avro only loads classes it trusts: its own defaults and our generated contracts, nothing else.
+    init {
+        ClassSecurityValidator.setGlobal(
+            ClassSecurityValidator.composite(ClassSecurityValidator.DEFAULT, { it.name.startsWith("com.commerceflow.events.") }),
+        )
+    }
 
     @Bean
     fun clock(): Clock = Clock.tick(Clock.systemUTC(), Duration.ofNanos(1_000))
@@ -123,7 +131,7 @@ class OrderConfig {
             setRetryListeners({ record, ex, attempt ->
                 meters.counter("commerceflow_message_retries", "topic", record.topic()).increment()
                 LoggerFactory.getLogger(SagaReplyListener::class.java)
-                    .warn("transient failure, retrying topic={} key={} attempt={} error={}", record.topic(), record.key(), attempt, ex.message)
+                    .warn("transient failure, retrying topic={} key={} attempt={} error={}", record.topic(), record.key(), attempt, ex?.message)
             })
         }
     }

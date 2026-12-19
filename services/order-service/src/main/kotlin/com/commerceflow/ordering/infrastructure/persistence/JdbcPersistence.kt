@@ -12,8 +12,8 @@ import com.commerceflow.ordering.domain.RejectionReason
 import com.commerceflow.ordering.domain.Saga
 import com.commerceflow.ordering.domain.SagaRepository
 import com.commerceflow.ordering.domain.SagaState
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.module.kotlin.readValue
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.module.kotlin.readValue
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.jdbc.core.simple.JdbcClient
 import java.sql.ResultSet
@@ -161,7 +161,7 @@ class JdbcSagaRepository(private val jdbc: JdbcClient) : SagaRepository {
     override fun due(now: Instant, limit: Int): List<UUID> =
         jdbc.sql("SELECT order_id FROM saga WHERE deadline < :now ORDER BY deadline LIMIT :limit")
             .param("now", Timestamp.from(now)).param("limit", limit)
-            .query(UUID::class.java).list()
+            .query { rs, _ -> rs.getObject("order_id", UUID::class.java) }.list()
 
     override fun postpone(orderId: UUID, until: Instant) {
         jdbc.sql("UPDATE saga SET deadline = :until, updated_at = now() WHERE order_id = :o AND deadline IS NOT NULL")

@@ -17,7 +17,11 @@ import java.util.UUID
  * RestClient carries connect/read timeouts; any failure other than 404 is "unavailable"
  * and the order is not created (503 to the client, nothing persisted).
  */
-class HttpQuoteClient(private val http: RestClient) : QuoteClient {
+class HttpQuoteClient(http: RestClient) : QuoteClient {
+
+    // Body read completely before parsing: the read timeout also covers the body, and a slow first
+    // JSON parse after a start must not look like a slow pricing-service.
+    private val http = http.mutate().bufferContent { _, _ -> true }.build()
 
     // only the fields order-service needs; the quote has more (lineTotal, createdAt, ...)
     @JsonIgnoreProperties(ignoreUnknown = true)

@@ -186,19 +186,19 @@ class ProblemHandler {
 
     @ExceptionHandler(UnknownQuote::class)
     fun unknownQuote(e: UnknownQuote, r: HttpServletRequest) =
-        problem(HttpStatus.UNPROCESSABLE_ENTITY, "unknown-quote", "Quote not found", "Create a new quote and retry", r)
+        problem(HttpStatus.UNPROCESSABLE_CONTENT, "unknown-quote", "Quote not found", "Create a new quote and retry", r)
 
     @ExceptionHandler(QuoteExpired::class)
     fun quoteExpired(e: QuoteExpired, r: HttpServletRequest) =
-        problem(HttpStatus.UNPROCESSABLE_ENTITY, "quote-expired", "Quote expired", "Create a new quote and retry", r)
+        problem(HttpStatus.UNPROCESSABLE_CONTENT, "quote-expired", "Quote expired", "Create a new quote and retry", r)
 
     @ExceptionHandler(NothingToPay::class)
     fun nothingToPay(e: NothingToPay, r: HttpServletRequest) =
-        problem(HttpStatus.UNPROCESSABLE_ENTITY, "zero-total", "Order total is zero", "Orders without a payable amount are not supported", r)
+        problem(HttpStatus.UNPROCESSABLE_CONTENT, "zero-total", "Order total is zero", "Orders without a payable amount are not supported", r)
 
     @ExceptionHandler(IdempotencyKeyReuse::class)
     fun keyReuse(e: IdempotencyKeyReuse, r: HttpServletRequest) =
-        problem(HttpStatus.UNPROCESSABLE_ENTITY, "idempotency-key-reuse", "Idempotency-Key already used", "Use a new key for a different order", r)
+        problem(HttpStatus.UNPROCESSABLE_CONTENT, "idempotency-key-reuse", "Idempotency-Key already used", "Use a new key for a different order", r)
 
     @ExceptionHandler(PricingUnavailable::class)
     fun pricing(e: PricingUnavailable, r: HttpServletRequest) =
