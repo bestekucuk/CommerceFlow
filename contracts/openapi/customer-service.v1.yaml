@@ -1,0 +1,206 @@
+openapi: 3.1.0
+info:
+  title: customer-service
+  version: 1.0.0
+  description: |
+    The signed-in customer's own profile and address book. Every operation needs the role
+    `customer` and works on the token's subject only; there is no way to name another customer.
+    The customer id equals `customerId` of their orders. The e-mail comes from the token
+    (identity provider) and cannot be edited here.
+    Creating the record writes a CustomerRegistered outbox row, a changed e-mail
+    CustomerContactChanged (cf.customer.events.v1).
+security: [{ accessToken: [] }]
+servers:
+  - url: http://localhost:8085
+    description: local Compose stack
+paths:
+  /v1/customers/me:
+    parameters:
+      - $ref: "#/components/parameters/CorrelationId"
+    post:
+      operationId: registerCustomer
+      summary: Create the caller's record, or take over a changed e-mail
+      description: Call after every sign-in; repeating it is harmless. No request body.
+      responses:
+        "200":
+          description: The customer was registered already
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Customer" }
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Customer" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+    get:
+      operationId: getCustomer
+      summary: The caller's profile with all addresses
+      responses:
+        "200":
+          description: The customer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Customer" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: updateProfile
+      summary: Replace name and phone; a missing or empty field is cleared
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProfileRequest" }
+            example: { fullName: Ada Lovelace, phone: "+90 212 000 00 00" }
+      responses:
+        "200":
+          description: The changed customer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Customer" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /v1/customers/me/addresses:
+    parameters:
+      - $ref: "#/components/parameters/CorrelationId"
+    post:
+      operationId: addAddress
+      summary: Save an address (at most 20); the first one becomes the default
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AddressRequest" }
+            example: { name: Ada Lovelace, line1: Istiklal Cad. 1, city: Istanbul, postalCode: "34430", country: TR, isDefault: true }
+      responses:
+        "201":
+          description: Saved
+          headers:
+            Location: { schema: { type: string }, description: "/v1/customers/me/addresses/{id}" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Address" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /v1/customers/me/addresses/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - $ref: "#/components/parameters/CorrelationId"
+    put:
+      operationId: replaceAddress
+      summary: Replace an address
+      description: isDefault false keeps the current default; to change it, make another address the default.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AddressRequest" }
+      responses:
+        "200":
+          description: The changed address
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Address" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: removeAddress
+      summary: Remove an address; if it was the default, the oldest remaining one becomes the default
+      responses:
+        "204": { description: Removed }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+components:
+  securitySchemes:
+    accessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        OIDC access token: RS256, issuer of the environment, audience `customer-service`, role
+        `customer` in `realm_access.roles`, claim `email` (ADR-0015).
+  parameters:
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Client correlation id (1-64 of A-Z a-z 0-9 . _ -). Generated when absent; copied into event metadata.
+      schema: { type: string, pattern: "^[A-Za-z0-9._-]{1,64}$" }
+  responses:
+    Problem:
+      description: RFC 9457 problem details (invalid-request 400, unauthenticated 401, forbidden 403, not-registered or not-found 404, too-large 413 (16 KiB), invalid-customer or email-missing 422)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+  schemas:
+    ProfileRequest:
+      type: object
+      properties:
+        fullName: { type: [string, "null"], maxLength: 200 }
+        phone: { type: [string, "null"], pattern: "^[0-9 ()+-]{5,20}$" }
+    AddressRequest:
+      type: object
+      required: [name, line1, city, postalCode, country]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200, description: Recipient }
+        line1: { type: string, minLength: 1, maxLength: 200 }
+        line2: { type: [string, "null"], maxLength: 200 }
+        city: { type: string, minLength: 1, maxLength: 100 }
+        postalCode: { type: string, minLength: 1, maxLength: 20 }
+        country: { type: string, pattern: "^[A-Z]{2}$", description: ISO 3166-1 alpha-2 }
+        isDefault: { type: boolean, default: false }
+    Address:
+      type: object
+      required: [id, name, line1, line2, city, postalCode, country, isDefault]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        line1: { type: string }
+        line2: { type: [string, "null"] }
+        city: { type: string }
+        postalCode: { type: string }
+        country: { type: string }
+        isDefault: { type: boolean }
+    Customer:
+      type: object
+      required: [id, email, fullName, phone, addresses, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        fullName: { type: [string, "null"] }
+        phone: { type: [string, "null"] }
+        addresses:
+          type: array
+          description: In the order they were added; exactly one is the default unless the list is empty
+          items: { $ref: "#/components/schemas/Address" }
+        createdAt: { type: string, format: date-time }
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: [string, "null"] }
+        correlationId: { type: string }

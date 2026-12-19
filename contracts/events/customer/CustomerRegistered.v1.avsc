@@ -1,0 +1,20 @@
+{
+  "type": "record",
+  "name": "CustomerRegistered",
+  "namespace": "com.commerceflow.events.customer",
+  "doc": "A customer record was created, on the first sign-in. Topic cf.customer.events.v1, key = customerId.",
+  "fields": [
+    { "name": "metadata", "type": "com.commerceflow.events.common.EventMetadata" },
+    {
+      "name": "payload",
+      "type": {
+        "type": "record",
+        "name": "CustomerRegisteredPayload",
+        "fields": [
+          { "name": "customerId", "type": { "type": "string", "logicalType": "uuid" } },
+          { "name": "email", "type": "string", "doc": "Personal data: the only field notification needs. Never log it." }
+        ]
+      }
+    }
+  ]
+}

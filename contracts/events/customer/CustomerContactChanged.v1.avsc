@@ -1,0 +1,20 @@
+{
+  "type": "record",
+  "name": "CustomerContactChanged",
+  "namespace": "com.commerceflow.events.customer",
+  "doc": "The address for messages to a customer changed. Topic cf.customer.events.v1, key = customerId.",
+  "fields": [
+    { "name": "metadata", "type": "com.commerceflow.events.common.EventMetadata" },
+    {
+      "name": "payload",
+      "type": {
+        "type": "record",
+        "name": "CustomerContactChangedPayload",
+        "fields": [
+          { "name": "customerId", "type": { "type": "string", "logicalType": "uuid" } },
+          { "name": "email", "type": "string", "doc": "Personal data: the only field notification needs. Never log it." }
+        ]
+      }
+    }
+  ]
+}
