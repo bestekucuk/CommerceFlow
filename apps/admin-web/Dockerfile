@@ -1,12 +1,25 @@
 # syntax=docker/dockerfile:1.7
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+# The official image is used because nginxinc/nginx-unprivileged lags behind nginx security
+# releases. The step below makes it run as the nginx user (101): pid and temp files go to
+# /tmp, and the entrypoint may write the rendered configuration.
+# apk upgrade picks up Alpine fixes newer than the base image. Docker caches this step, so
+# build with --pull --no-cache to refresh it.
+FROM nginx:1.30-alpine
+RUN apk upgrade --no-cache \
+    && sed -i \
+        -e '/^user /d' \
+        -e 's|^pid .*|pid /tmp/nginx.pid;|' \
+        -e 's|^http {|&\n    proxy_temp_path /tmp/proxy_temp;\n    client_body_temp_path /tmp/client_temp;\n    fastcgi_temp_path /tmp/fastcgi_temp;\n    uwsgi_temp_path /tmp/uwsgi_temp;\n    scgi_temp_path /tmp/scgi_temp;|' \
+        /etc/nginx/nginx.conf \
+    && chown -R nginx:nginx /etc/nginx/conf.d
+USER 101
 # nginx.conf is a template: the image's entrypoint substitutes the variables below at start.
 ENV PRODUCT_API_URL=http://host.docker.internal:8081 \
     PRICING_API_URL=http://host.docker.internal:8086 \
