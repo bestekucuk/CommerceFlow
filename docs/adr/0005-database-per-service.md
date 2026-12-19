@@ -1,6 +1,6 @@
 # 0005. Database per service
 
-- Status: Proposed
+- Status: Accepted (2026-12-19; the project owner delegated the decision)
 - Date: 2026-11-12
 - Deciders: project owner, commerce-architect
 - Affected areas: `services/*`, `infrastructure/postgres`

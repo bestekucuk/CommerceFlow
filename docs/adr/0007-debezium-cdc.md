@@ -1,6 +1,6 @@
 # 0007. Debezium CDC relays outbox rows to Kafka
 
-- Status: Proposed
+- Status: Accepted (2026-12-19; the project owner delegated the decision)
 - Date: 2026-11-12
 - Supersedes: [0002](0002-event-integration-outbox-cdc.md) (relay part)
 - Deciders: project owner, event-driven-engineer, database-engineer

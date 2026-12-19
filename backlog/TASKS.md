@@ -3,7 +3,7 @@
 Status legend: ✅ Done = verified in this repository (evidence given) · 🟡 In progress · ⛔ Blocked · ⬜ Not started.
 Generated from one data source; IDs `CF-0xx` keep the numbers already used in `docs/`. Snapshot: 2026-11-12.
 
-83 tasks — ✅ Done: 14, 🟡 In progress: 24, ⛔ Blocked: 0, ⬜ Not started: 45
+83 tasks — ✅ Done: 16, 🟡 In progress: 24, ⛔ Blocked: 0, ⬜ Not started: 43
 
 Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 
@@ -16,7 +16,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-001 |
-| Status | ⬜ Not started |
+| Status | ✅ Done — ADRs 0005-0011 Accepted 2026-12-19; the owner delegated the decision. ADR index updated |
 | Epic / feature | CF-EPIC-01 / F-01 Repository and architecture baseline |
 | Owning service or application | `docs` |
 | Priority | P0 |
@@ -1693,7 +1693,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-022 |
-| Status | 🟡 In progress — ArchUnit rules run in all 5 Kotlin services (3/3 each); Go import tests not written yet |
+| Status | ✅ Done — ArchUnit in all 5 Kotlin services; import test in each Go service (internal/architecture), a seeded net/http import in domain fails it (2026-12-19) |
 | Epic / feature | CF-EPIC-15 / F-24 Automated test layers |
 | Owning service or application | `services/*` |
 | Priority | P1 |
@@ -1900,7 +1900,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-070 |
-| Status | ⬜ Not started |
+| Status | 🟡 In progress — gitleaks over the history, govulncheck, npm audit and Trivy image gates in the Go and web pipelines; checked locally 2026-12-19: clean images pass, an outdated image and a seeded key fail. Open: Kotlin image gate (after the Spring Boot upgrade), first run on GitHub |
 | Epic / feature | CF-EPIC-17 / F-27 Supply chain and secrets |
 | Owning service or application | `.github/workflows` |
 | Priority | P1 |

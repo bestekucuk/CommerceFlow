@@ -5,7 +5,7 @@ Generated from one data source; IDs `CF-0xx` keep the numbers already used in `d
 
 | Epic | Goal | Phases | Features | Tasks (done/total) | Status |
 |---|---|---|---|---|---|
-| **CF-EPIC-01** Engineering Foundation | Monorepo, architecture decisions, documentation, per-component builds and contract tooling. | 1 | F-01, F-02, F-03 | 4/6 | 🟡 In progress |
+| **CF-EPIC-01** Engineering Foundation | Monorepo, architecture decisions, documentation, per-component builds and contract tooling. | 1 | F-01, F-02, F-03 | 5/6 | 🟡 In progress |
 | **CF-EPIC-02** Claude Code Agent Framework | Agents, skills, workflows and hooks that let Claude work safely in the monorepo. | 2 | F-04, F-05 | 3/4 | 🟡 In progress |
 | **CF-EPIC-03** Local Infrastructure | Docker Compose stack: PostgreSQL, Kafka, Debezium, Schema Registry, Redis, observability. | 3 | F-06, F-07 | 2/3 | 🟡 In progress |
 | **CF-EPIC-04** Product Management | Catalog bounded context: products, SKUs, lifecycle, product events. | 4 | F-08, F-09 | 3/3 | ✅ Done |
@@ -19,7 +19,7 @@ Generated from one data source; IDs `CF-0xx` keep the numbers already used in `d
 | **CF-EPIC-12** Event Driven Architecture | Contracts, schema registry, compatibility, outbox/CDC, DLT tooling. | 4, 7 | F-19, F-20 | 0/5 | 🟡 In progress |
 | **CF-EPIC-13** Admin Dashboard | Back-office UI through the admin BFF. | 8 | F-21 | 0/4 | 🟡 In progress |
 | **CF-EPIC-14** Storefront | Customer UI, catalog read model, checkout. | 9 | F-22, F-23 | 0/5 | 🟡 In progress |
-| **CF-EPIC-15** Testing and Quality | Architecture, contract, integration, E2E, performance and resilience tests. | 10 | F-24 | 0/6 | 🟡 In progress |
+| **CF-EPIC-15** Testing and Quality | Architecture, contract, integration, E2E, performance and resilience tests. | 10 | F-24 | 1/6 | 🟡 In progress |
 | **CF-EPIC-16** Observability | Tracing, metrics, logs, dashboards, alerts, SLOs. | 11 | F-25 | 0/3 | 🟡 In progress |
 | **CF-EPIC-17** Security | Identity, authorization, secrets, scanning, threat models. | 8, 11 | F-26, F-27 | 0/4 | 🟡 In progress |
 | **CF-EPIC-18** Production Readiness | CI/CD, Helm, Kubernetes, Terraform, DR, retention. | 12 | F-28, F-29, F-30 | 0/19 | 🟡 In progress |
@@ -28,7 +28,7 @@ Generated from one data source; IDs `CF-0xx` keep the numbers already used in `d
 
 Monorepo, architecture decisions, documentation, per-component builds and contract tooling.
 
-- **F-01 Repository and architecture baseline**: [CF-001](TASKS.md#cf-001) Accept or revise ADRs 0005-0011 (⬜ Not started), [CF-030](TASKS.md#cf-030) Modular monorepo layout and root guides (✅ Done), [CF-031](TASKS.md#cf-031) Architecture documentation set (✅ Done)
+- **F-01 Repository and architecture baseline**: [CF-001](TASKS.md#cf-001) Accept or revise ADRs 0005-0011 (✅ Done), [CF-030](TASKS.md#cf-030) Modular monorepo layout and root guides (✅ Done), [CF-031](TASKS.md#cf-031) Architecture documentation set (✅ Done)
 - **F-02 Per-component builds and scaffolds**: [CF-021](TASKS.md#cf-021) Per-component build and test scripts (✅ Done), [CF-032](TASKS.md#cf-032) Buildable scaffolds for 8 services and 2 apps (✅ Done)
 - **F-03 Contract code generation**: [CF-003](TASKS.md#cf-003) Contract code generation tooling (🟡 In progress)
 
@@ -121,7 +121,7 @@ Customer UI, catalog read model, checkout.
 
 Architecture, contract, integration, E2E, performance and resilience tests.
 
-- **F-24 Automated test layers**: [CF-017](TASKS.md#cf-017) Pact consumer/provider and broker (⬜ Not started), [CF-018](TASKS.md#cf-018) k6 baselines for browse and checkout (⬜ Not started), [CF-022](TASKS.md#cf-022) Architecture tests in every service (🟡 In progress), [CF-076](TASKS.md#cf-076) Cross-service integration suite (⬜ Not started), [CF-077](TASKS.md#cf-077) Cross-app Playwright journeys (⬜ Not started), [CF-078](TASKS.md#cf-078) Resilience scenario catalogue R1-R6 (⬜ Not started)
+- **F-24 Automated test layers**: [CF-017](TASKS.md#cf-017) Pact consumer/provider and broker (⬜ Not started), [CF-018](TASKS.md#cf-018) k6 baselines for browse and checkout (⬜ Not started), [CF-022](TASKS.md#cf-022) Architecture tests in every service (✅ Done), [CF-076](TASKS.md#cf-076) Cross-service integration suite (⬜ Not started), [CF-077](TASKS.md#cf-077) Cross-app Playwright journeys (⬜ Not started), [CF-078](TASKS.md#cf-078) Resilience scenario catalogue R1-R6 (⬜ Not started)
 
 ## CF-EPIC-16 — Observability
 
@@ -134,7 +134,7 @@ Tracing, metrics, logs, dashboards, alerts, SLOs.
 Identity, authorization, secrets, scanning, threat models.
 
 - **F-26 Identity and authorization**: [CF-065](TASKS.md#cf-065) Local identity provider (Keycloak) and roles (🟡 In progress), [CF-068](TASKS.md#cf-068) JWT resource server in every service (🟡 In progress), [CF-071](TASKS.md#cf-071) Threat model and security audit per release (⬜ Not started)
-- **F-27 Supply chain and secrets**: [CF-070](TASKS.md#cf-070) Secret and dependency scanning in CI (⬜ Not started)
+- **F-27 Supply chain and secrets**: [CF-070](TASKS.md#cf-070) Secret and dependency scanning in CI (🟡 In progress)
 
 ## CF-EPIC-18 — Production Readiness
 
