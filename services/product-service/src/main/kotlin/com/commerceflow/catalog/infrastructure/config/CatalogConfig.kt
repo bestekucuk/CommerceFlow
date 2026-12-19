@@ -7,6 +7,7 @@ import com.commerceflow.catalog.domain.ProductRepository
 import com.commerceflow.catalog.infrastructure.outbox.OutboxProductEventPublisher
 import com.commerceflow.catalog.infrastructure.persistence.JdbcProductRepository
 import io.confluent.kafka.serializers.KafkaAvroSerializer
+import org.apache.avro.util.ClassSecurityValidator
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -15,6 +16,13 @@ import org.springframework.jdbc.core.simple.JdbcClient
 /** Wires use cases to adapters. Domain and application classes carry no Spring stereotypes. */
 @Configuration
 class CatalogConfig {
+
+    // Avro only loads classes it trusts: its own defaults and our generated contracts, nothing else.
+    init {
+        ClassSecurityValidator.setGlobal(
+            ClassSecurityValidator.composite(ClassSecurityValidator.DEFAULT, { it.name.startsWith("com.commerceflow.events.") }),
+        )
+    }
 
     @Bean
     fun productRepository(jdbc: JdbcClient): ProductRepository = JdbcProductRepository(jdbc)

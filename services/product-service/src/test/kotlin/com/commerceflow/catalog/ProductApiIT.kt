@@ -5,7 +5,7 @@ import com.commerceflow.catalog.support.TestTokens
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.web.client.TestRestTemplate
+import org.springframework.boot.resttestclient.TestRestTemplate
 import org.springframework.http.HttpEntity
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
@@ -64,7 +64,7 @@ class ProductApiIT : PostgresIntegrationTest() {
     @Test
     fun `business rule violations return 422`() {
         val response = post("""{"name":"Shoe","skus":[{"sku":"bad sku","name":"S"}]}""")
-        assertThat(response.statusCode).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY)
+        assertThat(response.statusCode).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT)
         assertThat(response.body!!["type"]).isEqualTo("https://commerceflow.dev/problems/invalid-product")
     }
 

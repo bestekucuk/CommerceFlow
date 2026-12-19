@@ -22,7 +22,7 @@ class ProblemHandler {
 
     @ExceptionHandler(InvalidProduct::class)
     fun invalidProduct(e: InvalidProduct, request: HttpServletRequest) =
-        problem(HttpStatus.UNPROCESSABLE_ENTITY, "invalid-product", "Product rule violated", e.message, request)
+        problem(HttpStatus.UNPROCESSABLE_CONTENT, "invalid-product", "Product rule violated", e.message, request)
 
     @ExceptionHandler(DuplicateSku::class)
     fun duplicateSku(e: DuplicateSku, request: HttpServletRequest) =

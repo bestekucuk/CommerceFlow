@@ -9,7 +9,7 @@ Update/discontinue and authentication are not implemented yet.
 
 ## Stack
 
-Kotlin 2.0, Spring Boot 3.3, Gradle Kotlin DSL (wrapper in this folder), Flyway,
+Kotlin 2.2, Spring Boot 4.0, Gradle Kotlin DSL (wrapper in this folder), Flyway,
 PostgreSQL (`product_db`), JUnit 5, ArchUnit, Testcontainers. Bytecode target: Java 17.
 
 ## Local development
