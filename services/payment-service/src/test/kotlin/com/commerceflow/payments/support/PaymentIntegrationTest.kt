@@ -3,23 +3,24 @@ package com.commerceflow.payments.support
 import com.commerceflow.events.payment.PaymentAuthorized
 import com.commerceflow.events.payment.PaymentFailed
 import com.commerceflow.events.payment.PaymentVoided
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.node.ObjectNode
 import io.confluent.kafka.schemaregistry.avro.AvroSchema
 import io.confluent.kafka.schemaregistry.testutil.MockSchemaRegistry
 import org.apache.avro.Schema
 import org.apache.kafka.clients.admin.AdminClient
 import org.apache.kafka.clients.admin.NewTopic
 import org.junit.jupiter.api.Tag
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
-import org.testcontainers.containers.KafkaContainer
-import org.testcontainers.containers.PostgreSQLContainer
+import org.testcontainers.kafka.ConfluentKafkaContainer
+import org.testcontainers.postgresql.PostgreSQLContainer
 import org.testcontainers.utility.DockerImageName
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.node.ObjectNode
 
 /**
  * Base for integration tests: real PostgreSQL (Flyway) and Kafka (Testcontainers), and an
@@ -28,6 +29,7 @@ import org.testcontainers.utility.DockerImageName
  */
 @Tag("integration")
 @ActiveProfiles("test")
+@AutoConfigureTestRestTemplate
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 abstract class PaymentIntegrationTest {
 
@@ -43,7 +45,7 @@ abstract class PaymentIntegrationTest {
 
         @ServiceConnection
         @JvmStatic
-        val kafka = KafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.5.0")).apply { start() } // embedded ZooKeeper: KRaft wait strategy is flaky with Testcontainers 1.19
+        val kafka = ConfluentKafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.5.0")).apply { start() }
 
         @JvmStatic
         @DynamicPropertySource

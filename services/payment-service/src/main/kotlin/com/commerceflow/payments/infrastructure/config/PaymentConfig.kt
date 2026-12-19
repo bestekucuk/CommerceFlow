@@ -11,6 +11,7 @@ import com.commerceflow.payments.infrastructure.provider.FakePaymentProvider
 import io.confluent.kafka.serializers.KafkaAvroDeserializer
 import io.confluent.kafka.serializers.KafkaAvroSerializer
 import io.micrometer.core.instrument.MeterRegistry
+import org.apache.avro.util.ClassSecurityValidator
 import org.apache.kafka.common.TopicPartition
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
@@ -29,6 +30,13 @@ import java.time.Duration
 /** Wires use cases to adapters. Domain and application classes carry no Spring stereotypes. */
 @Configuration
 class PaymentConfig {
+
+    // Avro only loads classes it trusts: its own defaults and our generated contracts, nothing else.
+    init {
+        ClassSecurityValidator.setGlobal(
+            ClassSecurityValidator.composite(ClassSecurityValidator.DEFAULT, { it.name.startsWith("com.commerceflow.events.") }),
+        )
+    }
 
     @Bean
     fun clock(): Clock = Clock.tick(Clock.systemUTC(), Duration.ofNanos(1_000))
@@ -98,7 +106,7 @@ class PaymentConfig {
             setRetryListeners({ record, ex, attempt ->
                 meters.counter("commerceflow_message_retries", "topic", record.topic()).increment()
                 LoggerFactory.getLogger(PaymentCommandListener::class.java)
-                    .warn("transient failure, retrying topic={} key={} attempt={} error={}", record.topic(), record.key(), attempt, ex.message)
+                    .warn("transient failure, retrying topic={} key={} attempt={} error={}", record.topic(), record.key(), attempt, ex?.message)
             })
         }
     }

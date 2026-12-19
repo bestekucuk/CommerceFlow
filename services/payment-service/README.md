@@ -10,7 +10,7 @@ health and metrics. Real provider, capture and refunds are not implemented (CF-0
 
 ## Stack
 
-Kotlin 2.0, Spring Boot 3.3, Gradle Kotlin DSL (wrapper in this folder), Flyway,
+Kotlin 2.2, Spring Boot 4.0, Gradle Kotlin DSL (wrapper in this folder), Flyway,
 PostgreSQL (`payment_db`), JUnit 5, ArchUnit, Testcontainers. Bytecode target: Java 17.
 
 ## Local development
