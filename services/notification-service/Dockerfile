@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # Build context: this folder (scripts also pass --build-context contracts=contracts for
 # future code generation; unused until CF-002/CF-003).
-FROM golang:1.23 AS build
+FROM golang:1.26.12 AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download

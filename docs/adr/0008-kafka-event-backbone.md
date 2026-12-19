@@ -1,6 +1,6 @@
 # 0008. Apache Kafka as the event backbone
 
-- Status: Proposed
+- Status: Accepted (2026-12-19; the project owner delegated the decision)
 - Date: 2026-11-12
 - Deciders: project owner, commerce-architect, event-driven-engineer
 - Affected areas: `infrastructure/kafka`, `contracts/events`, all services

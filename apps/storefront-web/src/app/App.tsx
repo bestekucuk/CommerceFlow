@@ -51,7 +51,7 @@ export function App({ queryClient, authClient }: AppProps) {
   return (
     <QueryClientProvider client={client}>
       <AuthProvider client={auth}>
-        <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <BrowserRouter>
           <AppRoutes />
         </BrowserRouter>
       </AuthProvider>

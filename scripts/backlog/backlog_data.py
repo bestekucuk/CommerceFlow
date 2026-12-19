@@ -99,10 +99,11 @@ task("CF-031", "F-01", 1, "Architecture documentation set", "docs", "P0", ["CF-0
      ["All documents carry Implemented/Planned/Open status", "22 Mermaid diagrams render", "No invented performance targets"],
      "commerce-architect", ["architecture-decision-records"], ["doc validator", "Mermaid parse+render"], ["Links resolve"],
      evidence="22/22 diagrams rendered with Mermaid 10.9.1; doc validator passed (not yet committed)")
-task("CF-001", "F-01", 1, "Accept or revise ADRs 0005-0011", "docs", "P0", ["CF-031"], "Not started",
+task("CF-001", "F-01", 1, "Accept or revise ADRs 0005-0011", "docs", "P0", ["CF-031"], "Done",
      "Project owner reviews the Proposed ADRs (database per service, outbox, Debezium, Kafka, saga, gateway/BFF, independent deployment).",
      ["Each ADR is Accepted, revised or rejected by the owner", "ADR index reflects the decision"],
-     "commerce-architect", ["architecture-decision-records"], ["none (decision)"], ["Owner decision recorded in each ADR"])
+     "commerce-architect", ["architecture-decision-records"], ["none (decision)"], ["Owner decision recorded in each ADR"],
+     evidence="ADRs 0005-0011 Accepted 2026-12-19; the owner delegated the decision. ADR index updated")
 task("CF-021", "F-02", 1, "Per-component build and test scripts", "scripts", "P0", ["CF-030"], "Done",
      "build-service, test-service, build-all, test-all and affected-components scripts; each component builds with its own tooling.",
      ["Building one component never builds another", "Failures in one component do not stop *-all scripts"],
@@ -352,10 +353,10 @@ task("CF-075", "F-23", 9, "storefront-web: order history", "apps/storefront-web"
      ["component tests", "Pact consumer test"], ["code-review approve"])
 
 # ---------------------------------------------------------------- Phase 10
-task("CF-022", "F-24", 10, "Architecture tests in every service", "services/*", "P1", ["CF-032"], "In progress",
+task("CF-022", "F-24", 10, "Architecture tests in every service", "services/*", "P1", ["CF-032"], "Done",
      "Fail builds on layer violations and cross-service imports.", ["Kotlin ArchUnit rules", "Go import test per service"],
      "test-engineer", ["clean-architecture"], ["deliberate violation fails the build"], ["code-review approve"],
-     evidence="ArchUnit rules run in all 5 Kotlin services (3/3 each); Go import tests not written yet")
+     evidence="ArchUnit in all 5 Kotlin services; import test in each Go service (internal/architecture), a seeded net/http import in domain fails it (2026-12-19)")
 task("CF-017", "F-24", 10, "Pact consumer/provider and broker", "apps, services, tests/contract", "P1", ["CF-073", "CF-055"], "Not started",
      "Local Pact broker, consumer pacts from apps and order-service, provider verification, can-i-deploy.",
      ["Removing a used field fails provider verification"], "test-engineer", ["contract-testing"], ["provider verification jobs"], ["Documented"])
@@ -384,9 +385,10 @@ task("CF-079", "F-25", 11, "Service dashboards and alert rules", "infrastructure
 task("CF-025", "F-25", 11, "Define SLOs", "docs", "P1", ["CF-018"], "Not started",
      "Latency, availability and saga completion SLOs from business needs and baselines.", ["ADR accepted"], "commerce-architect",
      ["architecture-decision-records", "performance-testing"], ["none (decision)"], ["k6 thresholds read from SLO values"])
-task("CF-070", "F-27", 11, "Secret and dependency scanning in CI", ".github/workflows", "P1", ["CF-020"], "Not started",
+task("CF-070", "F-27", 11, "Secret and dependency scanning in CI", ".github/workflows", "P1", ["CF-020"], "In progress",
      "gitleaks, govulncheck, npm audit, Gradle dependency check, Trivy image scan per component.", ["High/critical findings fail the pipeline"],
-     "devops-engineer", ["security-review", "github-actions-cicd"], ["seeded vulnerable fixture detected"], ["security-audit approve"])
+     "devops-engineer", ["security-review", "github-actions-cicd"], ["seeded vulnerable fixture detected"], ["security-audit approve"],
+     evidence="gitleaks over the history, govulncheck, npm audit and Trivy image gates in the Go and web pipelines; checked locally 2026-12-19: clean images pass, an outdated image and a seeded key fail. Open: Kotlin image gate (after the Spring Boot upgrade), first run on GitHub")
 task("CF-071", "F-26", 11, "Threat model and security audit per release", "all", "P1", ["CF-068", "CF-024"], "Not started",
      "STRIDE review of edge, identity, payment and data flows.", ["No open critical/high findings"], "security-reviewer",
      ["security-audit", "security-review"], ["scanner runs"], ["Findings tracked"])

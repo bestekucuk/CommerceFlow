@@ -41,7 +41,7 @@ flowchart LR
 | Data | database per service, least-privilege roles, `CONNECT` revoked from `PUBLIC`, encryption at rest (platform) | Planned |
 | Messaging | Kafka authentication and ACLs; only Kafka Connect writes event/command topics | Planned |
 | Secrets | environment variables from Kubernetes Secrets / secrets manager (open); `.env.example` only in git | Planned; secret detection hook implemented |
-| Supply chain | pinned dependencies and base images, `govulncheck`, `npm audit`, Gradle dependency check, image scanning (Trivy), secret scanning in CI (gitleaks) | Planned |
+| Supply chain | pinned dependencies and base images, `govulncheck`, `npm audit`, Gradle dependency check, image scanning (Trivy), secret scanning in CI (gitleaks) | CI gates for the Go services, web apps and secrets; Kotlin image scan follows the Spring Boot upgrade (CF-070) |
 | Runtime | non-root containers, read-only root filesystem, dropped capabilities, NetworkPolicies | Planned |
 | Development | Claude Code hooks and permission denies | **Implemented** |
 

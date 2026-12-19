@@ -5,7 +5,7 @@ Generated from one data source; IDs `CF-0xx` keep the numbers already used in `d
 
 | Feature | Epic | Tasks | Status |
 |---|---|---|---|
-| F-01 Repository and architecture baseline | CF-EPIC-01 | [CF-001](TASKS.md#cf-001), [CF-030](TASKS.md#cf-030), [CF-031](TASKS.md#cf-031) | 🟡 In progress |
+| F-01 Repository and architecture baseline | CF-EPIC-01 | [CF-001](TASKS.md#cf-001), [CF-030](TASKS.md#cf-030), [CF-031](TASKS.md#cf-031) | ✅ Done |
 | F-02 Per-component builds and scaffolds | CF-EPIC-01 | [CF-021](TASKS.md#cf-021), [CF-032](TASKS.md#cf-032) | ✅ Done |
 | F-03 Contract code generation | CF-EPIC-01 | [CF-003](TASKS.md#cf-003) | 🟡 In progress |
 | F-04 Agent team, skills and workflows | CF-EPIC-02 | [CF-033](TASKS.md#cf-033), [CF-034](TASKS.md#cf-034) | ✅ Done |
@@ -31,7 +31,7 @@ Generated from one data source; IDs `CF-0xx` keep the numbers already used in `d
 | F-24 Automated test layers | CF-EPIC-15 | [CF-017](TASKS.md#cf-017), [CF-018](TASKS.md#cf-018), [CF-022](TASKS.md#cf-022), [CF-076](TASKS.md#cf-076), [CF-077](TASKS.md#cf-077), [CF-078](TASKS.md#cf-078) | 🟡 In progress |
 | F-25 Telemetry and SLOs | CF-EPIC-16 | [CF-012](TASKS.md#cf-012), [CF-025](TASKS.md#cf-025), [CF-079](TASKS.md#cf-079) | 🟡 In progress |
 | F-26 Identity and authorization | CF-EPIC-17 | [CF-065](TASKS.md#cf-065), [CF-068](TASKS.md#cf-068), [CF-071](TASKS.md#cf-071) | 🟡 In progress |
-| F-27 Supply chain and secrets | CF-EPIC-17 | [CF-070](TASKS.md#cf-070) | ⬜ Not started |
+| F-27 Supply chain and secrets | CF-EPIC-17 | [CF-070](TASKS.md#cf-070) | 🟡 In progress |
 | F-28 CI/CD per component | CF-EPIC-18 | [CF-020](TASKS.md#cf-020), [CF-080](TASKS.md#cf-080), [CF-084](TASKS.md#cf-084), [CF-085](TASKS.md#cf-085), [CF-086](TASKS.md#cf-086), [CF-087](TASKS.md#cf-087), [CF-088](TASKS.md#cf-088), [CF-089](TASKS.md#cf-089), [CF-090](TASKS.md#cf-090), [CF-091](TASKS.md#cf-091), [CF-092](TASKS.md#cf-092), [CF-093](TASKS.md#cf-093) | 🟡 In progress |
 | F-29 Cluster and cloud | CF-EPIC-18 | [CF-004](TASKS.md#cf-004), [CF-019](TASKS.md#cf-019), [CF-081](TASKS.md#cf-081), [CF-082](TASKS.md#cf-082), [CF-083](TASKS.md#cf-083) | ⬜ Not started |
 | F-30 Operations and data governance | CF-EPIC-18 | [CF-026](TASKS.md#cf-026), [CF-027](TASKS.md#cf-027) | ⬜ Not started |

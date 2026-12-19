@@ -1,6 +1,6 @@
 # 0011. Independent build, release and deployment per service
 
-- Status: Proposed
+- Status: Accepted (2026-12-19; the project owner delegated the decision)
 - Date: 2026-11-12
 - Deciders: project owner, devops-engineer, commerce-architect
 - Affected areas: `.github/workflows`, `infrastructure/kubernetes`, every `services/*` and `apps/*` Dockerfile

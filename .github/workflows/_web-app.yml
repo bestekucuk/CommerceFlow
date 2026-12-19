@@ -25,10 +25,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
           cache: npm
           cache-dependency-path: apps/${{ inputs.app }}/package-lock.json
       - run: npm ci
+      - name: Dependency audit
+        run: npm audit --audit-level=high
       - name: Typecheck
         run: npm run typecheck
       - name: Unit tests
@@ -49,6 +51,14 @@ jobs:
         with:
           context: apps/${{ inputs.app }}
           push: false
+          outputs: type=docker,dest=/tmp/image.tar
+          # No layer cache: the Dockerfile's apk upgrade must pick up new Alpine fixes.
+          pull: true
+          no-cache: true
           tags: commerceflow/${{ inputs.app }}:${{ github.sha }}
-          cache-from: type=gha,scope=${{ inputs.app }}
-          cache-to: type=gha,mode=max,scope=${{ inputs.app }}
+      - name: Scan image (fails on fixable high and critical findings)
+        run: >
+          docker run --rm -v /tmp/image.tar:/image.tar:ro
+          aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+          image --input /image.tar --scanners vuln --severity HIGH,CRITICAL
+          --ignore-unfixed --exit-code 1

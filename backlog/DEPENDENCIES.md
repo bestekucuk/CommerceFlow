@@ -8,7 +8,7 @@ Arrows point from a prerequisite to the task that needs it. Colours: green done,
 ```mermaid
 flowchart LR
     subgraph P1["Phase 1: Engineering foundation"]
-        CF001["CF-001<br/>Accept or revise ADRs 0005-0011"]:::todo
+        CF001["CF-001<br/>Accept or revise ADRs 0005-0011"]:::done
         CF003["CF-003<br/>Contract code generation tooling"]:::wip
         CF021["CF-021<br/>Per-component build and test scripts"]:::done
         CF030["CF-030<br/>Modular monorepo layout and root guide"]:::done
@@ -82,7 +82,7 @@ flowchart LR
         CF017["CF-017<br/>Pact consumer/provider and broker"]:::todo
         CF018["CF-018<br/>k6 baselines for browse and checkout"]:::todo
         CF020["CF-020<br/>Reusable CI workflows per language"]:::wip
-        CF022["CF-022<br/>Architecture tests in every service"]:::wip
+        CF022["CF-022<br/>Architecture tests in every service"]:::done
         CF076["CF-076<br/>Cross-service integration suite"]:::todo
         CF077["CF-077<br/>Cross-app Playwright journeys"]:::todo
         CF078["CF-078<br/>Resilience scenario catalogue R1-R6"]:::todo
@@ -90,7 +90,7 @@ flowchart LR
     subgraph P11["Phase 11: Observability and security"]
         CF012["CF-012<br/>OpenTelemetry in all services, trace t"]:::wip
         CF025["CF-025<br/>Define SLOs"]:::todo
-        CF070["CF-070<br/>Secret and dependency scanning in CI"]:::todo
+        CF070["CF-070<br/>Secret and dependency scanning in CI"]:::wip
         CF071["CF-071<br/>Threat model and security audit per re"]:::todo
         CF079["CF-079<br/>Service dashboards and alert rules"]:::todo
     end
@@ -239,20 +239,23 @@ The first end-to-end slice proves the architecture before breadth: product creat
 | Task | Title | Priority | Unblocks (transitively) |
 |---|---|---|---|
 | [CF-052](TASKS.md#cf-052) | pricing-service: prices with ETag and ProductPriceChanged | P0 | 35 tasks |
-| [CF-001](TASKS.md#cf-001) | Accept or revise ADRs 0005-0011 | P0 | 32 tasks |
 | [CF-065](TASKS.md#cf-065) | Local identity provider (Keycloak) and roles | P0 | 23 tasks |
 | [CF-057](TASKS.md#cf-057) | payment-service: AuthorizePayment / VoidPayment with provider adapter | P0 | 15 tasks |
 | [CF-002](TASKS.md#cf-002) | v1 Avro schemas for the core event catalogue | P0 | 14 tasks |
 | [CF-003](TASKS.md#cf-003) | Contract code generation tooling | P0 | 0 tasks |
 | [CF-050](TASKS.md#cf-050) | customer-service: profile and address API | P1 | 32 tasks |
+| [CF-015](TASKS.md#cf-015) | Decide catalog read model ownership | P1 | 15 tasks |
 | [CF-038](TASKS.md#cf-038) | Wire application services and Toxiproxy into Compose | P1 | 15 tasks |
 | [CF-047](TASKS.md#cf-047) | inventory-service: stock adjustment API | P1 | 15 tasks |
 | [CF-020](TASKS.md#cf-020) | Reusable CI workflows per language | P1 | 12 tasks |
 | [CF-019](TASKS.md#cf-019) | Helm chart template and per-service values | P1 | 10 tasks |
+| [CF-014](TASKS.md#cf-014) | Decide cart ownership | P1 | 3 tasks |
 | [CF-012](TASKS.md#cf-012) | OpenTelemetry in all services, trace through outbox | P1 | 1 tasks |
 | [CF-042](TASKS.md#cf-042) | DLT replay tool | P1 | 1 tasks |
-| [CF-022](TASKS.md#cf-022) | Architecture tests in every service | P1 | 0 tasks |
+| [CF-016](TASKS.md#cf-016) | Choose payment provider and sandbox; decide capture timing | P1 | 0 tasks |
+| [CF-026](TASKS.md#cf-026) | Data retention with legal input | P1 | 0 tasks |
 | [CF-094](TASKS.md#cf-094) | Outbox and inbox retention jobs | P1 | 0 tasks |
+| [CF-004](TASKS.md#cf-004) | Choose cloud provider and Terraform state backend | P2 | 4 tasks |
 | [CF-039](TASKS.md#cf-039) | Expose Kafka Connect/Debezium metrics | P2 | 0 tasks |
 | [CF-036](TASKS.md#cf-036) | Observe hooks in a live Claude session | P3 | 0 tasks |
 

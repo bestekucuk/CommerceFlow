@@ -1,6 +1,6 @@
 # 0006. Transactional outbox for publishing events and commands
 
-- Status: Proposed
+- Status: Accepted (2026-12-19; the project owner delegated the decision)
 - Date: 2026-11-12
 - Supersedes: [0002](0002-event-integration-outbox-cdc.md) (outbox and inbox part)
 - Deciders: project owner, commerce-architect, event-driven-engineer

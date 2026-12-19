@@ -1,6 +1,6 @@
 # 0010. API gateway for client traffic and a backend-for-frontend for admin-web
 
-- Status: Proposed
+- Status: Accepted (2026-12-19; the project owner delegated the decision)
 - Date: 2026-11-12
 - Deciders: project owner, commerce-architect, security-reviewer
 - Affected areas: `apps/admin-web`, `apps/storefront-web`, `infrastructure/kubernetes`, service APIs

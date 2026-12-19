@@ -23,6 +23,6 @@ powershell -File infrastructure/scripts/register-connectors.ps1
 powershell -File tests/integration/run-e2e.ps1
 ```
 
-`run-e2e.ps1` runs the tests in a `golang:1.23` container attached to the
+`run-e2e.ps1` runs the tests in a `golang:1.26.12` container attached to the
 `commerceflow_default` network, so they use container names (`product-service:8081`,
 `kafka:29092`, …). Override with `E2E_*` environment variables when running elsewhere.

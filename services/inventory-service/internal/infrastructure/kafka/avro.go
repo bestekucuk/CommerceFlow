@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/hamba/avro/v2"
+	"github.com/iskorotkov/avro/v2"
 	"github.com/twmb/franz-go/pkg/sr"
 
 	"github.com/commerceflow/commerceflow/services/inventory-service/internal/application"
@@ -18,6 +18,12 @@ import (
 
 // ErrUndecodable marks payloads that can never be decoded (permanent -> DLT).
 var ErrUndecodable = errors.New("undecodable payload")
+
+// maxCollectionItems bounds arrays and maps in one message. The contracts allow at most 100
+// items; without a bound a forged element count could exhaust memory (GO-2026-5048).
+const maxCollectionItems = 10_000
+
+var avroDecoding = avro.Config{MaxSliceAllocSize: maxCollectionItems, MaxMapAllocSize: maxCollectionItems}.Freeze()
 
 // productCreatedRecord mirrors contracts/events/product/ProductCreated.v1.avsc. Decoding
 // uses the WRITER schema from the registry, so added optional fields are ignored safely.
@@ -130,7 +136,7 @@ func (d *Decoder) decode(ctx context.Context, value []byte, out any) error {
 	if err != nil {
 		return err
 	}
-	if err := avro.Unmarshal(schema, value[5:], out); err != nil {
+	if err := avroDecoding.Unmarshal(schema, value[5:], out); err != nil {
 		return fmt.Errorf("%w: %v", ErrUndecodable, err)
 	}
 	return nil
