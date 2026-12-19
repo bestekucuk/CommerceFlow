@@ -41,6 +41,10 @@ a commitment.
 | Shipments and tracking | shipping-service | Claims period | Open |
 | Backups | all | Backups contain personal data; deletion requests vs. backup retention | Open (see disaster-recovery.md) |
 
+E-mail addresses also leave customer-service in `CustomerRegistered` and `CustomerContactChanged`:
+they stay in its `outbox` table until cleanup exists (CF-094), 7 days in `cf.customer.events.v1`
+and up to 30 days in notification's dead-letter topic.
+
 ## Right to erasure (design intent)
 
 - customer-service is the entry point for erasure requests.

@@ -74,12 +74,12 @@ scaling notes and open questions.
 - **Responsibility:** customer profile, addresses, contact preferences (identity itself is
   in the identity provider).
 - **Owns:** customer, address; outbox.
-- **APIs (planned):** `GET/PATCH /v1/customers/me`, address management.
+- **APIs:** `POST/GET/PUT /v1/customers/me`, `/v1/customers/me/addresses` (contact preferences
+  planned).
 - **Publishes:** CustomerRegistered, CustomerContactChanged.
 - **Consumes:** —
 - **Scaling:** low write volume.
-- **Open:** link between IdP subject and customer record (on first sign-in or registration
-  event from the IdP).
+- **Identity link:** customer id = IdP subject; the record is created on the first sign-in.
 
 ## 6. Pricing Service — Kotlin + Spring Boot
 

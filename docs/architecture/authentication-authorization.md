@@ -45,7 +45,7 @@ point. Other customers' resources return 404.
 
 | Role | Grants | Status |
 |---|---|---|
-| `customer` | own orders; default role of every account | in use |
+| `customer` | own orders, own profile and addresses; default role of every account | in use |
 | `catalog-admin` | product-service writes | in use |
 | `pricing-admin` | pricing-service writes | in use |
 | `inventory-admin` | stock counts | in use |
@@ -64,7 +64,5 @@ avoid personal data.
 ## Open points
 
 - Identity provider product and hosting.
-- Customer registration flow (IdP-hosted vs. storefront form) and linking to
-  customer-service.
 - Kafka authentication mechanism.
 - Admin session store for the BFF.
