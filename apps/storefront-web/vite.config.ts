@@ -1,5 +1,5 @@
-/// <reference types="vitest" />
-import { defineConfig, type ProxyOptions } from "vite";
+import type { ProxyOptions } from "vite";
+import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
 // Dev reverse proxy (ADR-0012): the browser only calls /api/<service>/..., the proxy
