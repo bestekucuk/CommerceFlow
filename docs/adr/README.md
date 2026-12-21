@@ -20,6 +20,7 @@ Use `0000-template.md` (or `/architecture-decision-records`).
 | [0013](0013-fake-payment-provider-for-mvp.md) | Fake payment provider adapter for the MVP | Accepted (MVP) |
 | [0014](0014-optional-customer-login-with-keycloak.md) | Optional customer login with Keycloak, next to guest checkout | Accepted (local) |
 | [0015](0015-token-checks-in-services-and-interim-staff-login.md) | Token checks in every service with an API, and an interim staff login | Accepted |
+| [0016](0016-shipping-decides-order-cancellation.md) | Shipping decides whether a confirmed order can still be cancelled | Proposed |
 
 ## By topic
 
@@ -38,3 +39,4 @@ Use `0000-template.md` (or `/architecture-decision-records`).
 | Payment provider for the MVP | 0013 |
 | Customer login | 0014 |
 | Token checks, roles, staff login | 0015 |
+| Order cancellation, refund, who may cancel | 0016 |

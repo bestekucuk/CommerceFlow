@@ -1,6 +1,7 @@
 # 0009. Order saga orchestrated by order-service
 
-- Status: Accepted (2026-12-19; the project owner delegated the decision)
+- Status: Accepted (2026-12-19; the project owner delegated the decision). Amendment proposed in
+  ADR-0016: on cancellation, shipping stops the shipment before `OrderCancelled`, not after it.
 - Date: 2026-11-12
 - Deciders: project owner, commerce-architect
 - Affected areas: `services/order-service`, `services/inventory-service`, `services/payment-service`, `services/shipping-service`, `contracts/events`
