@@ -124,6 +124,24 @@ func TestOrderSaga_MVP(t *testing.T) {
 		waitFor(t, 30*time.Second, "stock committed", func() bool { v, _, _ := getStock(t, sku); return v.OnHand == 1 && v.Reserved == 0 })
 		t.Logf("order %s CONFIRMED, stock committed (onHand 3 -> 1), trace %s", id, traceID)
 
+		// Fulfilment: shipping-service creates the shipment from OrderConfirmed and the fake
+		// carrier (FAKE_CARRIER_STEP 10s in Compose, polled every quarter step) moves it
+		// CREATED -> DISPATCHED -> DELIVERED, about 2 steps (~20-25s) plus CDC and consumer
+		// latency. 90s is roughly three times that and still fails fast when nothing ships.
+		var shipment map[string]any
+		waitFor(t, 90*time.Second, "shipment of order "+id+" to be DELIVERED", func() bool {
+			_, _, got := call(t, http.MethodGet, orderURL+"/v1/orders/"+id, nil, nil)
+			shipment, _ = got["shipment"].(map[string]any)
+			return shipment != nil && shipment["status"] == "DELIVERED"
+		})
+		if c, _ := shipment["carrier"].(string); c == "" {
+			t.Fatalf("delivered shipment without carrier: %v", shipment)
+		}
+		if n, _ := shipment["trackingNumber"].(string); n == "" {
+			t.Fatalf("delivered shipment without tracking number: %v", shipment)
+		}
+		t.Logf("order %s shipment %v", id, shipment)
+
 		// one trace across the asynchronous hops
 		var services []string
 		waitFor(t, 60*time.Second, "trace in Tempo", func() bool {
@@ -134,12 +152,12 @@ func TestOrderSaga_MVP(t *testing.T) {
 			b, _ := io.ReadAll(r.Body)
 			r.Body.Close()
 			services = services[:0]
-			for _, s := range []string{"order-service", "inventory-service", "payment-service"} {
+			for _, s := range []string{"order-service", "inventory-service", "payment-service", "shipping-service"} {
 				if bytes.Contains(b, []byte(fmt.Sprintf("%q", s))) {
 					services = append(services, s)
 				}
 			}
-			return len(services) == 3
+			return len(services) == 4
 		})
 		t.Logf("trace %s spans %v", traceID, services)
 	})
@@ -150,6 +168,9 @@ func TestOrderSaga_MVP(t *testing.T) {
 		if o["status"] != "REJECTED" || o["rejectionReason"] != "PAYMENT_FAILED" {
 			t.Fatalf("order: %v", o)
 		}
+		if o["shipment"] != nil {
+			t.Fatalf("rejected order has a shipment: %v", o)
+		}
 		waitFor(t, 30*time.Second, "stock released", func() bool { v, _, _ := getStock(t, sku); return v.OnHand == 5 && v.Reserved == 0 })
 	})
 
@@ -158,6 +179,9 @@ func TestOrderSaga_MVP(t *testing.T) {
 		o := awaitOrder(t, checkout(t, sku, 2, ""))
 		if o["status"] != "REJECTED" || o["rejectionReason"] != "OUT_OF_STOCK" {
 			t.Fatalf("order: %v", o)
+		}
+		if o["shipment"] != nil {
+			t.Fatalf("rejected order has a shipment: %v", o)
 		}
 		if v, _, _ := getStock(t, sku); v.OnHand != 1 || v.Reserved != 0 {
 			t.Fatalf("stock changed: %+v", v)

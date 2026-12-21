@@ -4,10 +4,12 @@
   reach services by their container names. For the staff operations it creates temporary
   Keycloak clients (one staff, two customers) with a random secret and deletes them afterwards. Needs the stack and the apps profile running:
     infrastructure/scripts/up.ps1
-    infrastructure/scripts/migrate.ps1 -Service product; -Service inventory; -Service payment
+    infrastructure/scripts/migrate.ps1 -Service product; -Service inventory; -Service payment; -Service order; -Service shipping
     infrastructure/scripts/register-schemas.ps1
-    docker compose --profile apps up -d --build product-service inventory-service payment-service
-    infrastructure/scripts/register-connectors.ps1 -Service product; -Service inventory; -Service payment
+    docker compose --profile apps up -d --build product-service inventory-service payment-service pricing-service order-service shipping-service
+    infrastructure/scripts/register-connectors.ps1 -Service product; -Service inventory; -Service payment; -Service order; -Service shipping
+  The order saga test also needs shipping-service with CARRIER=fake and FAKE_CARRIER_STEP=10s
+  (the Compose default): a confirmed order must reach shipment DELIVERED within 90 s.
 .EXAMPLE
   powershell -File tests/integration/run-e2e.ps1
 #>
