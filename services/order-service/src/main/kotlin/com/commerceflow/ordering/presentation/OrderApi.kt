@@ -49,9 +49,10 @@ data class AddressDto(val name: String?, val line1: String?, val line2: String? 
 data class CreateOrderRequest(val quoteId: UUID?, val email: String?, val shippingAddress: AddressDto?)
 data class MoneyDto(val amountMinor: Long, val currency: String)
 data class LineDto(val sku: String, val quantity: Int, val unitPrice: MoneyDto, val lineTotal: MoneyDto)
+data class ShipmentDto(val status: String, val carrier: String?, val trackingNumber: String?)
 data class OrderDto(
     val orderId: UUID, val status: String, val rejectionReason: String?, val lines: List<LineDto>, val total: MoneyDto,
-    val email: String, val createdAt: Instant, val updatedAt: Instant,
+    val email: String, val createdAt: Instant, val updatedAt: Instant, val shipment: ShipmentDto? = null,
 ) {
     companion object {
         private fun m(x: Money) = MoneyDto(x.amountMinor, x.currency)
@@ -59,6 +60,7 @@ data class OrderDto(
             o.id, o.status.name, o.rejectionReason?.name,
             o.lines.map { LineDto(it.sku, it.quantity, m(it.unitPrice), m(it.lineTotal)) },
             m(o.total), o.email, o.createdAt, o.updatedAt,
+            o.shipment?.let { ShipmentDto(it.status.name, it.carrier, it.trackingNumber) },
         )
     }
 }

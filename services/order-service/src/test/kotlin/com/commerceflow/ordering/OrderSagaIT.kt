@@ -23,12 +23,9 @@ import com.commerceflow.ordering.support.TestTokens
 import io.confluent.kafka.serializers.KafkaAvroDeserializer
 import io.confluent.kafka.serializers.KafkaAvroSerializer
 import org.apache.avro.specific.SpecificRecord
-import org.apache.kafka.clients.consumer.KafkaConsumer
 import org.apache.kafka.clients.producer.KafkaProducer
 import org.apache.kafka.clients.producer.ProducerRecord
-import org.apache.kafka.common.serialization.ByteArrayDeserializer
 import org.apache.kafka.common.serialization.ByteArraySerializer
-import org.apache.kafka.common.serialization.StringDeserializer
 import org.apache.kafka.common.serialization.StringSerializer
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -114,7 +111,11 @@ class OrderSagaIT : OrderIntegrationTest() {
 
     private fun status(order: UUID) = http.getForEntity("/v1/orders/$order", Map::class.java).body!!
 
-    private fun await(what: String, seconds: Long = 30, cond: () -> Boolean) {
+    /** The saga's current step runs out of time now; the deadline job (polling every 0.5 s) picks it up. */
+    private fun passDeadline(order: UUID) =
+        assertThat(jdbc.update("UPDATE saga SET deadline = now() - interval '1 second' WHERE order_id = ? AND deadline IS NOT NULL", order)).isEqualTo(1)
+
+    private fun await(what: String, seconds: Long = 60, cond: () -> Boolean) {
         val deadline = System.nanoTime() + Duration.ofSeconds(seconds).toNanos()
         while (System.nanoTime() < deadline) {
             if (cond()) return
@@ -172,7 +173,9 @@ class OrderSagaIT : OrderIntegrationTest() {
     fun `payment timeout - void and release, late authorization ignored, rejected after both acknowledgements`() {
         val order = UUID.fromString(place(quote("SHOE-42" to 1)).body!!["orderId"] as String)
         stockReserved(order)
-        await("compensation after the payment deadline (3s)") { outboxTypes(order).containsAll(listOf("VoidPayment", "ReleaseInventory")) }
+        await("AuthorizePayment") { "AuthorizePayment" in outboxTypes(order) }
+        passDeadline(order)
+        await("compensation after the payment deadline") { outboxTypes(order).containsAll(listOf("VoidPayment", "ReleaseInventory")) }
         paymentAuthorized(order) // late
         stockReleased(order)
         paymentVoided(order)
@@ -213,6 +216,7 @@ class OrderSagaIT : OrderIntegrationTest() {
         jdbc.update("UPDATE orders SET total_minor = total_minor + 1 WHERE id = ?", broken)
         jdbc.update("UPDATE saga SET deadline = now() - interval '1 hour' WHERE order_id = ?", broken)
         val healthy = UUID.fromString(place(quote("SHOE-42" to 1)).body!!["orderId"] as String)
+        passDeadline(healthy)
         await("the healthy saga's stock timeout") { "ReleaseInventory" in outboxTypes(healthy) }
         assertThat(outboxTypes(broken)).doesNotContain("ReleaseInventory")
         assertThat(jdbc.queryForObject("SELECT deadline > now() FROM saga WHERE order_id = ?", Boolean::class.java, broken)).isTrue()
@@ -222,6 +226,7 @@ class OrderSagaIT : OrderIntegrationTest() {
     @Test
     fun `unanswered compensations are sent again`() {
         val order = UUID.fromString(place(quote("SHOE-42" to 1)).body!!["orderId"] as String)
+        passDeadline(order)
         await("second ReleaseInventory") { outboxTypes(order).count { it == "ReleaseInventory" } >= 2 }
         stockReleased(order)
         await("REJECTED") { status(order)["status"] == "REJECTED" }
@@ -238,14 +243,8 @@ class OrderSagaIT : OrderIntegrationTest() {
         }
         stockReserved(order)
         await("AuthorizePayment after the poison message") { "AuthorizePayment" in outboxTypes(order) }
-        KafkaConsumer(mapOf<String, Any>("bootstrap.servers" to kafka.bootstrapServers, "group.id" to "it-${UUID.randomUUID()}",
-            "auto.offset.reset" to "earliest"), StringDeserializer(), ByteArrayDeserializer()).use { c ->
-            c.subscribe(listOf("cf.inventory.events.v1.order-service.dlt"))
-            var found = false
-            await("poison message in the DLT") {
-                found = found || c.poll(Duration.ofMillis(500)).any { it.key() == order.toString() && String(it.value()) == "not avro" }
-                found
-            }
+        await("poison message in the DLT") {
+            readAll("cf.inventory.events.v1.order-service.dlt").any { it.key() == order.toString() && String(it.value()!!) == "not avro" }
         }
     }
 

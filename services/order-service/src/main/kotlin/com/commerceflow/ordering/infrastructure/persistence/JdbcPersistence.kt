@@ -12,6 +12,8 @@ import com.commerceflow.ordering.domain.RejectionReason
 import com.commerceflow.ordering.domain.Saga
 import com.commerceflow.ordering.domain.SagaRepository
 import com.commerceflow.ordering.domain.SagaState
+import com.commerceflow.ordering.domain.Shipment
+import com.commerceflow.ordering.domain.ShipmentStatus
 import tools.jackson.databind.ObjectMapper
 import tools.jackson.module.kotlin.readValue
 import org.springframework.dao.DuplicateKeyException
@@ -65,6 +67,23 @@ class JdbcOrderRepository(private val jdbc: JdbcClient, private val json: Object
             .update()
     }
 
+    override fun applyShipment(orderId: UUID, update: Shipment, now: Instant): Boolean =
+        jdbc.sql(
+            """
+            UPDATE orders SET shipment_id = :sid, shipment_status = :status,
+                   shipment_carrier = COALESCE(CAST(:carrier AS text), shipment_carrier),
+                   shipment_tracking_number = COALESCE(CAST(:tracking AS text), shipment_tracking_number),
+                   updated_at = :now
+            WHERE id = :id AND status = 'CONFIRMED'
+              AND (shipment_id IS NULL OR shipment_id = :sid)
+              AND (shipment_status IS NULL
+                   OR CASE shipment_status WHEN 'CREATED' THEN 0 WHEN 'DISPATCHED' THEN 1 ELSE 2 END < :rank)
+            """.trimIndent(),
+        )
+            .param("id", orderId).param("sid", update.id).param("status", update.status.name).param("rank", update.status.ordinal)
+            .param("carrier", update.carrier).param("tracking", update.trackingNumber).param("now", Timestamp.from(now))
+            .update() == 1
+
     override fun page(limit: Int, after: Pair<Instant, UUID>?, customerId: UUID?): List<Order> {
         val where = listOfNotNull(
             customerId?.let { "customer_id = :customerId" },
@@ -80,7 +99,7 @@ class JdbcOrderRepository(private val jdbc: JdbcClient, private val json: Object
     private data class Row(
         val id: UUID, val quoteId: UUID, val email: String, val address: Address, val total: Money, val status: OrderStatus,
         val reason: RejectionReason?, val createdAt: Instant, val updatedAt: Instant, val requestHash: String,
-        val customerId: UUID?,
+        val customerId: UUID?, val shipment: Shipment?,
     )
 
     /** Loads the lines of all rows in one query. */
@@ -94,7 +113,7 @@ class JdbcOrderRepository(private val jdbc: JdbcClient, private val json: Object
                 id to OrderLine(rs.getString("sku"), rs.getInt("quantity"), Money(rs.getLong("unit_price_minor"), currency.getValue(id)))
             }
             .list().groupBy({ it.first }, { it.second })
-        return rows.map { r -> Order(r.id, r.quoteId, r.email, r.address, lines[r.id].orEmpty(), r.total, r.status, r.reason, r.createdAt, r.updatedAt, r.customerId) }
+        return rows.map { r -> Order(r.id, r.quoteId, r.email, r.address, lines[r.id].orEmpty(), r.total, r.status, r.reason, r.createdAt, r.updatedAt, r.customerId, r.shipment) }
     }
 
     private fun ResultSet.toRow() = Row(
@@ -109,11 +128,15 @@ class JdbcOrderRepository(private val jdbc: JdbcClient, private val json: Object
         updatedAt = getTimestamp("updated_at").toInstant(),
         requestHash = getString("request_hash"),
         customerId = getObject("customer_id", UUID::class.java),
+        shipment = getObject("shipment_id", UUID::class.java)?.let {
+            Shipment(it, ShipmentStatus.valueOf(getString("shipment_status")), getString("shipment_carrier"), getString("shipment_tracking_number"))
+        },
     )
 
     companion object {
         private const val SELECT = """SELECT id, quote_id, email, shipping_address::text AS shipping_address, status, rejection_reason,
-            total_minor, currency, created_at, updated_at, request_hash, customer_id FROM orders"""
+            total_minor, currency, created_at, updated_at, request_hash, customer_id,
+            shipment_id, shipment_status, shipment_carrier, shipment_tracking_number FROM orders"""
     }
 }
 

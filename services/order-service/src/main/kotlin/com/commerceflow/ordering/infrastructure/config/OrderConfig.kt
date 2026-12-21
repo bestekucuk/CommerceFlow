@@ -6,6 +6,7 @@ import com.commerceflow.ordering.application.PlaceOrder
 import com.commerceflow.ordering.application.QuoteClient
 import com.commerceflow.ordering.application.SagaCoordinator
 import com.commerceflow.ordering.application.SagaDeadlines
+import com.commerceflow.ordering.application.ShipmentTracker
 import com.commerceflow.ordering.domain.InconsistentOrder
 import com.commerceflow.ordering.domain.InvalidOrder
 import com.commerceflow.ordering.domain.OrderRepository
@@ -13,6 +14,7 @@ import com.commerceflow.ordering.domain.SagaRepository
 import com.commerceflow.ordering.domain.SagaTimeouts
 import com.commerceflow.ordering.infrastructure.messaging.InvalidReply
 import com.commerceflow.ordering.infrastructure.messaging.SagaReplyListener
+import com.commerceflow.ordering.infrastructure.messaging.ShipmentListener
 import com.commerceflow.ordering.infrastructure.outbox.OutboxSagaWriter
 import com.commerceflow.ordering.infrastructure.persistence.JdbcInbox
 import com.commerceflow.ordering.infrastructure.persistence.JdbcOrderRepository
@@ -116,6 +118,13 @@ class OrderConfig {
     @Bean
     fun sagaReplyListener(deserializer: KafkaAvroDeserializer, coordinator: SagaCoordinator, meters: MeterRegistry) =
         SagaReplyListener(deserializer, coordinator, meters)
+
+    @Bean
+    fun shipmentTracker(orders: OrderRepository, jdbc: JdbcClient, clock: Clock) = ShipmentTracker(orders, JdbcInbox(jdbc), clock)
+
+    @Bean
+    fun shipmentListener(deserializer: KafkaAvroDeserializer, tracker: ShipmentTracker, meters: MeterRegistry) =
+        ShipmentListener(deserializer, tracker, meters)
 
     @Bean
     fun sagaDeadlineJob(coordinator: SagaCoordinator, sagas: SagaRepository, clock: Clock, meters: MeterRegistry) =

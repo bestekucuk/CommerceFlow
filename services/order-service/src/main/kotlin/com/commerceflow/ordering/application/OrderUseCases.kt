@@ -14,6 +14,7 @@ import com.commerceflow.ordering.domain.SagaInput
 import com.commerceflow.ordering.domain.SagaRepository
 import com.commerceflow.ordering.domain.SagaState
 import com.commerceflow.ordering.domain.SagaTimeouts
+import com.commerceflow.ordering.domain.Shipment
 import org.springframework.transaction.annotation.Transactional
 import java.security.MessageDigest
 import java.time.Clock
@@ -171,6 +172,31 @@ open class SagaCoordinator(
 
     companion object {
         const val CONSUMER = "order-service.saga"
+    }
+}
+
+/** A Shipment* event of shipping-service, already decoded and checked against its envelope. */
+data class ShipmentReply(val messageId: UUID, val orderId: UUID, val shipment: Shipment)
+
+/** Why an event changed nothing is told apart so the listener can log it at the right level. */
+enum class ShipmentOutcome { PROCESSED, DUPLICATE, STALE, UNKNOWN_ORDER, NOT_CONFIRMED, OTHER_SHIPMENT }
+
+/** Records shipment progress on the order. Inbox row and update are one transaction. */
+open class ShipmentTracker(private val orders: OrderRepository, private val inbox: Inbox, private val clock: Clock) {
+    @Transactional
+    open fun onShipment(reply: ShipmentReply): ShipmentOutcome {
+        if (!inbox.record(reply.messageId, CONSUMER)) return ShipmentOutcome.DUPLICATE
+        if (orders.applyShipment(reply.orderId, reply.shipment, Instant.now(clock))) return ShipmentOutcome.PROCESSED
+        val order = orders.find(reply.orderId) ?: return ShipmentOutcome.UNKNOWN_ORDER
+        return when {
+            order.status != OrderStatus.CONFIRMED -> ShipmentOutcome.NOT_CONFIRMED
+            order.shipment?.id != reply.shipment.id -> ShipmentOutcome.OTHER_SHIPMENT
+            else -> ShipmentOutcome.STALE
+        }
+    }
+
+    companion object {
+        const val CONSUMER = "order-service.shipment"
     }
 }
 

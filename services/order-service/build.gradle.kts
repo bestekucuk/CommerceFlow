@@ -38,10 +38,11 @@ avro {
 }
 
 tasks.named<com.github.davidmc24.gradle.plugin.avro.GenerateAvroJavaTask>("generateAvroJava") {
-    // the saga: order events produced, commands sent, replies consumed; common types first
+    // the saga: order events produced, commands sent, replies and shipment events consumed; common types first
     setSource(files(
         "$contractsDir/events/common", "$contractsDir/events/order",
         "$contractsDir/events/inventory", "$contractsDir/events/payment",
+        "$contractsDir/events/shipment",
     ))
 }
 

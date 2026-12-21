@@ -10,6 +10,7 @@ import com.commerceflow.ordering.domain.Saga
 import com.commerceflow.ordering.domain.SagaAction
 import com.commerceflow.ordering.domain.SagaRepository
 import com.commerceflow.ordering.domain.SagaTimeouts
+import com.commerceflow.ordering.domain.Shipment
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
@@ -108,6 +109,7 @@ class PlaceOrderTest {
         override fun findByIdempotencyKey(key: String) = rows[key]
         override fun find(id: UUID) = rows.values.map { it.first }.find { it.id == id }
         override fun updateStatus(id: UUID, status: OrderStatus, reason: RejectionReason?, now: Instant) = Unit
+        override fun applyShipment(orderId: UUID, update: Shipment, now: Instant) = false
         override fun page(limit: Int, after: Pair<Instant, UUID>?, customerId: UUID?) =
             rows.values.map { it.first }.filter { customerId == null || it.customerId == customerId }
     }

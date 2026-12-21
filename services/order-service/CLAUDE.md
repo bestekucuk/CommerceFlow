@@ -75,4 +75,8 @@ reply or deadline in one transaction (inbox, locked saga row, order status, outb
 - E-mail and address stay in `order_db`: never in events or logs.
 Tests: saga transition table, use cases, pricing client (unit); Testcontainers (PostgreSQL,
 Kafka, mock registry); live E2E `tests/integration/order_saga_e2e_test.go`.
-Not yet: OrderCancelled (CF-062), shipping replies (CF-060).
+Shipment progress (CF-060): `ShipmentListener` consumes `cf.shipment.events.v1`; `ShipmentTracker` writes inbox row
+(`order-service.shipment`) and one conditional update (order CONFIRMED, same shipment id, status only moves forward)
+in one transaction. `GET /v1/orders/{id}` returns `shipment {status, carrier, trackingNumber}`; the saga and
+`OrderStatus` are untouched. Permanent errors go to `cf.shipment.events.v1.order-service.dlt`.
+Not yet: OrderCancelled (CF-062).

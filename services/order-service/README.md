@@ -6,7 +6,8 @@ Ordering bounded context of CommerceFlow. Order aggregate, order saga orchestrat
 
 **MVP implemented** (see `CLAUDE.md`): place an order against a pricing quote and drive the
 saga (reserve stock → authorize payment → confirm, or compensate and reject). Not yet:
-cancellation, shipping, authentication.
+cancellation. Shipment progress from shipping-service (ShipmentCreated, ShipmentDispatched,
+ShipmentDelivered) is shown as `shipment` on `GET /v1/orders/{id}`; it does not change the order status.
 
 ## Stack
 

@@ -1,5 +1,11 @@
 package com.commerceflow.ordering.support
 
+import org.apache.kafka.clients.consumer.ConsumerRecord
+import org.apache.kafka.clients.consumer.KafkaConsumer
+import org.apache.kafka.common.TopicPartition
+import org.apache.kafka.common.serialization.ByteArrayDeserializer
+import org.apache.kafka.common.serialization.StringDeserializer
+import java.time.Duration
 import com.commerceflow.events.inventory.ReleaseInventory
 import com.commerceflow.events.inventory.ReserveInventory
 import com.commerceflow.events.order.OrderConfirmed
@@ -42,7 +48,7 @@ import java.util.concurrent.ConcurrentHashMap
 @Tag("integration")
 @AutoConfigureTestRestTemplate
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = [
-    "commerceflow.saga.step-timeout=PT3S", "commerceflow.saga.compensation-retry=PT3S", "commerceflow.saga.poll-interval=PT0.5S",
+    "commerceflow.saga.step-timeout=PT5M", "commerceflow.saga.compensation-retry=PT3S", "commerceflow.saga.poll-interval=PT0.5S",
 ])
 @Import(OrderIntegrationTest.StubPricing::class)
 abstract class OrderIntegrationTest {
@@ -92,11 +98,27 @@ abstract class OrderIntegrationTest {
             registry.add("commerceflow.schema-registry.url") { "mock://$REGISTRY_SCOPE" }
             AdminClient.create(mapOf<String, Any>("bootstrap.servers" to kafka.bootstrapServers)).use { admin ->
                 val existing = admin.listTopics().names().get()
-                val wanted = listOf("cf.inventory.events.v1", "cf.payment.events.v1",
-                    "cf.inventory.events.v1.order-service.dlt", "cf.payment.events.v1.order-service.dlt").filterNot { it in existing }
+                val wanted = listOf("cf.inventory.events.v1", "cf.payment.events.v1", "cf.shipment.events.v1",
+                    "cf.inventory.events.v1.order-service.dlt", "cf.payment.events.v1.order-service.dlt", "cf.shipment.events.v1.order-service.dlt").filterNot { it in existing }
                 if (wanted.isNotEmpty()) admin.createTopics(wanted.map { NewTopic(it, 3, 1.toShort()) }).all().get()
             }
         }
+
+        /**
+         * Reads everything written to [topic] so far. Partitions are assigned directly: no consumer group to
+         * join, and the end offsets show when all was read, so "not in the topic" is a real answer.
+         */
+        fun readAll(topic: String): List<ConsumerRecord<String?, ByteArray?>> =
+            KafkaConsumer(mapOf<String, Any>("bootstrap.servers" to kafka.bootstrapServers, "request.timeout.ms" to 5_000,
+                "enable.auto.commit" to false, "auto.offset.reset" to "earliest"), StringDeserializer(), ByteArrayDeserializer()).use { c ->
+                val partitions = c.partitionsFor(topic).map { TopicPartition(it.topic(), it.partition()) }
+                c.assign(partitions)
+                c.seekToBeginning(partitions)
+                val end = c.endOffsets(partitions)
+                val records = mutableListOf<ConsumerRecord<String?, ByteArray?>>()
+                while (partitions.any { c.position(it) < end.getValue(it) }) records += c.poll(Duration.ofMillis(200))
+                records
+            }
 
         fun contractForm(schema: Schema): String {
             fun strip(node: JsonNode) {

@@ -9,6 +9,7 @@ import com.commerceflow.ordering.domain.Saga
 import com.commerceflow.ordering.domain.SagaAction
 import com.commerceflow.ordering.domain.SagaRepository
 import com.commerceflow.ordering.domain.SagaTimeouts
+import com.commerceflow.ordering.domain.Shipment
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.time.Clock
@@ -43,6 +44,7 @@ class SagaDeadlinesTest {
         override fun findByIdempotencyKey(key: String): Pair<Order, String>? = null
         override fun find(id: UUID): Order? = if (id == broken) throw InconsistentOrder("contradictory row") else error("connection lost")
         override fun updateStatus(id: UUID, status: OrderStatus, reason: RejectionReason?, now: Instant) = Unit
+        override fun applyShipment(orderId: UUID, update: Shipment, now: Instant) = false
         override fun page(limit: Int, after: Pair<Instant, UUID>?, customerId: UUID?) = emptyList<Order>()
     }
     private val outbox = object : SagaOutbox {

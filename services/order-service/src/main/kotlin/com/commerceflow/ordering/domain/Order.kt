@@ -51,6 +51,11 @@ enum class OrderStatus { PENDING, CONFIRMED, REJECTED }
 
 enum class RejectionReason { OUT_OF_STOCK, PAYMENT_FAILED, TIMEOUT }
 
+/** Shipment progress as reported by shipping-service; the order of the constants is the order of progress. */
+enum class ShipmentStatus { CREATED, DISPATCHED, DELIVERED }
+
+data class Shipment(val id: UUID, val status: ShipmentStatus, val carrier: String?, val trackingNumber: String?)
+
 data class Order(
     val id: UUID,
     val quoteId: UUID,
@@ -64,6 +69,8 @@ data class Order(
     val updatedAt: Instant,
     /** The signed-in customer who placed it; null for a guest order. */
     val customerId: UUID? = null,
+    /** Set by the first Shipment* event; the order status is not affected by it. */
+    val shipment: Shipment? = null,
 ) {
     init {
         if (lines.isEmpty()) throw InconsistentOrder("an order needs at least one line")
@@ -92,6 +99,13 @@ interface OrderRepository {
     fun find(id: UUID): Order?
 
     fun updateStatus(id: UUID, status: OrderStatus, reason: RejectionReason?, now: Instant)
+
+    /**
+     * Records shipment progress in one conditional update. Applies only if the order is CONFIRMED,
+     * has no other shipment, and the status moves forward; a missing carrier or tracking number
+     * keeps the known one. Returns false when nothing changed.
+     */
+    fun applyShipment(orderId: UUID, update: Shipment, now: Instant): Boolean
 
     /** Newest first; [after] is the (createdAt, id) of the last row of the previous page. */
     fun page(limit: Int, after: Pair<Instant, UUID>?, customerId: UUID?): List<Order>
