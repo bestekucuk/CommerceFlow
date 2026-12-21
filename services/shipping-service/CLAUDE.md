@@ -21,18 +21,21 @@ this service reads no other service's database.
 ## Messaging
 
 - Publishes (through the transactional outbox + Debezium): ShipmentCreated, ShipmentDispatched, ShipmentDelivered
-- Consumes (through the inbox, idempotently): OrderConfirmed, OrderCancelled
+- Consumes (through the inbox, idempotently): OrderConfirmed. OrderCancelled is not handled yet
+  (CF-062): the consumer skips it. CF-062 must deploy that handler before order-service publishes it.
+- Carrier webhook `POST /v1/carrier-events` (HMAC, `contracts/openapi/shipping-service.v1.yaml`).
+- `RecordInbox` returns true when the message is NEW (inventory-service's means the opposite).
 - Never define event schemas here; change `contracts/events/` instead.
 
 ## Layout (Clean Architecture)
 
 ```
-cmd/shipping-service/main.go             composition root: config, logger, pool, HTTP server, graceful shutdown
-internal/domain/               entities, value objects, events, repository interfaces (stdlib only)
-internal/application/          use cases + port interfaces
-internal/infrastructure/       config, logging, postgres (pgx), later kafka, outbox, inbox
-internal/transport/http/       HTTP handlers (health, readiness, later API)
-migrations/                    golang-migrate SQL (000001 = outbox + inbox)
+cmd/shipping-service/main.go             composition root: config, pool, consumer, simulator, HTTP server, graceful shutdown
+internal/domain/               shipment and its forward-only status (stdlib only)
+internal/application/          use cases (CreateShipment, Track) + port interfaces
+internal/infrastructure/       config, logging, telemetry, postgres (pgx, outbox, inbox), kafka (Avro, consumer), carrier (fake)
+internal/transport/http/       health, readiness, metrics, carrier webhook
+migrations/                    golang-migrate SQL (000001 = outbox + inbox, 000002 = shipment)
 tests/integration/             Testcontainers tests (build tag "integration")
 go.mod, Makefile               own module and build (no go.work, no replace to siblings)
 Dockerfile
@@ -54,4 +57,6 @@ what the skills call `adapters`.
 
 ## Status
 
-Buildable scaffold — health/readiness, graceful shutdown, migrations baseline, tests. No business logic yet.
+CF-060 (OrderConfirmed -> shipment -> ShipmentCreated) and CF-061 (carrier webhook, fake carrier,
+ShipmentDispatched/ShipmentDelivered) are implemented. Only the fake carrier exists; it is refused
+unless `APP_ENV` is `local` or `test`. Not built: cancellation (CF-062), notifications (CF-063).
