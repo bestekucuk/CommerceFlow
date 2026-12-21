@@ -21,6 +21,7 @@ const (
 	reserveID  = 21
 	releaseID  = 22
 	confirmID  = 23
+	cancelID   = 24
 	reservedID = 31
 	failedID   = 32
 	releasedID = 33
@@ -37,7 +38,7 @@ func newSaga(t *testing.T) *sagaFixture {
 	schemas := map[string]string{}
 	for name, rel := range map[string]string{
 		"ReserveInventory": "inventory/ReserveInventory.v1.avsc", "ReleaseInventory": "inventory/ReleaseInventory.v1.avsc",
-		"OrderConfirmed": "order/OrderConfirmed.v1.avsc", "StockReserved": "inventory/StockReserved.v1.avsc",
+		"OrderConfirmed": "order/OrderConfirmed.v1.avsc", "OrderCancelled": "order/OrderCancelled.v1.avsc", "StockReserved": "inventory/StockReserved.v1.avsc",
 		"StockReservationFailed": "inventory/StockReservationFailed.v1.avsc", "StockReleased": "inventory/StockReleased.v1.avsc",
 	} {
 		s, err := testsupport.Contract(rel)
@@ -60,7 +61,7 @@ func newSaga(t *testing.T) *sagaFixture {
 
 func (f *sagaFixture) start(t *testing.T) *runningConsumer {
 	decoder := kafka.NewDecoder(testsupport.StaticRegistry{
-		schemaID: schema, reserveID: f.schemas["ReserveInventory"], releaseID: f.schemas["ReleaseInventory"], confirmID: f.schemas["OrderConfirmed"],
+		schemaID: schema, reserveID: f.schemas["ReserveInventory"], releaseID: f.schemas["ReleaseInventory"], confirmID: f.schemas["OrderConfirmed"], cancelID: f.schemas["OrderCancelled"],
 	})
 	routes := kafka.ReservationRoutes(decoder, f.reservations)
 	routes["ProductCreated"] = kafka.ProductCreatedRoute(decoder, application.NewRegisterProduct(f.store))
@@ -207,9 +208,12 @@ func TestReserve_NoOversellUnderConcurrency(t *testing.T) {
 		go func(i int) {
 			defer wg.Done()
 			order := uuid(n + 100 + i)
-			_, err := f.reservations.Reserve(context.Background(), application.ReserveInventory{
-				MessageMeta: application.MessageMeta{EventID: uuid(n + 200 + i), EventType: "ReserveInventory", AggregateID: order, SchemaVersion: 1, CorrelationID: order},
-				OrderID:     order, Lines: []domain.Line{{SKU: domain.SKU(sku), Quantity: 1}},
+			err := retryConnect(func() error {
+				_, err := f.reservations.Reserve(context.Background(), application.ReserveInventory{
+					MessageMeta: application.MessageMeta{EventID: uuid(n + 200 + i), EventType: "ReserveInventory", AggregateID: order, SchemaVersion: 1, CorrelationID: order},
+					OrderID:     order, Lines: []domain.Line{{SKU: domain.SKU(sku), Quantity: 1}},
+				})
+				return err
 			})
 			if err != nil {
 				t.Errorf("reserve %d: %v", i, err)

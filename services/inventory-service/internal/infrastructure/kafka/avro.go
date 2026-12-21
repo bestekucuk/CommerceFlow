@@ -87,6 +87,13 @@ type orderConfirmedRecord struct {
 	} `avro:"payload"`
 }
 
+type orderCancelledRecord struct {
+	Metadata metadataRecord `avro:"metadata"`
+	Payload  struct {
+		OrderID string `avro:"orderId"`
+	} `avro:"payload"`
+}
+
 // SchemaSource returns the schema text for a registry id.
 type SchemaSource interface {
 	SchemaByID(ctx context.Context, id int) (sr.Schema, error)
@@ -171,6 +178,15 @@ func (d *Decoder) DecodeOrderConfirmed(ctx context.Context, value []byte) (appli
 		return application.OrderConfirmed{}, err
 	}
 	return application.OrderConfirmed{MessageMeta: rec.Metadata.meta(), OrderID: rec.Payload.OrderID, ReservationID: rec.Payload.ReservationID}, nil
+}
+
+// DecodeOrderCancelled decodes the cancellation event; reason and cancelledBy are not needed here.
+func (d *Decoder) DecodeOrderCancelled(ctx context.Context, value []byte) (application.OrderCancelled, error) {
+	var rec orderCancelledRecord
+	if err := d.decode(ctx, value, &rec); err != nil {
+		return application.OrderCancelled{}, err
+	}
+	return application.OrderCancelled{MessageMeta: rec.Metadata.meta(), OrderID: rec.Payload.OrderID}, nil
 }
 
 // DecodeProductCreated decodes a record value into the application event.

@@ -7,8 +7,16 @@ Inventory bounded context of CommerceFlow. Stock levels per SKU and location, re
 Implemented (MVP): ProductCreated consumer, stock API with optimistic concurrency, and the
 order-saga participant: ReserveInventory / ReleaseInventory commands and OrderConfirmed,
 replying StockReserved / StockReservationFailed / StockReleased through the transactional
-outbox; an expiry loop releases reservations the saga abandoned (reason EXPIRED). Not yet:
-StockLevelChanged, ProductDiscontinued, OrderCancelled (see `CLAUDE.md`).
+outbox; an expiry loop releases reservations the saga abandoned (reason EXPIRED).
+OrderCancelled (CF-062, ADR-0016) returns the stock of a cancelled order exactly once: the
+reservation goes COMMITTED -> RELEASED under its row lock, `on_hand` grows by the reserved
+quantities and `StockReleased` (reason `ORDER_CANCELLED`) is written to the outbox, all in one
+transaction (inbox consumer `inventory-service.order-cancelled`). A reservation still ACTIVE
+is released without touching `on_hand`, so a later OrderConfirmed takes nothing; a repeat
+(new event id, parallel delivery) changes nothing and repeats the answer. A cancellation on an
+ACTIVE reservation or without any reservation is answered but flagged as outcome `inconsistent`
+(WARN log); a return that would overflow the `on_hand` int column is dead-lettered, not retried. No migration.
+Not yet: StockLevelChanged, ProductDiscontinued (see `CLAUDE.md`).
 
 ## Stack
 

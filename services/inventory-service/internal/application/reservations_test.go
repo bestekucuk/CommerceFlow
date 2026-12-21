@@ -3,6 +3,7 @@ package application
 import (
 	"context"
 	"errors"
+	"math"
 	"testing"
 	"time"
 
@@ -349,5 +350,122 @@ func TestRelease_PassesTheRequestedReason(t *testing.T) {
 	_, _ = u.Release(context.Background(), ReleaseInventory{MessageMeta: meta(eid(2), "ReleaseInventory", orderB), OrderID: orderB, Reason: "ORDER_CANCELLED"})
 	if m.published[0].Payload["reason"] != "UNKNOWN" || m.published[1].Payload["reason"] != "ORDER_CANCELLED" {
 		t.Fatalf("reasons: %v %v", m.published[0].Payload["reason"], m.published[1].Payload["reason"])
+	}
+}
+
+func cancelled(id, order string) OrderCancelled {
+	return OrderCancelled{MessageMeta: meta(id, "OrderCancelled", order), OrderID: order}
+}
+
+func TestReturnStock_CommittedStockComesBackOnce(t *testing.T) {
+	m := newMemStock(domain.StockItem{SKU: "SHOE-42", OnHand: 5}, domain.StockItem{SKU: "SHOE-43", OnHand: 2})
+	u := uc(m)
+	ctx := context.Background()
+	_, _ = u.Reserve(ctx, reserve(eid(1), orderA, domain.Line{SKU: "SHOE-42", Quantity: 2}, domain.Line{SKU: "SHOE-43", Quantity: 1}))
+	_, _ = u.Commit(ctx, OrderConfirmed{MessageMeta: meta(eid(2), "OrderConfirmed", orderA), OrderID: orderA})
+	if m.stock["SHOE-42"].OnHand != 3 || m.stock["SHOE-43"].OnHand != 1 {
+		t.Fatalf("after commit: %+v", m.stock)
+	}
+	before := len(m.published)
+
+	cases := []struct {
+		name string
+		id   string
+		want Outcome
+	}{
+		{"first delivery", eid(3), OutcomeProcessed},
+		{"same event id again", eid(3), OutcomeDuplicate},
+		{"new event id", eid(4), OutcomeProcessed},
+	}
+	for _, c := range cases {
+		out, err := u.ReturnStock(ctx, cancelled(c.id, orderA))
+		if err != nil || out != c.want {
+			t.Fatalf("%s: %v %v, want %v", c.name, out, err, c.want)
+		}
+		if m.stock["SHOE-42"].OnHand != 5 || m.stock["SHOE-43"].OnHand != 2 || m.stock["SHOE-42"].Reserved != 0 {
+			t.Fatalf("%s: stock %+v", c.name, m.stock)
+		}
+	}
+	// first and third delivery answer; the duplicate does not
+	if got := m.published[before:]; len(got) != 2 {
+		t.Fatalf("replies = %d, want 2", len(got))
+	}
+	ev := m.published[before]
+	if ev.EventType != "StockReleased" || ev.Topic != EventsTopic || ev.Key != orderA || ev.CausationID != eid(3) ||
+		ev.Payload["reason"] != "ORDER_CANCELLED" || ev.Payload["reservationId"] == nil || ev.Payload["orderId"] != orderA {
+		t.Fatalf("reply: %+v", ev)
+	}
+	for _, r := range m.reservations {
+		if r.Status != domain.ReservationReleased {
+			t.Fatalf("reservation status %s", r.Status)
+		}
+	}
+	// a confirmation replayed after the cancellation takes nothing
+	if out, _ := u.Commit(ctx, OrderConfirmed{MessageMeta: meta(eid(5), "OrderConfirmed", orderA), OrderID: orderA}); out != OutcomeInconsistent ||
+		m.stock["SHOE-42"].OnHand != 5 {
+		t.Fatalf("late confirm: %v %+v", out, m.stock["SHOE-42"])
+	}
+}
+
+func TestReturnStock_BeforeConfirmationReleasesTheHold(t *testing.T) {
+	m := newMemStock(domain.StockItem{SKU: "SHOE-42", OnHand: 5})
+	u := uc(m)
+	ctx := context.Background()
+	_, _ = u.Reserve(ctx, reserve(eid(1), orderA, domain.Line{SKU: "SHOE-42", Quantity: 2}))
+	if out, err := u.ReturnStock(ctx, cancelled(eid(2), orderA)); err != nil || out != OutcomeInconsistent {
+		t.Fatalf("cancel of an active reservation: %v %v", out, err)
+	}
+	if it := m.stock["SHOE-42"]; it.OnHand != 5 || it.Reserved != 0 {
+		t.Fatalf("after cancel of an active reservation: %+v", it)
+	}
+	// OrderConfirmed arrives late: stock stays, flagged
+	out, err := u.Commit(ctx, OrderConfirmed{MessageMeta: meta(eid(3), "OrderConfirmed", orderA), OrderID: orderA})
+	if err != nil || out != OutcomeInconsistent || m.stock["SHOE-42"].OnHand != 5 {
+		t.Fatalf("late confirm: %v %v %+v", out, err, m.stock["SHOE-42"])
+	}
+	// a second cancel changes nothing and is no longer flagged
+	if out, err := u.ReturnStock(ctx, cancelled(eid(4), orderA)); err != nil || out != OutcomeProcessed || m.stock["SHOE-42"].OnHand != 5 || m.stock["SHOE-42"].Reserved != 0 {
+		t.Fatalf("second cancel: %v %+v", err, m.stock["SHOE-42"])
+	}
+}
+
+func TestReturnStock_WithoutReservationStillAnswers(t *testing.T) {
+	m := newMemStock(domain.StockItem{SKU: "SHOE-42", OnHand: 5})
+	u := uc(m)
+	if out, err := u.ReturnStock(context.Background(), cancelled(eid(1), orderA)); err != nil || out != OutcomeInconsistent {
+		t.Fatalf("%v %v", out, err)
+	}
+	ev := m.published[0]
+	if ev.EventType != "StockReleased" || ev.Payload["reservationId"] != nil || ev.Payload["reason"] != "ORDER_CANCELLED" || m.stock["SHOE-42"].OnHand != 5 {
+		t.Fatalf("reply: %+v", ev)
+	}
+}
+
+func TestReturnStock_InvalidMessages(t *testing.T) {
+	u := uc(newMemStock())
+	invalid := map[string]OrderCancelled{
+		"wrong type":   {MessageMeta: meta(eid(1), "OrderConfirmed", orderA), OrderID: orderA},
+		"key mismatch": {MessageMeta: meta(eid(2), "OrderCancelled", orderB), OrderID: orderA},
+		"bad order id": cancelled(eid(3), "o-1"),
+		"bad event id": cancelled("e-1", orderA),
+	}
+	for name, c := range invalid {
+		if _, err := u.ReturnStock(context.Background(), c); !errors.Is(err, ErrInvalidEvent) {
+			t.Errorf("%s: err = %v, want ErrInvalidEvent", name, err)
+		}
+	}
+}
+
+func TestReturnStock_OverflowIsPermanentAndChangesNothing(t *testing.T) {
+	m := newMemStock(domain.StockItem{SKU: "SHOE-42", OnHand: math.MaxInt32 - 1})
+	m.reservations["r1"] = domain.Reservation{ID: "r1", OrderID: orderA, Status: domain.ReservationCommitted,
+		Lines: []domain.Line{{SKU: "SHOE-42", Quantity: 2}}}
+	_, err := uc(m).ReturnStock(context.Background(), cancelled(eid(1), orderA))
+	if !errors.Is(err, ErrInvalidEvent) {
+		t.Fatalf("err = %v, want ErrInvalidEvent", err)
+	}
+	if m.stock["SHOE-42"].OnHand != math.MaxInt32-1 || m.reservations["r1"].Status != domain.ReservationCommitted ||
+		len(m.published) != 0 || len(m.inbox) != 0 {
+		t.Fatalf("a failed return must leave no trace: %+v %+v %d %d", m.stock, m.reservations, len(m.published), len(m.inbox))
 	}
 }

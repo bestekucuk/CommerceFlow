@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"math"
 	"time"
 
 	"github.com/commerceflow/commerceflow/services/inventory-service/internal/domain"
@@ -22,12 +23,22 @@ const (
 // differ). The consumer logs it at WARN and counts it; it is not retried.
 const OutcomeInconsistent Outcome = "inconsistent"
 
+// maxOnHand is the largest value of the PostgreSQL int column on_hand.
+const maxOnHand = math.MaxInt32
+
 // Inbox consumer names, one per handler, so each handler deduplicates independently.
 const (
 	ConsumerReserve = "inventory-service.reserve-inventory"
 	ConsumerRelease = "inventory-service.release-inventory"
 	ConsumerCommit  = "inventory-service.order-confirmed"
+	ConsumerCancel  = "inventory-service.order-cancelled"
 )
+
+// OrderCancelled returns the stock of a cancelled order (shipping confirmed the parcel did not leave).
+type OrderCancelled struct {
+	MessageMeta
+	OrderID string
+}
 
 // MessageMeta is the envelope of an incoming command or event.
 type MessageMeta struct {
@@ -239,12 +250,71 @@ func (u *Reservations) Release(ctx context.Context, c ReleaseInventory) (Outcome
 		}
 		if r.Status == domain.ReservationCommitted {
 			// Confirmed orders are not compensated by the saga (cancellation is a separate flow,
-			// CF-062): nothing is released, so the reply carries no reservation id.
+			// OrderCancelled -> ReturnStock, CF-062): nothing is released, so the reply carries no reservation id.
 			outcome = OutcomeInconsistent
 			return tx.Publish(ctx, reply("StockReleased", c.MessageMeta, c.OrderID, map[string]any{"reservationId": nil, "reason": "UNKNOWN"}))
 		}
 		// ACTIVE (just released) or RELEASED (answer again)
 		return tx.Publish(ctx, reply("StockReleased", c.MessageMeta, c.OrderID, map[string]any{"reservationId": r.ID, "reason": reason}))
+	})
+	return outcome, err
+}
+
+// ReturnStock answers OrderCancelled (ADR-0016, CF-062): the order's reservation becomes
+// RELEASED under its row lock and the stock goes back in the same transaction, so a
+// duplicate, a parallel delivery or a second event id returns nothing twice.
+//   - COMMITTED: on_hand += quantity (the stock had left at confirmation).
+//   - ACTIVE (OrderConfirmed not handled yet): reserved -= quantity. The RELEASED status
+//     then keeps a late OrderConfirmed from taking the stock.
+//   - RELEASED: nothing changes; the answer is repeated.
+//   - none: nothing changes.
+//
+// ACTIVE and none are saga inconsistencies (a confirmed order held stock and its
+// OrderConfirmed should have been handled first): answered and changed as above, but the
+// outcome is OutcomeInconsistent. A return that would overflow the on_hand column is a
+// permanent error (dead letter), never retried.
+//
+// It always replies StockReleased(ORDER_CANCELLED); the reservation id is null when the
+// order never held stock.
+func (u *Reservations) ReturnStock(ctx context.Context, e OrderCancelled) (Outcome, error) {
+	if err := validateMeta(e.MessageMeta, "OrderCancelled", e.OrderID); err != nil {
+		return "", err
+	}
+	outcome := OutcomeProcessed
+	err := u.store.InStockTx(ctx, func(tx StockTx) error {
+		if dup, err := tx.RecordInbox(ctx, e.EventID, ConsumerCancel); err != nil || dup {
+			if dup {
+				outcome = OutcomeDuplicate
+			}
+			return err
+		}
+		r, err := tx.FindReservation(ctx, e.OrderID) // locks the reservation row
+		if err != nil {
+			return err
+		}
+		var reservationID any
+		if r == nil {
+			outcome = OutcomeInconsistent // a confirmed order always held stock; answer, flag, change nothing
+		} else {
+			reservationID = r.ID
+			switch r.Status {
+			case domain.ReservationCommitted:
+				if err := u.adjust(ctx, tx, r.Lines, func(it *domain.StockItem, q int) { it.OnHand += q }); err != nil {
+					return err
+				}
+			case domain.ReservationActive:
+				outcome = OutcomeInconsistent // OrderConfirmed was not handled before the cancellation
+				if err := u.adjust(ctx, tx, r.Lines, func(it *domain.StockItem, q int) { it.Reserved -= q }); err != nil {
+					return err
+				}
+			}
+			if r.Status != domain.ReservationReleased {
+				if err := tx.SetReservationStatus(ctx, r.ID, domain.ReservationReleased); err != nil {
+					return err
+				}
+			}
+		}
+		return tx.Publish(ctx, reply("StockReleased", e.MessageMeta, e.OrderID, map[string]any{"reservationId": reservationID, "reason": "ORDER_CANCELLED"}))
 	})
 	return outcome, err
 }
@@ -298,6 +368,9 @@ func (u *Reservations) adjust(ctx context.Context, tx StockTx, lines []domain.Li
 		if item.Reserved < 0 || item.OnHand < item.Reserved {
 			// never retry into a broken state: dead-letter and alert
 			return fmt.Errorf("%w: stock invariant broken for %s: onHand=%d reserved=%d", ErrInvalidEvent, l.SKU, item.OnHand, item.Reserved)
+		}
+		if item.OnHand > maxOnHand {
+			return fmt.Errorf("%w: on-hand of %s would exceed the column limit: %d", ErrInvalidEvent, l.SKU, item.OnHand)
 		}
 		if err := tx.SaveStock(ctx, item); err != nil {
 			return err

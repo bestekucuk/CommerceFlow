@@ -66,6 +66,13 @@ inbox dedupe in the same transaction as the effects; capped-backoff retries; DLT
 - Expiry loop (every 30 s): ACTIVE reservations past `RESERVATION_TTL` are released with a
   StockReleased (reason EXPIRED) so stock is never held forever if the saga stops talking.
   The saga's own timeout must stay shorter than the TTL.
+- OrderCancelled (ADR-0016, CF-062) → `ReturnStock`: inbox `inventory-service.order-cancelled`;
+  reservation COMMITTED → RELEASED with `on_hand += quantity`, ACTIVE → RELEASED with
+  `reserved -= quantity`, RELEASED/none → nothing; always replies StockReleased(ORDER_CANCELLED)
+  in the same transaction. ACTIVE and no reservation are saga inconsistencies: answered and
+  changed as described but counted as outcome `inconsistent`. A return that would overflow the
+  `on_hand` int column is a permanent error (DLT), never retried. The reservation row lock makes the return happen once. No migration.
+  ReleaseInventory on COMMITTED stays an inconsistency (it is not the cancellation path).
 - Saga inconsistencies (confirm without held stock, release of committed stock, retry with
   different lines) are answered, not retried, and counted as outcome `inconsistent` (WARN log).
 - Replies go through the outbox, Avro-encoded with the contract files copied into the image
@@ -74,4 +81,4 @@ inbox dedupe in the same transaction as the effects; capped-backoff retries; DLT
   `inventory-admin`; tokens are validated in `internal/infrastructure/auth`, ADR-0015).
 Tests: unit (domain, use cases, encoder, HTTP), Testcontainers (Kafka + PostgreSQL) incl.
 concurrent reservations without oversell, and the cross-service E2E in `tests/integration`.
-Not yet: StockLevelChanged, ProductDiscontinued, OrderCancelled, multi-replica expiry tuning.
+Not yet: StockLevelChanged, ProductDiscontinued, multi-replica expiry tuning.

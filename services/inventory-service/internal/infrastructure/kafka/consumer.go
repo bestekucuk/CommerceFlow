@@ -305,6 +305,17 @@ func ReservationRoutes(d *Decoder, u *application.Reservations) Routes {
 			out, err := u.Commit(ctx, e)
 			return out, e.MessageMeta, err
 		},
+		"OrderCancelled": func(ctx context.Context, m Message) (application.Outcome, application.MessageMeta, error) {
+			e, err := d.DecodeOrderCancelled(ctx, m.Value)
+			if err != nil {
+				return "", e.MessageMeta, err
+			}
+			if err := checkEnvelope(m, e.MessageMeta); err != nil {
+				return "", e.MessageMeta, err
+			}
+			out, err := u.ReturnStock(ctx, e)
+			return out, e.MessageMeta, err
+		},
 	}
 }
 
