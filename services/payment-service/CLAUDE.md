@@ -21,7 +21,7 @@ this service reads no other service's database.
 ## Messaging
 
 - Publishes (through the transactional outbox + Debezium): PaymentAuthorized, PaymentFailed, PaymentVoided, PaymentRefunded
-- Consumes (through the inbox, idempotently): Commands AuthorizePayment, VoidPayment; OrderCancelled
+- Consumes (through the inbox, idempotently): Commands AuthorizePayment, VoidPayment; OrderCancelled (only this type from cf.order.events.v1)
 - Never define event schemas here; change `contracts/events/` instead.
 
 ## Layout (Clean Architecture)
@@ -34,7 +34,7 @@ src/main/kotlin/com/commerceflow/payments/
   infrastructure/  persistence, outbox writer, Kafka, HTTP clients, Spring config
   presentation/    REST controllers, DTOs, problem details
 src/main/resources/application.yml
-src/main/resources/db/migration/   Flyway (V1 = outbox, inbox; V2 = payment)
+src/main/resources/db/migration/   Flyway (V1 = outbox, inbox; V2 = payment; V3 = void marker; V4 = refund)
 src/test/kotlin/com/commerceflow/payments/
   ArchitectureTest.kt      layer and cross-service rules (unit)
   ApplicationHealthIT.kt   Testcontainers, tag "integration"
@@ -67,4 +67,11 @@ schema pinned to the generated classes). Provider: `FakePaymentProvider` only (â
 approved, above declined), refused outside the `local`/`test` profiles.
 Tests: use cases (unit), ArchUnit, Testcontainers (PostgreSQL + Kafka + mock registry), live
 E2E in `tests/integration`.
-Not yet: real provider (CF-016), capture, refunds (PaymentRefunded), OrderCancelled, HTTP API.
+Refunds (CF-062, ADR-0016): `OrderEventListener` consumes `OrderCancelled` from `cf.order.events.v1`
+(other types skipped), `OrderCancellations` refunds once: inbox + payment row lock + guarded
+AUTHORIZED -> REFUNDED + provider key `refund:<orderId>` + PaymentRefunded in the outbox, one
+transaction. No payment / VOIDED / DECLINED -> DLT `cf.order.events.v1.payment-service.dlt`.
+`MessageDecoding` is shared by both listeners; corrupt Avro (incl. InvalidNumberEncodingException)
+goes to the DLT. Registry/IO outages, provider exceptions and any other unexpected error are retried with backoff; a permanent provider refusal (`Refund.Refused`) goes to the DLT. As for authorize/void, the provider call runs inside the transaction; with a real provider (CF-016) refund moves out too: record the intent, call, record the result. Tests: `OrderCancelledIT` waits on
+conditions and reads topics by assigned partitions, never by group or sleeps.
+Not yet: real provider (CF-016), capture, HTTP API.

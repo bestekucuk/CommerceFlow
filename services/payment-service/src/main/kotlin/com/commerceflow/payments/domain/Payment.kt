@@ -18,7 +18,7 @@ data class Money(val amountMinor: Long, val currency: String) {
     }
 }
 
-enum class PaymentStatus { AUTHORIZED, DECLINED, VOIDED }
+enum class PaymentStatus { AUTHORIZED, DECLINED, VOIDED, REFUNDED }
 
 /** Why an authorization did not succeed (mirrors the contract enum PaymentFailureReason). */
 enum class DeclineReason { DECLINED, INSUFFICIENT_FUNDS, PROVIDER_ERROR, TIMEOUT, UNKNOWN }
@@ -32,10 +32,19 @@ data class Payment(
     val providerReference: String?,
     val declineReason: DeclineReason?,
     val createdAt: Instant,
+    val refundId: UUID? = null,
+    val refundReference: String? = null,
+    val refundedAt: Instant? = null,
 ) {
     fun void(): Payment {
         check(status == PaymentStatus.AUTHORIZED) { "only an authorized payment can be voided" }
         return copy(status = PaymentStatus.VOIDED)
+    }
+
+    /** The one refund of this payment: AUTHORIZED -> REFUNDED (final), always the full amount. */
+    fun refund(refundId: UUID, reference: String, now: Instant): Payment {
+        check(status == PaymentStatus.AUTHORIZED) { "only an authorized payment can be refunded, status is $status" }
+        return copy(status = PaymentStatus.REFUNDED, refundId = refundId, refundReference = reference, refundedAt = now)
     }
 
     companion object {
@@ -55,6 +64,12 @@ interface PaymentRepository {
 
     fun updateStatus(id: UUID, status: PaymentStatus)
 
+    /**
+     * Stores the refund of [refunded] (a payment returned by [Payment.refund]) only if the row is
+     * still AUTHORIZED. False means somebody else changed it; the caller must not publish.
+     */
+    fun markRefunded(refunded: Payment): Boolean
+
     /** Id of the void that arrived before any payment for the order, or null. */
     fun findVoidMarker(orderId: UUID): UUID?
 
@@ -67,6 +82,14 @@ sealed interface Authorization {
     data class Declined(val reason: DeclineReason) : Authorization
 }
 
+/** Outcome of asking the provider to refund. Transient failures are exceptions, not a result. */
+sealed interface Refund {
+    data class Done(val reference: String) : Refund
+
+    /** The provider will never refund this authorization (retrying cannot help). */
+    data class Refused(val reason: String) : Refund
+}
+
 /** Port to a payment provider (ADR-0013). Card data never passes through CommerceFlow. */
 interface PaymentProvider {
     /** Idempotent per [idempotencyKey]. */
@@ -74,4 +97,12 @@ interface PaymentProvider {
 
     /** Releases an authorization; voiding twice is fine. */
     fun void(reference: String)
+
+    /**
+     * Gives the full [amount] of the authorization [reference] back. Idempotent per
+     * [idempotencyKey] (refund:<orderId>): a repeated call after a crash returns the same refund
+     * and never pays twice. A permanent refusal is [Refund.Refused]; a provider that is down or
+     * answers unexpectedly throws, and the event is retried.
+     */
+    fun refund(reference: String, amount: Money, idempotencyKey: String): Refund
 }

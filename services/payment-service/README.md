@@ -6,7 +6,32 @@ Payments bounded context of CommerceFlow. Payment authorization, capture, void a
 
 **MVP saga participant implemented** (see `CLAUDE.md`): AuthorizePayment / VoidPayment over
 Kafka with a fake provider (ADR-0013), replies through the outbox. No HTTP API besides
-health and metrics. Real provider, capture and refunds are not implemented (CF-016).
+health and metrics. **Refund on cancellation (CF-062, ADR-0016):** `OrderCancelled` on
+`cf.order.events.v1` refunds the payment in full, exactly once, and writes `PaymentRefunded`
+to the outbox in the same transaction. A real provider and capture are not implemented (CF-016).
+
+### Refund on OrderCancelled
+
+- `OrderEventListener` reads `cf.order.events.v1` (group `payment-service`); every type except
+  `OrderCancelled` is skipped without decoding. The offset is committed after the transaction.
+- One transaction: inbox row (`payment-service.order-cancelled`), payment row `FOR UPDATE`, provider
+  refund with idempotency key `refund:<orderId>`, guarded `AUTHORIZED -> REFUNDED`, outbox row.
+  Same event id: skipped by the inbox. New event id, parallel delivery: finds `REFUNDED`, changes
+  nothing, publishes nothing. Crash after the provider refunded: the retry sends the same key.
+- No payment, `VOIDED` or `DECLINED`: a contradiction, dead-lettered to
+  `cf.order.events.v1.payment-service.dlt`. Never report a refund that did not happen.
+- Corrupt messages (not Avro, truncated, Avro `InvalidNumberEncodingException`, key differing from
+  `aggregateId`, no `eventType`, empty value) go to the dead-letter topic, also in the command
+  listener. Everything else is retried with capped backoff and never skipped: an unreachable Schema
+  Registry or database, a provider that is down or answers unexpectedly (provider exceptions), and
+  any other unexpected error. A provider that permanently refuses (`Refund.Refused`) is dead-lettered
+  like a contradicting payment. The provider call runs inside the transaction (fine for the fake
+  provider); with a real provider (CF-016) authorize, void and refund move out of it: record the
+  intent, call, record the result.
+- After a refund `AuthorizePayment` answers `PaymentFailed` and `VoidPayment` answers
+  `PaymentVoided` without changing anything.
+- Migration `V4__refund.sql`: nullable refund columns, wider status CHECK, additive. After the first
+  refund, the previous version cannot read status `REFUNDED`: fix forward.
 
 ## Stack
 

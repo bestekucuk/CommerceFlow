@@ -1,8 +1,11 @@
 package com.commerceflow.payments.infrastructure.config
 
 import com.commerceflow.payments.application.InvalidCommand
+import com.commerceflow.payments.application.OrderCancellations
 import com.commerceflow.payments.application.PaymentCommands
 import com.commerceflow.payments.domain.PaymentProvider
+import com.commerceflow.payments.infrastructure.messaging.MessageDecoding
+import com.commerceflow.payments.infrastructure.messaging.OrderEventListener
 import com.commerceflow.payments.infrastructure.messaging.PaymentCommandListener
 import com.commerceflow.payments.infrastructure.outbox.OutboxPaymentReplyPublisher
 import com.commerceflow.payments.infrastructure.persistence.JdbcInbox
@@ -88,8 +91,22 @@ class PaymentConfig {
         )
 
     @Bean
-    fun paymentCommandListener(deserializer: KafkaAvroDeserializer, commands: PaymentCommands, meters: MeterRegistry) =
-        PaymentCommandListener(deserializer, commands, meters)
+    fun orderCancellations(jdbc: JdbcClient, provider: PaymentProvider, serializer: KafkaAvroSerializer, clock: Clock) =
+        OrderCancellations(
+            JdbcPaymentRepository(jdbc), provider, JdbcInbox(jdbc),
+            OutboxPaymentReplyPublisher(jdbc, serializer, clock), clock,
+        )
+
+    @Bean
+    fun messageDecoding(deserializer: KafkaAvroDeserializer) = MessageDecoding(deserializer)
+
+    @Bean
+    fun paymentCommandListener(decoding: MessageDecoding, commands: PaymentCommands, meters: MeterRegistry) =
+        PaymentCommandListener(decoding, commands, meters)
+
+    @Bean
+    fun orderEventListener(decoding: MessageDecoding, cancellations: OrderCancellations, meters: MeterRegistry) =
+        OrderEventListener(decoding, cancellations, meters)
 
     /**
      * Permanent errors go to `<topic>.payment-service.dlt` with the original bytes and

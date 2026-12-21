@@ -15,7 +15,8 @@ class JdbcPaymentRepository(private val jdbc: JdbcClient) : PaymentRepository {
     override fun findByOrder(orderId: UUID): Payment? =
         jdbc.sql(
             """
-            SELECT id, order_id, amount_minor, currency, status, provider_reference, decline_reason, created_at
+            SELECT id, order_id, amount_minor, currency, status, provider_reference, decline_reason, created_at,
+                   refund_id, refund_reference, refunded_at
             FROM payment WHERE order_id = :orderId FOR UPDATE
             """.trimIndent(),
         )
@@ -29,6 +30,9 @@ class JdbcPaymentRepository(private val jdbc: JdbcClient) : PaymentRepository {
                     providerReference = rs.getString("provider_reference"),
                     declineReason = rs.getString("decline_reason")?.let(DeclineReason::valueOf),
                     createdAt = rs.getTimestamp("created_at").toInstant(),
+                    refundId = rs.getObject("refund_id", UUID::class.java),
+                    refundReference = rs.getString("refund_reference"),
+                    refundedAt = rs.getTimestamp("refunded_at")?.toInstant(),
                 )
             }
             .optional().orElse(null)
@@ -58,6 +62,18 @@ class JdbcPaymentRepository(private val jdbc: JdbcClient) : PaymentRepository {
             .param("orderId", orderId).param("id", id)
             .update()
     }
+
+    override fun markRefunded(refunded: Payment): Boolean =
+        jdbc.sql(
+            """
+            UPDATE payment SET status = 'REFUNDED', refund_id = :refundId, refund_reference = :reference,
+                   refunded_at = :refundedAt, updated_at = now()
+            WHERE id = :id AND status = 'AUTHORIZED'
+            """.trimIndent(),
+        )
+            .param("id", refunded.id).param("refundId", refunded.refundId)
+            .param("reference", refunded.refundReference).param("refundedAt", Timestamp.from(refunded.refundedAt))
+            .update() == 1
 
     override fun updateStatus(id: UUID, status: PaymentStatus) {
         jdbc.sql("UPDATE payment SET status = :status, updated_at = now() WHERE id = :id")

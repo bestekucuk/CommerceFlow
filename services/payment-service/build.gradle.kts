@@ -38,8 +38,9 @@ avro {
 }
 
 tasks.named<com.github.davidmc24.gradle.plugin.avro.GenerateAvroJavaTask>("generateAvroJava") {
-    // the commands this service handles and the events it produces; common types first
-    setSource(files("$contractsDir/events/common", "$contractsDir/events/payment"))
+    // the commands this service handles, the events it produces and the one order event it
+    // consumes (OrderCancelled, CF-062); common types first
+    setSource(files("$contractsDir/events/common", "$contractsDir/events/payment", "$contractsDir/events/order/OrderCancelled.v1.avsc"))
 }
 
 // Kotlin must see the generated Java classes (javac still compiles them).

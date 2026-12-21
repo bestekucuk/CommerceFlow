@@ -4,6 +4,7 @@ import com.commerceflow.payments.domain.Authorization
 import com.commerceflow.payments.domain.DeclineReason
 import com.commerceflow.payments.domain.Money
 import com.commerceflow.payments.domain.PaymentProvider
+import com.commerceflow.payments.domain.Refund
 import java.util.UUID
 
 /**
@@ -23,6 +24,9 @@ class FakePaymentProvider : PaymentProvider {
     override fun void(reference: String) {
         // nothing is held by the fake provider
     }
+
+    override fun refund(reference: String, amount: Money, idempotencyKey: String): Refund =
+        Refund.Done("fake-refund-" + UUID.nameUUIDFromBytes(idempotencyKey.toByteArray()))
 
     companion object {
         /** 10 000.00 in minor units of any two-decimal currency. */

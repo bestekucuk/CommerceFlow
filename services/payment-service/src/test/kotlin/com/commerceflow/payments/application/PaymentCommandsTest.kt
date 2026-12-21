@@ -115,7 +115,7 @@ class PaymentCommandsTest {
         assertThat(inbox.seen).isEmpty()
     }
 
-    private class InMemoryPayments : PaymentRepository {
+    internal class InMemoryPayments : PaymentRepository {
         val rows = mutableMapOf<UUID, Payment>()
         val markers = mutableMapOf<UUID, UUID>()
         override fun findVoidMarker(orderId: UUID) = markers[orderId]
@@ -126,14 +126,33 @@ class PaymentCommandsTest {
         override fun insert(payment: Payment) {
             check(rows.putIfAbsent(payment.orderId, payment) == null) { "duplicate order" }
         }
+        override fun markRefunded(refunded: Payment): Boolean {
+            val current = rows[refunded.orderId] ?: return false
+            if (current.status != PaymentStatus.AUTHORIZED) return false
+            rows[refunded.orderId] = refunded
+            return true
+        }
         override fun updateStatus(id: UUID, status: PaymentStatus) {
             val p = rows.values.single { it.id == id }
             rows[p.orderId] = p.copy(status = status)
         }
     }
 
-    private class InMemoryInbox : Inbox {
+    internal class InMemoryInbox : Inbox {
         val seen = mutableSetOf<String>()
         override fun record(messageId: UUID, consumer: String) = seen.add("$consumer/$messageId")
+    }
+
+    @Test
+    fun `authorize and void after a refund change nothing`() {
+        commands.authorize(authorize(500))
+        val refunded = payments.findByOrder(order)!!.refund(UUID.randomUUID(), "r", Instant.now(clock))
+        payments.markRefunded(refunded)
+
+        commands.authorize(authorize(500)) // late retry
+        assertThat(replies[1].first).isInstanceOf(PaymentReply.Failed::class.java)
+        commands.void(void())
+        assertThat((replies[2].first as PaymentReply.Voided).paymentId).isEqualTo(refunded.id)
+        assertThat(payments.findByOrder(order)).isEqualTo(refunded)
     }
 }

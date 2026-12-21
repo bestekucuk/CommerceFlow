@@ -2,6 +2,7 @@ package com.commerceflow.payments.support
 
 import com.commerceflow.events.payment.PaymentAuthorized
 import com.commerceflow.events.payment.PaymentFailed
+import com.commerceflow.events.payment.PaymentRefunded
 import com.commerceflow.events.payment.PaymentVoided
 import io.confluent.kafka.schemaregistry.avro.AvroSchema
 import io.confluent.kafka.schemaregistry.testutil.MockSchemaRegistry
@@ -51,7 +52,7 @@ abstract class PaymentIntegrationTest {
         @DynamicPropertySource
         fun registry(registry: DynamicPropertyRegistry) {
             val client = MockSchemaRegistry.getClientForScope(REGISTRY_SCOPE)
-            listOf(PaymentAuthorized.getClassSchema(), PaymentFailed.getClassSchema(), PaymentVoided.getClassSchema()).forEach { s ->
+            listOf(PaymentAuthorized.getClassSchema(), PaymentFailed.getClassSchema(), PaymentVoided.getClassSchema(), PaymentRefunded.getClassSchema()).forEach { s ->
                 val subject = "$REPLY_TOPIC-${s.fullName}"
                 if (client.allSubjects.none { it == subject }) client.register(subject, AvroSchema(contractForm(s)))
             }
@@ -59,7 +60,10 @@ abstract class PaymentIntegrationTest {
             // topics exist before the listener subscribes (as infrastructure/kafka/create-topics.sh does)
             AdminClient.create(mapOf<String, Any>("bootstrap.servers" to kafka.bootstrapServers)).use { admin ->
                 val existing = admin.listTopics().names().get()
-                val wanted = listOf("cf.payment.commands.v1", "cf.payment.commands.v1.payment-service.dlt").filterNot { it in existing }
+                val wanted = listOf(
+                    "cf.payment.commands.v1", "cf.payment.commands.v1.payment-service.dlt",
+                    "cf.order.events.v1", "cf.order.events.v1.payment-service.dlt",
+                ).filterNot { it in existing }
                 if (wanted.isNotEmpty()) admin.createTopics(wanted.map { NewTopic(it, 3, 1.toShort()) }).all().get()
             }
         }

@@ -13,7 +13,7 @@ import java.time.Instant
 import java.util.UUID
 
 /** A command that can never be processed (it goes to the dead-letter topic). */
-class InvalidCommand(message: String) : RuntimeException(message)
+open class InvalidCommand(message: String) : RuntimeException(message)
 
 /** Envelope of an incoming saga command. */
 data class CommandMeta(
@@ -34,6 +34,7 @@ sealed interface PaymentReply {
     data class Authorized(override val orderId: UUID, val paymentId: UUID, val amount: Money, val providerReference: String, val authorizedAt: Instant) : PaymentReply
     data class Failed(override val orderId: UUID, val paymentId: UUID, val reason: DeclineReason) : PaymentReply
     data class Voided(override val orderId: UUID, val paymentId: UUID?) : PaymentReply
+    data class Refunded(override val orderId: UUID, val paymentId: UUID, val refundId: UUID, val amount: Money, val refundedAt: Instant) : PaymentReply
 }
 
 /** Outbox port: the reply is caused by [cause] and inherits its correlation id. */
@@ -46,7 +47,7 @@ interface Inbox {
     fun record(messageId: UUID, consumer: String): Boolean
 }
 
-enum class Outcome { PROCESSED, DUPLICATE }
+enum class Outcome { PROCESSED, DUPLICATE, ALREADY_REFUNDED }
 
 /**
  * Saga participant for payments (ADR-0009): authorizes and voids, always replies, and
@@ -114,6 +115,7 @@ open class PaymentCommands(
             }
             PaymentStatus.VOIDED -> PaymentReply.Voided(cmd.orderId, payment.id) // answer again
             PaymentStatus.DECLINED -> PaymentReply.Voided(cmd.orderId, null) // no authorization was ever held
+            PaymentStatus.REFUNDED -> PaymentReply.Voided(cmd.orderId, payment.id) // already given back; nothing to release
         }
         replies.publish(reply, cmd.meta)
         return Outcome.PROCESSED
@@ -123,7 +125,7 @@ open class PaymentCommands(
         PaymentStatus.AUTHORIZED -> PaymentReply.Authorized(p.orderId, p.id, p.amount, p.providerReference!!, p.createdAt)
         PaymentStatus.DECLINED -> PaymentReply.Failed(p.orderId, p.id, p.declineReason ?: DeclineReason.UNKNOWN)
         // the saga already gave this payment back; a late retry must not revive it
-        PaymentStatus.VOIDED -> PaymentReply.Failed(p.orderId, p.id, DeclineReason.UNKNOWN)
+        PaymentStatus.VOIDED, PaymentStatus.REFUNDED -> PaymentReply.Failed(p.orderId, p.id, DeclineReason.UNKNOWN)
     }
 
     private fun validate(meta: CommandMeta, type: String, orderId: UUID) {

@@ -6,6 +6,8 @@ import com.commerceflow.events.payment.PaymentAuthorizedPayload
 import com.commerceflow.events.payment.PaymentFailed
 import com.commerceflow.events.payment.PaymentFailedPayload
 import com.commerceflow.events.payment.PaymentFailureReason
+import com.commerceflow.events.payment.PaymentRefunded
+import com.commerceflow.events.payment.PaymentRefundedPayload
 import com.commerceflow.events.payment.PaymentVoided
 import com.commerceflow.events.payment.PaymentVoidedPayload
 import com.commerceflow.payments.application.CommandMeta
@@ -58,6 +60,7 @@ class OutboxPaymentReplyPublisher(
         is PaymentReply.Authorized -> "PaymentAuthorized"
         is PaymentReply.Failed -> "PaymentFailed"
         is PaymentReply.Voided -> "PaymentVoided"
+        is PaymentReply.Refunded -> "PaymentRefunded"
     }
 
     private fun metadata(eventId: UUID, type: String, orderId: UUID, now: Instant, cause: CommandMeta) =
@@ -90,6 +93,13 @@ class OutboxPaymentReplyPublisher(
         ).build()
         is PaymentReply.Voided -> PaymentVoided.newBuilder().setMetadata(meta).setPayload(
             PaymentVoidedPayload.newBuilder().setOrderId(reply.orderId).setPaymentId(reply.paymentId).build(),
+        ).build()
+        is PaymentReply.Refunded -> PaymentRefunded.newBuilder().setMetadata(meta).setPayload(
+            PaymentRefundedPayload.newBuilder()
+                .setOrderId(reply.orderId).setPaymentId(reply.paymentId).setRefundId(reply.refundId)
+                .setAmount(MoneyRecord.newBuilder().setAmountMinor(reply.amount.amountMinor).setCurrency(reply.amount.currency).build())
+                .setRefundedAt(reply.refundedAt.truncatedTo(ChronoUnit.MILLIS))
+                .build(),
         ).build()
     }
 
