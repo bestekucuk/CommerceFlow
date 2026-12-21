@@ -1,0 +1,58 @@
+{
+  "type": "record",
+  "name": "OrderCancelled",
+  "namespace": "com.commerceflow.events.order",
+  "doc": "A confirmed order was cancelled after shipping confirmed that the parcel did not leave (ADR-0016). Triggers the full refund and the stock return. Topic cf.order.events.v1, key = orderId.",
+  "fields": [
+    {
+      "name": "metadata",
+      "type": "com.commerceflow.events.common.EventMetadata"
+    },
+    {
+      "name": "payload",
+      "type": {
+        "type": "record",
+        "name": "OrderCancelledPayload",
+        "fields": [
+          {
+            "name": "orderId",
+            "type": {
+              "type": "string",
+              "logicalType": "uuid"
+            }
+          },
+          {
+            "name": "reason",
+            "type": {
+              "type": "enum",
+              "name": "CancellationReason",
+              "symbols": [
+                "CUSTOMER_REQUEST",
+                "STAFF_ACTION",
+                "FRAUD",
+                "UNKNOWN"
+              ],
+              "default": "UNKNOWN"
+            },
+            "doc": "FRAUD is reserved; nothing sends it yet"
+          },
+          {
+            "name": "cancelledBy",
+            "type": {
+              "type": "enum",
+              "name": "Actor",
+              "symbols": [
+                "CUSTOMER",
+                "STAFF",
+                "SYSTEM",
+                "UNKNOWN"
+              ],
+              "default": "UNKNOWN"
+            },
+            "doc": "The kind of actor, never a person. CUSTOMER includes guests"
+          }
+        ]
+      }
+    }
+  ]
+}

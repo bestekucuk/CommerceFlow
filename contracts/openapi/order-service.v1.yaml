@@ -102,6 +102,45 @@ paths:
         "400": { $ref: "#/components/responses/Problem" }
         "401": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+  /v1/orders/{id}/cancellation:
+    post:
+      operationId: cancelOrder
+      summary: Ask to cancel a confirmed order (asynchronous; poll the order)
+      description: |
+        Not implemented yet (CF-062).
+        Records the request; the order stays CONFIRMED until shipping-service has decided
+        (ADR-0016). If the parcel has not left, the order becomes CANCELLED and its total is
+        refunded; otherwise `cancellation.status` becomes REFUSED. The whole order only.
+        A guest order can be cancelled by anyone who has its id, and by order-admin. A customer's
+        order only by that customer and order-admin; everybody else gets 404.
+        No body and no Idempotency-Key: an order has at most one cancellation, and a repeat while
+        it is REQUESTED or ACCEPTED answers 202 again and changes nothing.
+      security: [{}, { accessToken: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "202":
+          description: Request accepted, or already accepted earlier
+          headers:
+            Location: { schema: { type: string }, description: "/v1/orders/{id}" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409":
+          description: |
+            order-not-cancellable: the order is PENDING or REJECTED.
+            order-already-dispatched: the parcel has left, or the cancellation was REFUSED.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
 components:
   securitySchemes:
     accessToken:
@@ -121,7 +160,8 @@ components:
   responses:
     Problem:
       description: |
-        RFC 9457 problem details: invalid-request 400, unauthenticated 401, forbidden 403, not-found 404, unknown-quote 422,
+        RFC 9457 problem details: invalid-request 400, unauthenticated 401, forbidden 403, not-found 404,
+        order-not-cancellable 409, order-already-dispatched 409, unknown-quote 422,
         quote-expired 422, zero-total 422, idempotency-key-reuse 422, pricing-unavailable 503
       content:
         application/problem+json:
@@ -167,8 +207,10 @@ components:
         orderId: { type: string, format: uuid }
         status:
           type: string
-          enum: [PENDING, CONFIRMED, REJECTED]
-          description: PENDING while the saga runs; CONFIRMED and REJECTED are final
+          enum: [PENDING, CONFIRMED, REJECTED, CANCELLED]
+          description: |
+            PENDING while the saga runs. REJECTED and CANCELLED are final. CONFIRMED only changes to
+            CANCELLED, through a cancellation. CANCELLED is not produced yet (CF-062).
         rejectionReason:
           type: [string, "null"]
           enum: [OUT_OF_STOCK, PAYMENT_FAILED, TIMEOUT, null]
@@ -180,9 +222,14 @@ components:
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
         shipment:
-          description: Absent (null) until shipping-service reports a shipment for the confirmed order. Does not change status.
+          description: Absent (null) until shipping-service reports a shipment for the confirmed order. Does not change status. Also absent for a CANCELLED order.
           oneOf:
             - { $ref: "#/components/schemas/Shipment" }
+            - { type: "null" }
+        cancellation:
+          description: Absent (null) until a cancellation is requested. Not produced yet (CF-062).
+          oneOf:
+            - { $ref: "#/components/schemas/Cancellation" }
             - { type: "null" }
     Shipment:
       type: object
@@ -191,13 +238,25 @@ components:
         status: { type: string, enum: [CREATED, DISPATCHED, DELIVERED], description: Only moves forward }
         carrier: { type: [string, "null"] }
         trackingNumber: { type: [string, "null"] }
+    Cancellation:
+      type: object
+      required: [status, requestedAt]
+      properties:
+        status:
+          type: string
+          enum: [REQUESTED, ACCEPTED, REFUSED]
+          description: |
+            REQUESTED while shipping-service decides (the order is still CONFIRMED); ACCEPTED: the
+            order is CANCELLED; REFUSED: the parcel had already left, the order stays CONFIRMED
+        requestedAt: { type: string, format: date-time }
+        refundedAt: { type: [string, "null"], format: date-time, description: Absent (null) until the refund is done }
     OrderSummary:
       type: object
       description: List view without personal data
       required: [orderId, status, total, itemCount, createdAt, updatedAt]
       properties:
         orderId: { type: string, format: uuid }
-        status: { type: string, enum: [PENDING, CONFIRMED, REJECTED] }
+        status: { type: string, enum: [PENDING, CONFIRMED, REJECTED, CANCELLED], description: CANCELLED is not produced yet (CF-062) }
         rejectionReason:
           type: [string, "null"]
           enum: [OUT_OF_STOCK, PAYMENT_FAILED, TIMEOUT, null]

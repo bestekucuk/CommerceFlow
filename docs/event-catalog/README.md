@@ -5,6 +5,8 @@ order-service; details in [event-catalog.md](event-catalog.md)). OrderCreated an
 are produced but have no consumer yet. ShipmentCreated, ShipmentDispatched and
 ShipmentDelivered are **implemented** from shipping-service to order-service (CF-060/061);
 notification-service does not consume them yet.
+OrderCancellationRequested, ShipmentCancelled, OrderCancelled and PaymentRefunded (CF-062,
+ADR-0016): **Schema written, not implemented yet**.
 Every other event below is **planned**.
 
 This folder holds the event architecture. The table below is the **machine-readable
@@ -36,7 +38,8 @@ are in [event-catalog.md](event-catalog.md).
 | OrderCreated | `cf.order.events.v1` | order | notification |
 | OrderConfirmed | `cf.order.events.v1` | order | inventory, shipping, notification |
 | OrderRejected | `cf.order.events.v1` | order | notification |
-| OrderCancelled | `cf.order.events.v1` | order | inventory, payment, shipping, notification |
+| OrderCancellationRequested | `cf.order.events.v1` | order | shipping |
+| OrderCancelled | `cf.order.events.v1` | order | inventory, payment, notification |
 | StockReserved | `cf.inventory.events.v1` | inventory | order |
 | StockReservationFailed | `cf.inventory.events.v1` | inventory | order |
 | StockReleased | `cf.inventory.events.v1` | inventory | order |
@@ -48,8 +51,9 @@ are in [event-catalog.md](event-catalog.md).
 | ShipmentCreated | `cf.shipment.events.v1` | shipping | order |
 | ShipmentDispatched | `cf.shipment.events.v1` | shipping | order, notification |
 | ShipmentDelivered | `cf.shipment.events.v1` | shipping | order, notification |
+| ShipmentCancelled | `cf.shipment.events.v1` | shipping | order |
 
-The 15 events of the core catalogue (event-catalog.md, section 2) are defined in full.
+The 17 events of the core catalogue (event-catalog.md, section 2) are defined in full.
 The others (ProductDiscontinued, Customer*, OrderRejected, StockLevelChanged,
 PaymentVoided) are needed by the saga and notifications and are
 summarised in event-catalog.md, section 3.

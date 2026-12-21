@@ -7,6 +7,8 @@ Status:
   PaymentFailed, PaymentVoided (→ order), OrderConfirmed (order → inventory, shipping), and the shipment facts
   ShipmentCreated, ShipmentDispatched, ShipmentDelivered (shipping → order; fake carrier).
 - **Produced without a consumer yet:** OrderCreated, OrderRejected (for notification-service).
+- **Schema written, not implemented yet** (CF-062, ADR-0016): OrderCancellationRequested, ShipmentCancelled,
+  OrderCancelled, PaymentRefunded.
 - All other events are **planned** definitions. The summary table used by tooling is in [README.md](README.md).
 
 ## 1. Rules that apply to every event
@@ -151,13 +153,15 @@ unavailable: array<record UnavailableLine { sku: string, requested: int, availab
 | Aggregate key | `orderId` |
 | Version | v1 |
 | Delivery | at-least-once, ordered per order |
-| Idempotency | inbox; natural: release only `ACTIVE` reservations; always reply, even if nothing was reserved |
+| Idempotency | inbox; natural: release only `ACTIVE` reservations; always reply, even if nothing was reserved. After `OrderCancelled` (CF-062, not implemented yet): `COMMITTED` or `ACTIVE` → `RELEASED` once, a repeat only answers again |
 | Failure handling | default; compensation must eventually succeed — persistent failure goes to DLT and pages |
 
 ```text
 orderId: uuid
 reservationId: uuid?          # null when nothing was released (nothing reserved, or the stock was already committed)
 reason: enum ReleaseReason { SAGA_COMPENSATION, ORDER_CANCELLED, EXPIRED, UNKNOWN } default UNKNOWN
+# ORDER_CANCELLED: answer to OrderCancelled (section 2.9); order-service records the stock return and
+# must not treat it as a saga reply. Schema unchanged.
 # EXPIRED: sent unprompted by inventory's expiry loop (causationId null) when the saga left a
 # reservation ACTIVE past its deadline; a later OrderConfirmed for that order is flagged as
 # inconsistent and takes no stock. UNKNOWN with null reservationId: release of committed stock.
@@ -211,19 +215,20 @@ total: Money
 
 | Aspect | Value |
 |---|---|
-| Producer | order-service (cancellation of a **confirmed** order) |
-| Consumers | inventory-service (release/restock), payment-service (refund), shipping-service (stop shipment), notification-service |
+| Status | **Schema written, not implemented yet** (CF-062) — `contracts/events/order/OrderCancelled.v1.avsc` |
+| Producer | order-service (cancellation of a **confirmed** order, only after `ShipmentCancelled`; ADR-0016) |
+| Consumers | inventory-service (restock), payment-service (full refund), notification-service (planned, CF-063). Not shipping-service: it stops the parcel earlier, on `OrderCancellationRequested` (2.16) |
 | Topic | `cf.order.events.v1` |
 | Aggregate key | `orderId` |
 | Version | v1 |
 | Delivery | at-least-once, ordered per order |
-| Idempotency | inbox; natural: refund unique per `orderId`; release only `ACTIVE`/`COMMITTED` stock once |
-| Failure handling | default; refund failure goes to DLT and pages (money) |
+| Idempotency | inbox `(eventId, payment-service.order-cancelled)` and `(eventId, inventory-service.order-cancelled)`; natural: refund unique per `orderId`; release only `ACTIVE`/`COMMITTED` stock once |
+| Failure handling | default; `cf.order.events.v1.<consumer>.dlt`. Refund failure goes to DLT and pages (money); so does a missing, voided or declined payment — a refund that did not happen is never reported |
 
 ```text
 orderId: uuid
 reason: enum CancellationReason { CUSTOMER_REQUEST, STAFF_ACTION, FRAUD, UNKNOWN } default UNKNOWN
-cancelledBy: enum Actor { CUSTOMER, STAFF, SYSTEM } default SYSTEM
+cancelledBy: enum Actor { CUSTOMER, STAFF, SYSTEM, UNKNOWN } default UNKNOWN   # CUSTOMER includes guests
 ```
 
 Orders that never reached confirmation end with `OrderRejected` (section 3), not
@@ -273,20 +278,21 @@ reason: enum PaymentFailureReason { DECLINED, INSUFFICIENT_FUNDS, PROVIDER_ERROR
 
 | Aspect | Value |
 |---|---|
+| Status | **Schema written, not implemented yet** (CF-062) — `contracts/events/payment/PaymentRefunded.v1.avsc` |
 | Producer | payment-service (after `OrderCancelled`) |
-| Consumers | order-service (record refund), notification-service |
+| Consumers | order-service (records the refund on the cancellation), notification-service (planned, CF-063) |
 | Topic | `cf.payment.events.v1` |
 | Aggregate key | `orderId` |
 | Version | v1 |
 | Delivery | at-least-once, ordered per order |
-| Idempotency | inbox; natural: refund recorded once per `refundId` |
-| Failure handling | default |
+| Idempotency | inbox `(eventId, order-service.cancellation)`; natural: refund recorded once per `refundId`. Producer: one refund per order, provider key `refund:<orderId>` |
+| Failure handling | default; `cf.payment.events.v1.<consumer>.dlt`. No matching cancellation: acknowledged, counted, logged |
 
 ```text
 orderId: uuid
 paymentId: uuid
 refundId: uuid
-amount: Money
+amount: Money                 # the full authorized amount
 refundedAt: ts
 ```
 
@@ -323,6 +329,7 @@ trackingNumber: string?       # null until a carrier is assigned
 | Version | v1 |
 | Delivery | at-least-once, ordered per order |
 | Idempotency | inbox `(eventId, order-service.shipment)`; natural: forward-only shipment status (CREATED → DISPATCHED → DELIVERED) |
+| Cancellation (CF-062) | not implemented yet: also refuses an open cancellation, there is no separate "refused" event |
 | Failure handling | default; `cf.shipment.events.v1.<consumer>.dlt`. Carrier messages may arrive late or twice — shipping deduplicates before publishing |
 
 ```text
@@ -351,6 +358,46 @@ dispatchedAt: ts              # time the carrier reported; equals the delivery t
 orderId: uuid
 shipmentId: uuid
 deliveredAt: ts               # time the carrier reported
+```
+
+### 2.16 OrderCancellationRequested
+
+| Aspect | Value |
+|---|---|
+| Status | **Schema written, not implemented yet** (CF-062) — `contracts/events/order/OrderCancellationRequested.v1.avsc` |
+| Producer | order-service (`POST /v1/orders/{id}/cancellation`); the order stays CONFIRMED |
+| Consumers | shipping-service (decides whether the parcel can still be stopped, ADR-0016) |
+| Topic | `cf.order.events.v1` (an event, not a command: same topic and key keep it behind `OrderConfirmed`) |
+| Aggregate key | `orderId` |
+| Version | v1 |
+| Delivery | at-least-once, ordered per order |
+| Idempotency | inbox `(eventId, shipping-service.order-cancellation)`; natural: guarded shipment status, a repeat answers `ShipmentCancelled` again. Producer: one cancellation per order, so a repeated POST publishes nothing |
+| Answer | not dispatched, or no shipment: `ShipmentCancelled`. Already dispatched: nothing new, `ShipmentDispatched` refuses the cancellation |
+| Timeout | none decides: guessing could refund a shipped parcel. Requests open for more than 10 minutes are reported by the gauge `commerceflow_cancellations_stuck` |
+| Failure handling | default; `cf.order.events.v1.shipping-service.dlt` |
+
+```text
+orderId: uuid
+```
+
+### 2.17 ShipmentCancelled
+
+| Aspect | Value |
+|---|---|
+| Status | **Schema written, not implemented yet** (CF-062) — `contracts/events/shipment/ShipmentCancelled.v1.avsc` |
+| Producer | shipping-service (after `OrderCancellationRequested`) |
+| Consumers | order-service (order becomes CANCELLED, publishes `OrderCancelled`) |
+| Topic | `cf.shipment.events.v1` |
+| Aggregate key | `orderId` |
+| Version | v1 |
+| Delivery | at-least-once, ordered per order |
+| Idempotency | inbox `(eventId, order-service.cancellation)`; natural: transition only from cancellation REQUESTED. For one order either this event or `ShipmentDispatched` is published, never both |
+| Failure handling | default; `cf.shipment.events.v1.order-service.dlt`. No matching cancellation: acknowledged, counted, logged |
+
+```text
+orderId: uuid
+shipmentId: uuid?             # null when no shipment existed yet
+cancelledAt: ts
 ```
 
 ## 3. Further planned events (summary)

@@ -10,10 +10,10 @@ in `infrastructure/kafka/` (CF-005).
 | `cf.product.events.v1` | product (Debezium) | ProductCreated, ProductUpdated, ProductDiscontinued | productId | pricing-service, inventory-service, catalog read model (owner open) |
 | `cf.price.events.v1` | pricing | ProductPriceChanged | sku | catalog read model |
 | `cf.customer.events.v1` | customer | CustomerRegistered, CustomerContactChanged | customerId | notification-service |
-| `cf.order.events.v1` | order | OrderCreated, OrderConfirmed, OrderRejected, OrderCancelled | orderId | inventory-service, payment-service, shipping-service, notification-service |
+| `cf.order.events.v1` | order | OrderCreated, OrderConfirmed, OrderRejected, OrderCancellationRequested, OrderCancelled | orderId | inventory-service, payment-service, shipping-service, notification-service |
 | `cf.inventory.events.v1` | inventory | StockReserved, StockReservationFailed, StockReleased (key orderId), StockLevelChanged (key sku) | orderId / sku | order-service, catalog read model |
 | `cf.payment.events.v1` | payment | PaymentAuthorized, PaymentFailed, PaymentVoided, PaymentRefunded | orderId | order-service, notification-service |
-| `cf.shipment.events.v1` | shipping | ShipmentCreated, ShipmentDispatched, ShipmentDelivered | orderId | order-service, notification-service |
+| `cf.shipment.events.v1` | shipping | ShipmentCreated, ShipmentDispatched, ShipmentDelivered, ShipmentCancelled | orderId | order-service, notification-service |
 | `cf.inventory.commands.v1` | order | ReserveInventory, ReleaseInventory | orderId | inventory-service |
 | `cf.payment.commands.v1` | order | AuthorizePayment, VoidPayment | orderId | payment-service |
 | `<topic>.<consumer>.dlt` | each consumer | failed records (original bytes) | original key | humans / replay tooling |

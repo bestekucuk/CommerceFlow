@@ -1,0 +1,47 @@
+{
+  "type": "record",
+  "name": "ShipmentCancelled",
+  "namespace": "com.commerceflow.events.shipment",
+  "doc": "The order will not be shipped: its shipment was cancelled before dispatch, or there was none. Answer to OrderCancellationRequested. Topic cf.shipment.events.v1, key = orderId.",
+  "fields": [
+    {
+      "name": "metadata",
+      "type": "com.commerceflow.events.common.EventMetadata"
+    },
+    {
+      "name": "payload",
+      "type": {
+        "type": "record",
+        "name": "ShipmentCancelledPayload",
+        "fields": [
+          {
+            "name": "orderId",
+            "type": {
+              "type": "string",
+              "logicalType": "uuid"
+            }
+          },
+          {
+            "name": "shipmentId",
+            "type": [
+              "null",
+              {
+                "type": "string",
+                "logicalType": "uuid"
+              }
+            ],
+            "doc": "null when no shipment existed yet",
+            "default": null
+          },
+          {
+            "name": "cancelledAt",
+            "type": {
+              "type": "long",
+              "logicalType": "timestamp-millis"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

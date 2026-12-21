@@ -1,0 +1,28 @@
+{
+  "type": "record",
+  "name": "OrderCancellationRequested",
+  "namespace": "com.commerceflow.events.order",
+  "doc": "Cancellation of a confirmed order was requested; the order stays CONFIRMED until shipping answers (ADR-0016). Topic cf.order.events.v1, key = orderId. Answer: ShipmentCancelled; nothing new when the parcel has left, because ShipmentDispatched already says so.",
+  "fields": [
+    {
+      "name": "metadata",
+      "type": "com.commerceflow.events.common.EventMetadata"
+    },
+    {
+      "name": "payload",
+      "type": {
+        "type": "record",
+        "name": "OrderCancellationRequestedPayload",
+        "fields": [
+          {
+            "name": "orderId",
+            "type": {
+              "type": "string",
+              "logicalType": "uuid"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
