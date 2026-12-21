@@ -25,8 +25,8 @@ What has actually been verified on a machine is recorded in
 | keycloak-init | same image (one-shot) | — | gives a new `keycloak-data` volume to Keycloak's user |
 | postgres-exporter, kafka-exporter, redis-exporter | pinned versions in `docker-compose.yml` | — | metrics for dashboards |
 
-Application services and both web apps run in the profile `apps` (next section). customer-,
-shipping- and notification-service are still scaffolds and not in the Compose file.
+Application services and both web apps run in the profile `apps` (next section). customer-
+and notification-service are not in the Compose file yet.
 
 ## Quick start
 
@@ -35,8 +35,8 @@ powershell -File infrastructure/scripts/up.ps1                 # creates .env on
 powershell -File infrastructure/scripts/health.ps1             # full check table
 powershell -File infrastructure/scripts/migrate.ps1 -All       # each service's own migrations + CDC grants
 powershell -File infrastructure/scripts/register-schemas.ps1   # event schemas, needed before the services write
+powershell -File infrastructure/scripts/register-connectors.ps1   # before the services: outbox rows written earlier are not relayed
 docker compose --profile apps up -d --build --wait             # services, admin-web, storefront-web
-powershell -File infrastructure/scripts/register-connectors.ps1
 powershell -File infrastructure/scripts/verify-cdc.ps1 -Service product
 powershell -File infrastructure/scripts/down.ps1               # keeps volumes
 ```

@@ -62,3 +62,8 @@ scrape_configs:
     static_configs:
       - targets: ["inventory-service:8083"]
         labels: { component: inventory-service }
+
+  - job_name: app-shipping-service
+    static_configs:
+      - targets: ["shipping-service:8087"]
+        labels: { component: shipping-service }

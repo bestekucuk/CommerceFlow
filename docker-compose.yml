@@ -384,6 +384,33 @@ services:
       OTEL_EXPORTER_OTLP_INSECURE: "true"
     ports: ["127.0.0.1:8083:8083"]
 
+  shipping-service:
+    <<: *restart
+    profiles: [apps]
+    build:
+      context: ./services/shipping-service
+      additional_contexts:
+        contracts: ./contracts
+    image: commerceflow/shipping-service:dev
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      schema-registry: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://shipping_service:${SHIPPING_DB_SERVICE_PASSWORD:?copy .env.example to .env}@postgres:5432/shipping_db?sslmode=disable
+      KAFKA_BROKERS: kafka:29092
+      SCHEMA_REGISTRY_URL: http://schema-registry:8081
+      # fake carrier (ADR-0013) is refused unless APP_ENV is local or test
+      APP_ENV: local
+      CARRIER: fake
+      FAKE_CARRIER_STEP: 10s
+      # empty (variable not in .env yet) leaves the webhook route unregistered
+      CARRIER_WEBHOOK_SECRET: ${SHIPPING_CARRIER_WEBHOOK_SECRET:-}
+      OTEL_SERVICE_NAME: shipping-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_EXPORTER_OTLP_INSECURE: "true"
+    ports: ["127.0.0.1:8087:8087"]
+
   payment-service:
     <<: *restart
     profiles: [apps]
