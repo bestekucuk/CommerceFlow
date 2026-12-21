@@ -1,0 +1,53 @@
+{
+  "type": "record",
+  "name": "ShipmentCreated",
+  "namespace": "com.commerceflow.events.shipment",
+  "doc": "A confirmed order has a shipment. Topic cf.shipment.events.v1, key = orderId.",
+  "fields": [
+    {
+      "name": "metadata",
+      "type": "com.commerceflow.events.common.EventMetadata"
+    },
+    {
+      "name": "payload",
+      "type": {
+        "type": "record",
+        "name": "ShipmentCreatedPayload",
+        "fields": [
+          {
+            "name": "orderId",
+            "type": {
+              "type": "string",
+              "logicalType": "uuid"
+            }
+          },
+          {
+            "name": "shipmentId",
+            "type": {
+              "type": "string",
+              "logicalType": "uuid"
+            }
+          },
+          {
+            "name": "carrier",
+            "type": [
+              "null",
+              "string"
+            ],
+            "doc": "null until a carrier is assigned",
+            "default": null
+          },
+          {
+            "name": "trackingNumber",
+            "type": [
+              "null",
+              "string"
+            ],
+            "doc": "null until a carrier is assigned",
+            "default": null
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+openapi: 3.1.0
+info:
+  title: shipping-service
+  version: 1.0.0
+  description: |
+    Fulfilment. Shipments are created from OrderConfirmed events (Kafka), never over HTTP.
+    The only endpoint is the webhook through which a carrier reports that a parcel was
+    dispatched or delivered. It is signed, not authenticated with an access token: a carrier
+    is not a user of the identity provider.
+# Operations name their own security.
+security: []
+servers:
+  - url: http://localhost:8087
+    description: local Compose stack
+paths:
+  /v1/carrier-events:
+    post:
+      operationId: receiveCarrierEvent
+      summary: A carrier reports a parcel dispatched or delivered
+      description: |
+        Not served unless the service has a webhook secret (CARRIER_WEBHOOK_SECRET).
+        Processing is idempotent by `eventId`: a repeated event answers 204 like the first and
+        changes nothing. A status never moves backwards, so a late DISPATCHED after DELIVERED
+        also answers 204 and changes nothing. A DELIVERED for a parcel never reported dispatched
+        publishes both ShipmentDispatched and ShipmentDelivered.
+        An unknown tracking number answers 404 and is not remembered, so the carrier may send
+        the event again later.
+      security:
+        - carrierSignature: []
+      parameters:
+        - name: X-Carrier-Signature
+          in: header
+          required: true
+          description: |
+            `sha256=` and the lower-case hex HMAC-SHA256 of the raw request body, keyed with the
+            shared secret. Checked in constant time before the body is parsed.
+          schema: { type: string, pattern: "^sha256=[0-9a-f]{64}$" }
+      requestBody:
+        required: true
+        description: At most 16 KB. Unknown fields are ignored.
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CarrierEvent" }
+      responses:
+        "204": { description: "Processed, or already processed" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "500": { $ref: "#/components/responses/Problem" }
+components:
+  securitySchemes:
+    carrierSignature:
+      type: apiKey
+      in: header
+      name: X-Carrier-Signature
+      description: HMAC-SHA256 of the raw body, see the header parameter.
+  responses:
+    Problem:
+      description: |
+        RFC 9457 problem details: invalid-request 400, unauthorized 401 (missing or wrong
+        signature), not-found 404 (unknown tracking number), payload-too-large 413, internal 500
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+  schemas:
+    CarrierEvent:
+      type: object
+      required: [eventId, trackingNumber, status, occurredAt]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+          description: The carrier's id of this message; the same message always has the same id.
+        trackingNumber: { type: string, minLength: 1 }
+        status:
+          type: string
+          enum: [DISPATCHED, DELIVERED]
+        occurredAt:
+          type: string
+          format: date-time
+          description: When the carrier recorded it. Not more than 5 minutes in the future.
+    Problem:
+      type: object
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }

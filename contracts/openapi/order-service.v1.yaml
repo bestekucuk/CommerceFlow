@@ -179,6 +179,18 @@ components:
         email: { type: string, description: "Guest e-mail (personal data: never in events)" }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+        shipment:
+          description: Absent (null) until shipping-service reports a shipment for the confirmed order. Does not change status.
+          oneOf:
+            - { $ref: "#/components/schemas/Shipment" }
+            - { type: "null" }
+    Shipment:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [CREATED, DISPATCHED, DELIVERED], description: Only moves forward }
+        carrier: { type: [string, "null"] }
+        trackingNumber: { type: [string, "null"] }
     OrderSummary:
       type: object
       description: List view without personal data

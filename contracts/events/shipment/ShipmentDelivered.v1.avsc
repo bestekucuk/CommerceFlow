@@ -1,0 +1,43 @@
+{
+  "type": "record",
+  "name": "ShipmentDelivered",
+  "namespace": "com.commerceflow.events.shipment",
+  "doc": "The carrier delivered the parcel. Topic cf.shipment.events.v1, key = orderId.",
+  "fields": [
+    {
+      "name": "metadata",
+      "type": "com.commerceflow.events.common.EventMetadata"
+    },
+    {
+      "name": "payload",
+      "type": {
+        "type": "record",
+        "name": "ShipmentDeliveredPayload",
+        "fields": [
+          {
+            "name": "orderId",
+            "type": {
+              "type": "string",
+              "logicalType": "uuid"
+            }
+          },
+          {
+            "name": "shipmentId",
+            "type": {
+              "type": "string",
+              "logicalType": "uuid"
+            }
+          },
+          {
+            "name": "deliveredAt",
+            "type": {
+              "type": "long",
+              "logicalType": "timestamp-millis"
+            },
+            "doc": "Time the carrier reported"
+          }
+        ]
+      }
+    }
+  ]
+}

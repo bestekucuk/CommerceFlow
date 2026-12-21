@@ -1,0 +1,51 @@
+{
+  "type": "record",
+  "name": "ShipmentDispatched",
+  "namespace": "com.commerceflow.events.shipment",
+  "doc": "The parcel was handed to the carrier. Topic cf.shipment.events.v1, key = orderId.",
+  "fields": [
+    {
+      "name": "metadata",
+      "type": "com.commerceflow.events.common.EventMetadata"
+    },
+    {
+      "name": "payload",
+      "type": {
+        "type": "record",
+        "name": "ShipmentDispatchedPayload",
+        "fields": [
+          {
+            "name": "orderId",
+            "type": {
+              "type": "string",
+              "logicalType": "uuid"
+            }
+          },
+          {
+            "name": "shipmentId",
+            "type": {
+              "type": "string",
+              "logicalType": "uuid"
+            }
+          },
+          {
+            "name": "carrier",
+            "type": "string"
+          },
+          {
+            "name": "trackingNumber",
+            "type": "string"
+          },
+          {
+            "name": "dispatchedAt",
+            "type": {
+              "type": "long",
+              "logicalType": "timestamp-millis"
+            },
+            "doc": "Time the carrier reported; equals the delivery time when only the delivery was reported"
+          }
+        ]
+      }
+    }
+  ]
+}
