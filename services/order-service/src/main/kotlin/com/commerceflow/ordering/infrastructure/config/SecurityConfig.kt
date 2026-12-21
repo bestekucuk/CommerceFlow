@@ -60,6 +60,8 @@ class SecurityConfig {
                 // guests may order; reading one order is decided per order in GetOrders
                 it.requestMatchers(HttpMethod.POST, "/v1/orders").permitAll()
                 it.requestMatchers(HttpMethod.GET, "/v1/orders/{id}").permitAll()
+                // cancelling is decided per order in CancelOrder: guest orders by id, others owner and order-admin
+                it.requestMatchers(HttpMethod.POST, "/v1/orders/{id}/cancellation").permitAll()
                 it.requestMatchers(HttpMethod.GET, "/v1/orders").hasAnyRole("customer", "order-admin")
                 it.anyRequest().denyAll()
             }

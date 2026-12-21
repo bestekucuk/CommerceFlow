@@ -109,6 +109,7 @@ class PlaceOrderTest {
         override fun findByIdempotencyKey(key: String) = rows[key]
         override fun find(id: UUID) = rows.values.map { it.first }.find { it.id == id }
         override fun updateStatus(id: UUID, status: OrderStatus, reason: RejectionReason?, now: Instant) = Unit
+        override fun lock(id: UUID, waitAtMost: java.time.Duration?) = find(id)
         override fun applyShipment(orderId: UUID, update: Shipment, now: Instant) = false
         override fun page(limit: Int, after: Pair<Instant, UUID>?, customerId: UUID?) =
             rows.values.map { it.first }.filter { customerId == null || it.customerId == customerId }

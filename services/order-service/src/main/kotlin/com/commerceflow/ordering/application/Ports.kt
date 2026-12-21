@@ -1,5 +1,6 @@
 package com.commerceflow.ordering.application
 
+import com.commerceflow.ordering.domain.CancelledBy
 import com.commerceflow.ordering.domain.Money
 import com.commerceflow.ordering.domain.Order
 import com.commerceflow.ordering.domain.Saga
@@ -37,4 +38,13 @@ interface SagaOutbox {
 /** Inbox port: true when the message is new for this consumer. */
 interface Inbox {
     fun record(messageId: UUID, consumer: String): Boolean
+}
+
+/** Outbox port for the cancellation events, written in the caller's transaction (ADR-0016). */
+interface CancellationOutbox {
+    /** Asks shipping-service whether the parcel can still be stopped. */
+    fun requested(order: Order, cause: Cause)
+
+    /** Shipping stopped the parcel: triggers the refund and the stock return. */
+    fun cancelled(order: Order, by: CancelledBy, cause: Cause)
 }

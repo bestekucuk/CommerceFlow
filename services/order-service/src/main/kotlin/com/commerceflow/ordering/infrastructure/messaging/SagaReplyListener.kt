@@ -1,11 +1,15 @@
 package com.commerceflow.ordering.infrastructure.messaging
 
+import com.commerceflow.events.inventory.ReleaseReason
 import com.commerceflow.events.inventory.StockReleased
 import com.commerceflow.events.inventory.StockReservationFailed
 import com.commerceflow.events.inventory.StockReserved
 import com.commerceflow.events.payment.PaymentAuthorized
 import com.commerceflow.events.payment.PaymentFailed
+import com.commerceflow.events.payment.PaymentRefunded
 import com.commerceflow.events.payment.PaymentVoided
+import com.commerceflow.ordering.application.CancellationOutcome
+import com.commerceflow.ordering.application.CancellationTracker
 import com.commerceflow.ordering.application.ReplyOutcome
 import com.commerceflow.ordering.application.SagaCoordinator
 import com.commerceflow.ordering.application.SagaReply
@@ -26,6 +30,7 @@ import org.springframework.kafka.annotation.KafkaListener
 class SagaReplyListener(
     deserializer: KafkaAvroDeserializer,
     private val coordinator: SagaCoordinator,
+    private val cancellations: CancellationTracker,
     private val meters: MeterRegistry,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
@@ -39,6 +44,10 @@ class SagaReplyListener(
             return
         }
         val decoded = decoding.decode(record, eventType)
+        // the answers to a cancellation (ADR-0016) are not saga replies; a StockReleased for any other reason still is
+        if (decoded is PaymentRefunded || (decoded is StockReleased && decoded.payload.reason == ReleaseReason.ORDER_CANCELLED)) {
+            return onCancellationAnswer(record, eventType, decoded)
+        }
         val (meta, orderId, input) = when (decoded) {
             is StockReserved -> Triple(decoded.metadata, decoded.payload.orderId, SagaInput.StockReserved(decoded.payload.reservationId, decoded.payload.expiresAt))
             is StockReservationFailed -> Triple(decoded.metadata, decoded.payload.orderId, SagaInput.StockReservationFailed)
@@ -63,6 +72,30 @@ class SagaReplyListener(
         }
     }
 
+    private fun onCancellationAnswer(record: ConsumerRecord<String?, ByteArray?>, eventType: String, decoded: Any) {
+        val (meta, orderId) = when (decoded) {
+            is PaymentRefunded -> decoded.metadata to decoded.payload.orderId
+            is StockReleased -> decoded.metadata to decoded.payload.orderId
+            else -> throw InvalidReply("payload ${decoded.javaClass.simpleName} does not match eventType $eventType")
+        }
+        ReplyDecoding.checkEnvelope(record, meta, eventType, orderId)
+        MDC.put("correlation_id", meta.correlationId)
+        try {
+            val outcome = when (decoded) {
+                is PaymentRefunded -> cancellations.onRefunded(meta.eventId, orderId, decoded.payload.refundId, decoded.payload.refundedAt)
+                else -> cancellations.onStockReleased(meta.eventId, orderId)
+            }
+            count(record.topic(), "cancellation_" + outcome.name.lowercase())
+            if (outcome == CancellationOutcome.UNKNOWN_ORDER || outcome == CancellationOutcome.UNEXPECTED) {
+                log.warn("answer without an accepted cancellation ignored type={} order={} reason={}", eventType, orderId, outcome)
+            } else {
+                log.info("cancellation answer handled type={} order={} outcome={}", eventType, orderId, outcome)
+            }
+        } finally {
+            MDC.remove("correlation_id")
+        }
+    }
+
     private fun count(topic: String, outcome: String) =
         meters.counter("commerceflow_messages_processed", "topic", topic, "outcome", outcome).increment()
 
@@ -70,7 +103,7 @@ class SagaReplyListener(
         const val INVENTORY_EVENTS = "cf.inventory.events.v1"
         const val PAYMENT_EVENTS = "cf.payment.events.v1"
         const val GROUP = "order-service"
-        val HANDLED = setOf("StockReserved", "StockReservationFailed", "StockReleased", "PaymentAuthorized", "PaymentFailed", "PaymentVoided")
+        val HANDLED = setOf("StockReserved", "StockReservationFailed", "StockReleased", "PaymentAuthorized", "PaymentFailed", "PaymentVoided", "PaymentRefunded")
 
         fun dltFor(topic: String) = "$topic.order-service.dlt"
     }

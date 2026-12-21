@@ -20,8 +20,8 @@ this service reads no other service's database.
 
 ## Messaging
 
-- Publishes (through the transactional outbox + Debezium): OrderCreated, OrderConfirmed, OrderRejected, OrderCancelled; commands ReserveInventory, ReleaseInventory, AuthorizePayment, VoidPayment
-- Consumes (through the inbox, idempotently): StockReserved, StockReservationFailed, StockReleased, PaymentAuthorized, PaymentFailed, PaymentVoided, PaymentRefunded, ShipmentCreated, ShipmentDispatched, ShipmentDelivered
+- Publishes (through the transactional outbox + Debezium): OrderCreated, OrderConfirmed, OrderRejected, OrderCancellationRequested, OrderCancelled; commands ReserveInventory, ReleaseInventory, AuthorizePayment, VoidPayment
+- Consumes (through the inbox, idempotently): StockReserved, StockReservationFailed, StockReleased, PaymentAuthorized, PaymentFailed, PaymentVoided, PaymentRefunded, ShipmentCreated, ShipmentDispatched, ShipmentDelivered, ShipmentCancelled
 - Never define event schemas here; change `contracts/events/` instead.
 
 ## Layout (Clean Architecture)
@@ -34,7 +34,7 @@ src/main/kotlin/com/commerceflow/ordering/
   infrastructure/  persistence, outbox writer, Kafka, HTTP clients, Spring config
   presentation/    REST controllers, DTOs, problem details
 src/main/resources/application.yml
-src/main/resources/db/migration/   Flyway (V1 = outbox, inbox; V2 = orders, order_line, saga; V3 = saga hardening; V4 = order owner)
+src/main/resources/db/migration/   Flyway (V1 = outbox, inbox; V2 = orders, order_line, saga; V3 = saga hardening; V4 = order owner; V5 = shipment; V6 = cancellation)
 src/test/kotlin/com/commerceflow/ordering/
   ArchitectureTest.kt      layer and cross-service rules (unit)
   ApplicationHealthIT.kt   Testcontainers, tag "integration"
@@ -79,4 +79,20 @@ Shipment progress (CF-060): `ShipmentListener` consumes `cf.shipment.events.v1`;
 (`order-service.shipment`) and one conditional update (order CONFIRMED, same shipment id, status only moves forward)
 in one transaction. `GET /v1/orders/{id}` returns `shipment {status, carrier, trackingNumber}`; the saga and
 `OrderStatus` are untouched. Permanent errors go to `cf.shipment.events.v1.order-service.dlt`.
-Not yet: OrderCancelled (CF-062).
+Cancellation (CF-062, ADR-0016): `POST /v1/orders/{id}/cancellation` (`CancelOrder`) locks the order row, writes one
+`order_cancellation` row (REQUESTED, at most one per order) and `OrderCancellationRequested` to the outbox; the order stays
+CONFIRMED. Shipping decides: `ShipmentCancelled` -> `CancellationTracker` sets ACCEPTED, the order CANCELLED and writes
+`OrderCancelled`; a `ShipmentDispatched`/`ShipmentDelivered` handled by `ShipmentTracker` sets REFUSED. Every transaction of
+cancellation and shipment events locks the order row first, so a request and a dispatch cannot miss each other
+(dispatch first: 409 `order-already-dispatched`; request first: REFUSED). `PaymentRefunded` and `StockReleased(ORDER_CANCELLED)`
+(read by `SagaReplyListener`, never by the saga) set `refunded_at` / `stock_released_at` once. Inbox consumer
+`order-service.cancellation`. Who may cancel: a guest order whoever has the id, a customer's order its owner and
+`order-admin`, everybody else 404; the actor is STAFF for `order-admin` acting on another's or a guest order, else CUSTOMER.
+`commerceflow_cancellations_stuck` > 0: REQUESTED, or ACCEPTED without refund or stock return, for more than 10 minutes
+(no timeout decides for shipping). `Saga.kt` and the saga state are untouched. V6 adds the status CANCELLED and the table.
+A cancel request waits at most `commerceflow.cancellation.lock-timeout` (2 s) for the order row, then answers 503
+`order-busy`; visibility is read once without the lock and checked again with it. A dispatch or delivery after ACCEPTED
+(a refunded parcel has left) is the outcome AFTER_CANCELLATION: logged at ERROR, counted in
+`commerceflow_shipment_after_cancellation`, nothing changed. `cancelled_by` CUSTOMER on a guest order is no proof of identity.
+Deploy stop-then-start, no overlap with the old version (it would consume `ShipmentCancelled`), no feature flag.
+Not yet: nothing open for CF-062 in this service.

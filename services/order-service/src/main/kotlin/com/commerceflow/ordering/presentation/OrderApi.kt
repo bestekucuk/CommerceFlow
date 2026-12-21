@@ -1,9 +1,12 @@
 package com.commerceflow.ordering.presentation
 
+import com.commerceflow.ordering.application.CancelOrder
 import com.commerceflow.ordering.application.Caller
 import com.commerceflow.ordering.application.GetOrders
 import com.commerceflow.ordering.application.IdempotencyKeyReuse
 import com.commerceflow.ordering.application.NothingToPay
+import com.commerceflow.ordering.application.OrderAlreadyDispatched
+import com.commerceflow.ordering.application.OrderNotCancellable
 import com.commerceflow.ordering.application.PlaceOrder
 import com.commerceflow.ordering.application.PlaceOrderCommand
 import com.commerceflow.ordering.application.PricingUnavailable
@@ -13,6 +16,7 @@ import com.commerceflow.ordering.domain.Address
 import com.commerceflow.ordering.domain.InvalidOrder
 import com.commerceflow.ordering.domain.Money
 import com.commerceflow.ordering.domain.Order
+import com.commerceflow.ordering.domain.OrderStatus
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
@@ -20,6 +24,7 @@ import org.slf4j.LoggerFactory
 import org.slf4j.MDC
 import org.springframework.core.Ordered
 import org.springframework.core.annotation.Order as SpringOrder
+import org.springframework.dao.CannotAcquireLockException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
@@ -50,9 +55,10 @@ data class CreateOrderRequest(val quoteId: UUID?, val email: String?, val shippi
 data class MoneyDto(val amountMinor: Long, val currency: String)
 data class LineDto(val sku: String, val quantity: Int, val unitPrice: MoneyDto, val lineTotal: MoneyDto)
 data class ShipmentDto(val status: String, val carrier: String?, val trackingNumber: String?)
+data class CancellationDto(val status: String, val requestedAt: Instant, val refundedAt: Instant?)
 data class OrderDto(
     val orderId: UUID, val status: String, val rejectionReason: String?, val lines: List<LineDto>, val total: MoneyDto,
-    val email: String, val createdAt: Instant, val updatedAt: Instant, val shipment: ShipmentDto? = null,
+    val email: String, val createdAt: Instant, val updatedAt: Instant, val shipment: ShipmentDto? = null, val cancellation: CancellationDto? = null,
 ) {
     companion object {
         private fun m(x: Money) = MoneyDto(x.amountMinor, x.currency)
@@ -60,7 +66,9 @@ data class OrderDto(
             o.id, o.status.name, o.rejectionReason?.name,
             o.lines.map { LineDto(it.sku, it.quantity, m(it.unitPrice), m(it.lineTotal)) },
             m(o.total), o.email, o.createdAt, o.updatedAt,
-            o.shipment?.let { ShipmentDto(it.status.name, it.carrier, it.trackingNumber) },
+            // nobody should see a parcel that will not come
+            o.shipment?.takeIf { o.status != OrderStatus.CANCELLED }?.let { ShipmentDto(it.status.name, it.carrier, it.trackingNumber) },
+            o.cancellation?.let { CancellationDto(it.status.name, it.requestedAt, it.refundedAt) },
         )
     }
 }
@@ -82,7 +90,7 @@ data class OrderPage(val items: List<OrderSummaryDto>, val nextCursor: String?)
 /** Orders API (contracts/openapi/order-service.v1.yaml). Access rules: SecurityConfig and GetOrders. */
 @RestController
 @RequestMapping("/v1/orders")
-class OrderController(private val placeOrder: PlaceOrder, private val getOrders: GetOrders) {
+class OrderController(private val placeOrder: PlaceOrder, private val getOrders: GetOrders, private val cancelOrder: CancelOrder) {
     private val log = LoggerFactory.getLogger(javaClass)
 
     @PostMapping
@@ -111,6 +119,13 @@ class OrderController(private val placeOrder: PlaceOrder, private val getOrders:
 
     @GetMapping("/{id}")
     fun get(@PathVariable id: UUID, auth: JwtAuthenticationToken?): OrderDto = getOrders.one(id, auth?.caller())?.let(OrderDto::of) ?: throw NotFound()
+
+    /** Asks to cancel a confirmed order; the order is cancelled only after shipping-service agrees (ADR-0016). */
+    @PostMapping("/{id}/cancellation")
+    fun cancel(@PathVariable id: UUID, auth: JwtAuthenticationToken?): ResponseEntity<OrderDto> {
+        val order = cancelOrder.handle(id, auth?.caller()) ?: throw NotFound()
+        return ResponseEntity.accepted().location(URI.create("/v1/orders/$id")).body(OrderDto.of(order))
+    }
 
     @GetMapping
     fun list(@RequestParam(defaultValue = "20") limit: Int, @RequestParam(required = false) cursor: String?, auth: JwtAuthenticationToken): OrderPage {
@@ -185,6 +200,18 @@ class ProblemHandler {
 
     @ExceptionHandler(NotFound::class)
     fun notFound(e: NotFound, r: HttpServletRequest) = problem(HttpStatus.NOT_FOUND, "not-found", "Order not found", null, r)
+
+    @ExceptionHandler(OrderNotCancellable::class)
+    fun notCancellable(e: OrderNotCancellable, r: HttpServletRequest) =
+        problem(HttpStatus.CONFLICT, "order-not-cancellable", "Order cannot be cancelled", "Only a confirmed order can be cancelled", r)
+
+    @ExceptionHandler(OrderAlreadyDispatched::class)
+    fun alreadyDispatched(e: OrderAlreadyDispatched, r: HttpServletRequest) =
+        problem(HttpStatus.CONFLICT, "order-already-dispatched", "Order already dispatched", "The parcel has already left; the order can no longer be cancelled", r)
+
+    @ExceptionHandler(CannotAcquireLockException::class)
+    fun busy(e: CannotAcquireLockException, r: HttpServletRequest) =
+        problem(HttpStatus.SERVICE_UNAVAILABLE, "order-busy", "Order is busy", "The order is being changed right now; retry in a moment", r)
 
     @ExceptionHandler(UnknownQuote::class)
     fun unknownQuote(e: UnknownQuote, r: HttpServletRequest) =

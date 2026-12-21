@@ -5,8 +5,14 @@ Ordering bounded context of CommerceFlow. Order aggregate, order saga orchestrat
 ## Status
 
 **MVP implemented** (see `CLAUDE.md`): place an order against a pricing quote and drive the
-saga (reserve stock → authorize payment → confirm, or compensate and reject). Not yet:
-cancellation. Shipment progress from shipping-service (ShipmentCreated, ShipmentDispatched,
+saga (reserve stock → authorize payment → confirm, or compensate and reject). A confirmed order can
+be cancelled until its parcel is dispatched (CF-062, ADR-0016): `POST /v1/orders/{id}/cancellation` records a
+request and asks shipping-service; only after `ShipmentCancelled` does the order become CANCELLED and
+`OrderCancelled` start the refund and the stock return. If the parcel has left, the request is REFUSED and the
+order stays CONFIRMED. `cancelled_by` CUSTOMER on a guest order means only "somebody who has the order id", it is no proof of
+identity. **Deploy this release stop-then-start, with no overlap of old and new instances and no feature flag:**
+an old instance skips `ShipmentCancelled` and would consume shipping's answer, leaving the cancellation REQUESTED for good.
+Shipment progress from shipping-service (ShipmentCreated, ShipmentDispatched,
 ShipmentDelivered) is shown as `shipment` on `GET /v1/orders/{id}`; it does not change the order status.
 
 ## Stack

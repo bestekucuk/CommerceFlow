@@ -1,5 +1,7 @@
 package com.commerceflow.ordering.infrastructure.config
 
+import com.commerceflow.ordering.application.CancelOrder
+import com.commerceflow.ordering.application.CancellationTracker
 import com.commerceflow.ordering.application.GetOrders
 import com.commerceflow.ordering.application.OrderCreation
 import com.commerceflow.ordering.application.PlaceOrder
@@ -7,6 +9,7 @@ import com.commerceflow.ordering.application.QuoteClient
 import com.commerceflow.ordering.application.SagaCoordinator
 import com.commerceflow.ordering.application.SagaDeadlines
 import com.commerceflow.ordering.application.ShipmentTracker
+import com.commerceflow.ordering.domain.CancellationRepository
 import com.commerceflow.ordering.domain.InconsistentOrder
 import com.commerceflow.ordering.domain.InvalidOrder
 import com.commerceflow.ordering.domain.OrderRepository
@@ -16,6 +19,7 @@ import com.commerceflow.ordering.infrastructure.messaging.InvalidReply
 import com.commerceflow.ordering.infrastructure.messaging.SagaReplyListener
 import com.commerceflow.ordering.infrastructure.messaging.ShipmentListener
 import com.commerceflow.ordering.infrastructure.outbox.OutboxSagaWriter
+import com.commerceflow.ordering.infrastructure.persistence.JdbcCancellationRepository
 import com.commerceflow.ordering.infrastructure.persistence.JdbcInbox
 import com.commerceflow.ordering.infrastructure.persistence.JdbcOrderRepository
 import com.commerceflow.ordering.infrastructure.persistence.JdbcSagaRepository
@@ -42,6 +46,7 @@ import org.springframework.web.client.RestClient
 import java.net.http.HttpClient
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Wires use cases to adapters. Domain and application classes carry no Spring stereotypes. */
@@ -67,6 +72,9 @@ class OrderConfig {
 
     @Bean
     fun orderRepository(jdbc: JdbcClient, json: ObjectMapper): OrderRepository = JdbcOrderRepository(jdbc, json)
+
+    @Bean
+    fun cancellationRepository(jdbc: JdbcClient): CancellationRepository = JdbcCancellationRepository(jdbc)
 
     @Bean
     fun sagaRepository(jdbc: JdbcClient): SagaRepository = JdbcSagaRepository(jdbc)
@@ -116,15 +124,29 @@ class OrderConfig {
         SagaCoordinator(orders, sagas, outbox, JdbcInbox(jdbc), timeouts, clock)
 
     @Bean
-    fun sagaReplyListener(deserializer: KafkaAvroDeserializer, coordinator: SagaCoordinator, meters: MeterRegistry) =
-        SagaReplyListener(deserializer, coordinator, meters)
+    fun sagaReplyListener(deserializer: KafkaAvroDeserializer, coordinator: SagaCoordinator, cancellations: CancellationTracker, meters: MeterRegistry) =
+        SagaReplyListener(deserializer, coordinator, cancellations, meters)
 
     @Bean
-    fun shipmentTracker(orders: OrderRepository, jdbc: JdbcClient, clock: Clock) = ShipmentTracker(orders, JdbcInbox(jdbc), clock)
+    fun shipmentTracker(orders: OrderRepository, cancellations: CancellationRepository, jdbc: JdbcClient, clock: Clock) =
+        ShipmentTracker(orders, cancellations, JdbcInbox(jdbc), clock)
 
     @Bean
-    fun shipmentListener(deserializer: KafkaAvroDeserializer, tracker: ShipmentTracker, meters: MeterRegistry) =
-        ShipmentListener(deserializer, tracker, meters)
+    fun cancelOrder(
+        orders: OrderRepository, cancellations: CancellationRepository, outbox: OutboxSagaWriter, clock: Clock,
+        @Value("\${commerceflow.cancellation.lock-timeout:PT2S}") lockTimeout: Duration,
+    ) = CancelOrder(orders, cancellations, outbox, clock, lockTimeout)
+
+    @Bean
+    fun cancellationTracker(orders: OrderRepository, cancellations: CancellationRepository, outbox: OutboxSagaWriter, jdbc: JdbcClient, clock: Clock) =
+        CancellationTracker(orders, cancellations, outbox, JdbcInbox(jdbc), clock)
+
+    @Bean
+    fun shipmentListener(deserializer: KafkaAvroDeserializer, tracker: ShipmentTracker, cancellations: CancellationTracker, meters: MeterRegistry) =
+        ShipmentListener(deserializer, tracker, cancellations, meters)
+
+    @Bean
+    fun cancellationWatch(cancellations: CancellationRepository, clock: Clock, meters: MeterRegistry) = CancellationWatch(cancellations, clock, meters)
 
     @Bean
     fun sagaDeadlineJob(coordinator: SagaCoordinator, sagas: SagaRepository, clock: Clock, meters: MeterRegistry) =
@@ -171,5 +193,33 @@ class SagaDeadlineJob(private val deadlines: SagaDeadlines, meters: MeterRegistr
         } catch (e: Exception) {
             log.error("saga deadline run failed", e)
         }
+    }
+}
+
+/**
+ * `commerceflow_cancellations_stuck` counts cancellations that stay open for more than [STUCK_AFTER]:
+ * REQUESTED (shipping does not answer) or ACCEPTED without refund or stock return (payment or inventory
+ * does not answer). No timeout decides for shipping, because a guess could refund a parcel that left (ADR-0016).
+ */
+class CancellationWatch(private val cancellations: CancellationRepository, private val clock: Clock, meters: MeterRegistry) {
+    private val log = LoggerFactory.getLogger(javaClass)
+    private val stuck = AtomicInteger()
+
+    init {
+        meters.gauge("commerceflow_cancellations_stuck", stuck)
+    }
+
+    @Scheduled(fixedDelayString = "\${commerceflow.cancellation.poll-interval:PT30S}")
+    fun run() {
+        try {
+            stuck.set(cancellations.countStuck(Instant.now(clock) - STUCK_AFTER))
+            if (stuck.get() > 0) log.warn("cancellations without an answer for more than {} count={}", STUCK_AFTER, stuck.get())
+        } catch (e: Exception) {
+            log.error("cancellation watch failed", e)
+        }
+    }
+
+    companion object {
+        val STUCK_AFTER: Duration = Duration.ofMinutes(10)
     }
 }

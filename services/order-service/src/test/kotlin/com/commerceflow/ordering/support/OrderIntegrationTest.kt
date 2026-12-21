@@ -8,6 +8,8 @@ import org.apache.kafka.common.serialization.StringDeserializer
 import java.time.Duration
 import com.commerceflow.events.inventory.ReleaseInventory
 import com.commerceflow.events.inventory.ReserveInventory
+import com.commerceflow.events.order.OrderCancellationRequested
+import com.commerceflow.events.order.OrderCancelled
 import com.commerceflow.events.order.OrderConfirmed
 import com.commerceflow.events.order.OrderCreated
 import com.commerceflow.events.order.OrderRejected
@@ -49,6 +51,8 @@ import java.util.concurrent.ConcurrentHashMap
 @AutoConfigureTestRestTemplate
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = [
     "commerceflow.saga.step-timeout=PT5M", "commerceflow.saga.compensation-retry=PT3S", "commerceflow.saga.poll-interval=PT0.5S",
+    // long enough for the tests that hold the order row on purpose; the 503 test waits this long
+    "commerceflow.cancellation.lock-timeout=PT8S",
 ])
 @Import(OrderIntegrationTest.StubPricing::class)
 abstract class OrderIntegrationTest {
@@ -85,7 +89,8 @@ abstract class OrderIntegrationTest {
         fun registry(registry: DynamicPropertyRegistry) {
             val client = MockSchemaRegistry.getClientForScope(REGISTRY_SCOPE)
             mapOf(
-                "cf.order.events.v1" to listOf(OrderCreated.getClassSchema(), OrderConfirmed.getClassSchema(), OrderRejected.getClassSchema()),
+                "cf.order.events.v1" to listOf(OrderCreated.getClassSchema(), OrderConfirmed.getClassSchema(), OrderRejected.getClassSchema(),
+                    OrderCancellationRequested.getClassSchema(), OrderCancelled.getClassSchema()),
                 "cf.inventory.commands.v1" to listOf(ReserveInventory.getClassSchema(), ReleaseInventory.getClassSchema()),
                 "cf.payment.commands.v1" to listOf(AuthorizePayment.getClassSchema(), VoidPayment.getClassSchema()),
             ).forEach { (topic, schemas) ->

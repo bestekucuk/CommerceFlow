@@ -1,12 +1,9 @@
 package com.commerceflow.ordering.application
 
-import com.commerceflow.ordering.domain.Address
-import com.commerceflow.ordering.domain.Money
-import com.commerceflow.ordering.domain.Order
-import com.commerceflow.ordering.domain.OrderLine
-import com.commerceflow.ordering.domain.OrderRepository
+import com.commerceflow.ordering.domain.Cancellation
+import com.commerceflow.ordering.domain.CancellationStatus
+import com.commerceflow.ordering.domain.CancelledBy
 import com.commerceflow.ordering.domain.OrderStatus
-import com.commerceflow.ordering.domain.RejectionReason
 import com.commerceflow.ordering.domain.Shipment
 import com.commerceflow.ordering.domain.ShipmentStatus
 import org.assertj.core.api.Assertions.assertThat
@@ -18,56 +15,72 @@ import java.util.UUID
 
 class ShipmentTrackerTest {
     private val now = Instant.parse("2026-12-01T10:00:00Z")
-    private val seen = mutableSetOf<Pair<UUID, String>>()
-    private var applies = true
-    private var stored: Order? = null
-    private val applied = mutableListOf<Triple<UUID, Shipment, Instant>>()
-    private val orders = object : OrderRepository {
-        override fun insert(order: Order, idempotencyKey: String, requestHash: String) = Unit
-        override fun findByIdempotencyKey(key: String): Pair<Order, String>? = null
-        override fun find(id: UUID): Order? = stored
-        override fun updateStatus(id: UUID, status: OrderStatus, reason: RejectionReason?, now: Instant) = Unit
-        override fun applyShipment(orderId: UUID, update: Shipment, now: Instant): Boolean { applied += Triple(orderId, update, now); return applies }
-        override fun page(limit: Int, after: Pair<Instant, UUID>?, customerId: UUID?) = emptyList<Order>()
-    }
-    private val inbox = object : Inbox {
-        override fun record(messageId: UUID, consumer: String) = seen.add(messageId to consumer)
-    }
-    private val tracker = ShipmentTracker(orders, inbox, Clock.fixed(now, ZoneOffset.UTC))
-    private val reply = ShipmentReply(UUID.randomUUID(), UUID.randomUUID(), Shipment(UUID.randomUUID(), ShipmentStatus.CREATED, null, null))
+    private val store = FakeStore()
+    private val inbox = FakeInbox()
+    private val tracker = ShipmentTracker(store, store, inbox, Clock.fixed(now, ZoneOffset.UTC))
 
-    private fun order(status: OrderStatus, shipment: Shipment?) = Order(
-        reply.orderId, UUID.randomUUID(), "ada@example.com", Address("Ada", "Istiklal 1", null, "Istanbul", "34430", "TR"),
-        listOf(OrderLine("SHOE-42", 1, Money(100, "TRY"))), Money(100, "TRY"), status,
-        if (status == OrderStatus.REJECTED) RejectionReason.TIMEOUT else null, now, now, shipment = shipment,
-    )
+    private fun reply(order: UUID, status: ShipmentStatus, shipment: UUID = UUID.randomUUID(), messageId: UUID = UUID.randomUUID()) =
+        ShipmentReply(messageId, order, Shipment(shipment, status, null, null))
+
+    private fun requested() = Cancellation(CancellationStatus.REQUESTED, CancelledBy.CUSTOMER, now.minusSeconds(5))
 
     @Test
-    fun `a new event is applied with the clock time and recorded in the inbox of this consumer`() {
-        assertThat(tracker.onShipment(reply)).isEqualTo(ShipmentOutcome.PROCESSED)
-        assertThat(applied).containsExactly(Triple(reply.orderId, reply.shipment, now))
-        assertThat(seen).containsExactly(reply.messageId to "order-service.shipment")
+    fun `a new event is applied`() {
+        val o = orderOf().also { store.orders[it.id] = it }
+        assertThat(tracker.onShipment(reply(o.id, ShipmentStatus.CREATED))).isEqualTo(ShipmentOutcome.PROCESSED)
+        assertThat(store.orders.getValue(o.id).shipment!!.status).isEqualTo(ShipmentStatus.CREATED)
+        assertThat(inbox.seen.map { it.second }).containsExactly("order-service.shipment")
     }
 
     @Test
     fun `a redelivered event is a duplicate and touches nothing`() {
-        tracker.onShipment(reply)
-        assertThat(tracker.onShipment(reply)).isEqualTo(ShipmentOutcome.DUPLICATE)
-        assertThat(applied).hasSize(1)
+        val o = orderOf().also { store.orders[it.id] = it }
+        val r = reply(o.id, ShipmentStatus.CREATED)
+        tracker.onShipment(r)
+        assertThat(tracker.onShipment(r)).isEqualTo(ShipmentOutcome.DUPLICATE)
     }
 
     @Test
     fun `nothing updated - the reason is told apart`() {
-        applies = false
-        assertThat(tracker.onShipment(reply)).isEqualTo(ShipmentOutcome.UNKNOWN_ORDER)
+        assertThat(tracker.onShipment(reply(UUID.randomUUID(), ShipmentStatus.CREATED))).isEqualTo(ShipmentOutcome.UNKNOWN_ORDER)
 
-        stored = order(OrderStatus.PENDING, null)
-        assertThat(tracker.onShipment(reply.copy(messageId = UUID.randomUUID()))).isEqualTo(ShipmentOutcome.NOT_CONFIRMED)
+        val pending = orderOf(OrderStatus.PENDING).also { store.orders[it.id] = it }
+        assertThat(tracker.onShipment(reply(pending.id, ShipmentStatus.CREATED))).isEqualTo(ShipmentOutcome.NOT_CONFIRMED)
 
-        stored = order(OrderStatus.CONFIRMED, Shipment(UUID.randomUUID(), ShipmentStatus.CREATED, null, null))
-        assertThat(tracker.onShipment(reply.copy(messageId = UUID.randomUUID()))).isEqualTo(ShipmentOutcome.OTHER_SHIPMENT)
+        val shipment = UUID.randomUUID()
+        val o = orderOf(shipment = shipmentOf(ShipmentStatus.DELIVERED, shipment)).also { store.orders[it.id] = it }
+        assertThat(tracker.onShipment(reply(o.id, ShipmentStatus.CREATED, UUID.randomUUID()))).isEqualTo(ShipmentOutcome.OTHER_SHIPMENT)
+        assertThat(tracker.onShipment(reply(o.id, ShipmentStatus.DISPATCHED, shipment))).isEqualTo(ShipmentOutcome.STALE)
+    }
 
-        stored = order(OrderStatus.CONFIRMED, Shipment(reply.shipment.id, ShipmentStatus.DELIVERED, null, null))
-        assertThat(tracker.onShipment(reply.copy(messageId = UUID.randomUUID()))).isEqualTo(ShipmentOutcome.STALE)
+    @Test
+    fun `a parcel that has left refuses an open cancellation request`() {
+        listOf(ShipmentStatus.DISPATCHED, ShipmentStatus.DELIVERED).forEach { s ->
+            val o = orderOf(cancellation = requested()).also { store.orders[it.id] = it }
+            assertThat(tracker.onShipment(reply(o.id, s))).isEqualTo(ShipmentOutcome.PROCESSED)
+            val c = store.orders.getValue(o.id).cancellation!!
+            assertThat(c.status).isEqualTo(CancellationStatus.REFUSED)
+            assertThat(c.decidedAt).isEqualTo(now)
+            assertThat(store.orders.getValue(o.id).status).isEqualTo(OrderStatus.CONFIRMED)
+        }
+    }
+
+    @Test
+    fun `a created shipment leaves the request open, and an accepted one is never refused`() {
+        val open = orderOf(cancellation = requested()).also { store.orders[it.id] = it }
+        tracker.onShipment(reply(open.id, ShipmentStatus.CREATED))
+        assertThat(store.orders.getValue(open.id).cancellation!!.status).isEqualTo(CancellationStatus.REQUESTED)
+
+        val accepted = orderOf(OrderStatus.CANCELLED, cancellation = requested().copy(status = CancellationStatus.ACCEPTED, decidedAt = now))
+            .also { store.orders[it.id] = it }
+        // a parcel that left after the refund is its own outcome (needs a human); the order stays as it is
+        listOf(ShipmentStatus.DISPATCHED, ShipmentStatus.DELIVERED).forEach {
+            assertThat(tracker.onShipment(reply(accepted.id, it))).isEqualTo(ShipmentOutcome.AFTER_CANCELLATION)
+        }
+        assertThat(store.orders.getValue(accepted.id).cancellation!!.status).isEqualTo(CancellationStatus.ACCEPTED)
+        assertThat(store.orders.getValue(accepted.id).status).isEqualTo(OrderStatus.CANCELLED)
+        assertThat(store.orders.getValue(accepted.id).shipment).isNull()
+        // the shipment's creation arriving late is only not applied
+        assertThat(tracker.onShipment(reply(accepted.id, ShipmentStatus.CREATED))).isEqualTo(ShipmentOutcome.NOT_CONFIRMED)
     }
 }

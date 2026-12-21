@@ -7,6 +7,12 @@ import com.commerceflow.events.inventory.ReleaseRequestReason
 import com.commerceflow.events.inventory.ReserveInventory
 import com.commerceflow.events.inventory.ReserveInventoryPayload
 import com.commerceflow.events.inventory.ReserveLine
+import com.commerceflow.events.order.Actor
+import com.commerceflow.events.order.CancellationReason
+import com.commerceflow.events.order.OrderCancellationRequested
+import com.commerceflow.events.order.OrderCancellationRequestedPayload
+import com.commerceflow.events.order.OrderCancelled
+import com.commerceflow.events.order.OrderCancelledPayload
 import com.commerceflow.events.order.OrderConfirmed
 import com.commerceflow.events.order.OrderConfirmedLine
 import com.commerceflow.events.order.OrderConfirmedPayload
@@ -19,8 +25,10 @@ import com.commerceflow.events.payment.AuthorizePayment
 import com.commerceflow.events.payment.AuthorizePaymentPayload
 import com.commerceflow.events.payment.VoidPayment
 import com.commerceflow.events.payment.VoidPaymentPayload
+import com.commerceflow.ordering.application.CancellationOutbox
 import com.commerceflow.ordering.application.Cause
 import com.commerceflow.ordering.application.SagaOutbox
+import com.commerceflow.ordering.domain.CancelledBy
 import com.commerceflow.ordering.domain.Money
 import com.commerceflow.ordering.domain.Order
 import com.commerceflow.ordering.domain.Saga
@@ -47,7 +55,7 @@ class OutboxSagaWriter(
     private val serializer: KafkaAvroSerializer,
     private val clock: Clock,
     private val ids: () -> UUID = UUID::randomUUID,
-) : SagaOutbox {
+) : SagaOutbox, CancellationOutbox {
 
     override fun orderCreated(order: Order, cause: Cause) {
         write(EVENTS, "OrderCreated", order.id, cause) { meta ->
@@ -97,6 +105,23 @@ class OutboxSagaWriter(
                     OrderRejectedPayload.newBuilder().setOrderId(order.id).setReason(RejectionReasonRecord.valueOf(action.reason.name)).build(),
                 ).build()
             }
+        }
+    }
+
+    override fun requested(order: Order, cause: Cause) {
+        write(EVENTS, "OrderCancellationRequested", order.id, cause) { meta ->
+            OrderCancellationRequested.newBuilder().setMetadata(meta)
+                .setPayload(OrderCancellationRequestedPayload.newBuilder().setOrderId(order.id).build()).build()
+        }
+    }
+
+    override fun cancelled(order: Order, by: CancelledBy, cause: Cause) {
+        write(EVENTS, "OrderCancelled", order.id, cause) { meta ->
+            OrderCancelled.newBuilder().setMetadata(meta).setPayload(
+                OrderCancelledPayload.newBuilder().setOrderId(order.id)
+                    .setReason(if (by == CancelledBy.STAFF) CancellationReason.STAFF_ACTION else CancellationReason.CUSTOMER_REQUEST)
+                    .setCancelledBy(Actor.valueOf(by.name)).build(),
+            ).build()
         }
     }
 

@@ -1,6 +1,8 @@
 package com.commerceflow.ordering.application
 
 import com.commerceflow.ordering.domain.Address
+import com.commerceflow.ordering.domain.CancellationRepository
+import com.commerceflow.ordering.domain.CancellationStatus
 import com.commerceflow.ordering.domain.DuplicateOrderKey
 import com.commerceflow.ordering.domain.InconsistentOrder
 import com.commerceflow.ordering.domain.InvalidOrder
@@ -15,6 +17,7 @@ import com.commerceflow.ordering.domain.SagaRepository
 import com.commerceflow.ordering.domain.SagaState
 import com.commerceflow.ordering.domain.SagaTimeouts
 import com.commerceflow.ordering.domain.Shipment
+import com.commerceflow.ordering.domain.ShipmentStatus
 import org.springframework.transaction.annotation.Transactional
 import java.security.MessageDigest
 import java.time.Clock
@@ -97,6 +100,9 @@ open class OrderCreation(
 /** Who is asking, from a validated token. Guests have no Caller. */
 data class Caller(val customerId: UUID, val orderAdmin: Boolean)
 
+/** The one visibility rule of orders, for reads and for cancellation: guest orders by id, others only to their owner and order-admin. */
+fun Order.visibleTo(caller: Caller?): Boolean = customerId == null || caller?.orderAdmin == true || customerId == caller?.customerId
+
 /** Object-level authorization of order reads, independent of the entry point. */
 class GetOrders(private val orders: OrderRepository) {
     /**
@@ -104,9 +110,7 @@ class GetOrders(private val orders: OrderRepository) {
      * page). A customer's order only by that customer and order admins; for everybody else it
      * does not exist (null, i.e. 404), so ids cannot be probed.
      */
-    fun one(id: UUID, caller: Caller?): Order? = orders.find(id)?.takeIf { order ->
-        order.customerId == null || caller?.orderAdmin == true || order.customerId == caller?.customerId
-    }
+    fun one(id: UUID, caller: Caller?): Order? = orders.find(id)?.takeIf { it.visibleTo(caller) }
 
     /** Customers see their own orders, order admins all of them. */
     fun page(limit: Int, after: Pair<Instant, UUID>?, caller: Caller): List<Order> =
@@ -179,16 +183,36 @@ open class SagaCoordinator(
 data class ShipmentReply(val messageId: UUID, val orderId: UUID, val shipment: Shipment)
 
 /** Why an event changed nothing is told apart so the listener can log it at the right level. */
-enum class ShipmentOutcome { PROCESSED, DUPLICATE, STALE, UNKNOWN_ORDER, NOT_CONFIRMED, OTHER_SHIPMENT }
+enum class ShipmentOutcome {
+    PROCESSED, DUPLICATE, STALE, UNKNOWN_ORDER, NOT_CONFIRMED, OTHER_SHIPMENT,
 
-/** Records shipment progress on the order. Inbox row and update are one transaction. */
-open class ShipmentTracker(private val orders: OrderRepository, private val inbox: Inbox, private val clock: Clock) {
+    /** The parcel left although the order was cancelled and refunded: needs a human. Nothing is changed. */
+    AFTER_CANCELLATION,
+}
+
+/**
+ * Records shipment progress on the order. Inbox row, order row lock and updates are one transaction.
+ * A parcel that has left (DISPATCHED, DELIVERED) refuses an open cancellation request (ADR-0016).
+ */
+open class ShipmentTracker(
+    private val orders: OrderRepository,
+    private val cancellations: CancellationRepository,
+    private val inbox: Inbox,
+    private val clock: Clock,
+) {
     @Transactional
     open fun onShipment(reply: ShipmentReply): ShipmentOutcome {
         if (!inbox.record(reply.messageId, CONSUMER)) return ShipmentOutcome.DUPLICATE
-        if (orders.applyShipment(reply.orderId, reply.shipment, Instant.now(clock))) return ShipmentOutcome.PROCESSED
-        val order = orders.find(reply.orderId) ?: return ShipmentOutcome.UNKNOWN_ORDER
+        val order = orders.lock(reply.orderId) ?: return ShipmentOutcome.UNKNOWN_ORDER
+        val left = reply.shipment.status != ShipmentStatus.CREATED
+        if (left && order.cancellation?.status == CancellationStatus.ACCEPTED) return ShipmentOutcome.AFTER_CANCELLATION
+        val now = Instant.now(clock)
+        val applied = orders.applyShipment(reply.orderId, reply.shipment, now)
+        if (order.status == OrderStatus.CONFIRMED && left) {
+            cancellations.decide(reply.orderId, CancellationStatus.REFUSED, now) // only changes a REQUESTED one
+        }
         return when {
+            applied -> ShipmentOutcome.PROCESSED
             order.status != OrderStatus.CONFIRMED -> ShipmentOutcome.NOT_CONFIRMED
             order.shipment?.id != reply.shipment.id -> ShipmentOutcome.OTHER_SHIPMENT
             else -> ShipmentOutcome.STALE
@@ -197,6 +221,58 @@ open class ShipmentTracker(private val orders: OrderRepository, private val inbo
 
     companion object {
         const val CONSUMER = "order-service.shipment"
+    }
+}
+
+enum class CancellationOutcome { PROCESSED, DUPLICATE, STALE, UNKNOWN_ORDER, UNEXPECTED }
+
+/**
+ * The answers to a cancellation request (ADR-0016): shipping stopped the parcel (order CANCELLED,
+ * OrderCancelled published), payment refunded, inventory returned the stock. Every answer is one
+ * transaction: inbox row, order row lock, update.
+ */
+open class CancellationTracker(
+    private val orders: OrderRepository,
+    private val cancellations: CancellationRepository,
+    private val outbox: CancellationOutbox,
+    private val inbox: Inbox,
+    private val clock: Clock,
+) {
+    @Transactional
+    open fun onShipmentCancelled(messageId: UUID, orderId: UUID): CancellationOutcome {
+        if (!inbox.record(messageId, CONSUMER)) return CancellationOutcome.DUPLICATE
+        val order = orders.lock(orderId) ?: return CancellationOutcome.UNKNOWN_ORDER
+        val cancellation = order.cancellation ?: return CancellationOutcome.UNEXPECTED
+        return when {
+            cancellation.status == CancellationStatus.ACCEPTED -> CancellationOutcome.STALE
+            cancellation.status != CancellationStatus.REQUESTED || order.status != OrderStatus.CONFIRMED -> CancellationOutcome.UNEXPECTED
+            else -> {
+                val now = Instant.now(clock)
+                cancellations.decide(orderId, CancellationStatus.ACCEPTED, now)
+                orders.updateStatus(orderId, OrderStatus.CANCELLED, null, now)
+                outbox.cancelled(order, cancellation.cancelledBy, Cause(orderId.toString(), messageId.toString()))
+                CancellationOutcome.PROCESSED
+            }
+        }
+    }
+
+    @Transactional
+    open fun onRefunded(messageId: UUID, orderId: UUID, refundId: UUID, refundedAt: Instant): CancellationOutcome =
+        answer(messageId, orderId) { cancellations.markRefunded(orderId, refundId, refundedAt) }
+
+    @Transactional
+    open fun onStockReleased(messageId: UUID, orderId: UUID): CancellationOutcome =
+        answer(messageId, orderId) { cancellations.markStockReleased(orderId, Instant.now(clock)) }
+
+    private fun answer(messageId: UUID, orderId: UUID, mark: () -> Boolean): CancellationOutcome {
+        if (!inbox.record(messageId, CONSUMER)) return CancellationOutcome.DUPLICATE
+        val order = orders.lock(orderId) ?: return CancellationOutcome.UNKNOWN_ORDER
+        if (order.cancellation?.status != CancellationStatus.ACCEPTED) return CancellationOutcome.UNEXPECTED
+        return if (mark()) CancellationOutcome.PROCESSED else CancellationOutcome.STALE
+    }
+
+    companion object {
+        const val CONSUMER = "order-service.cancellation"
     }
 }
 

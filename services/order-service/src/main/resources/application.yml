@@ -74,3 +74,8 @@ commerceflow:
     # how often unacknowledged compensations are sent again
     compensation-retry: ${SAGA_COMPENSATION_RETRY:PT30S}
     poll-interval: ${SAGA_POLL_INTERVAL:PT2S}
+  cancellation:
+    # how often the cancellations that stay open (no answer from shipping, payment, inventory) are counted
+    poll-interval: ${CANCELLATION_POLL_INTERVAL:PT30S}
+    # how long a cancel request waits for the order row before it answers 503
+    lock-timeout: ${CANCELLATION_LOCK_TIMEOUT:PT2S}

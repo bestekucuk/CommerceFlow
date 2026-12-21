@@ -2,6 +2,10 @@ package com.commerceflow.ordering.infrastructure.persistence
 
 import com.commerceflow.ordering.application.Inbox
 import com.commerceflow.ordering.domain.Address
+import com.commerceflow.ordering.domain.Cancellation
+import com.commerceflow.ordering.domain.CancellationRepository
+import com.commerceflow.ordering.domain.CancellationStatus
+import com.commerceflow.ordering.domain.CancelledBy
 import com.commerceflow.ordering.domain.DuplicateOrderKey
 import com.commerceflow.ordering.domain.Money
 import com.commerceflow.ordering.domain.Order
@@ -16,11 +20,14 @@ import com.commerceflow.ordering.domain.Shipment
 import com.commerceflow.ordering.domain.ShipmentStatus
 import tools.jackson.databind.ObjectMapper
 import tools.jackson.module.kotlin.readValue
+import org.springframework.dao.CannotAcquireLockException
 import org.springframework.dao.DuplicateKeyException
+import org.springframework.jdbc.UncategorizedSQLException
 import org.springframework.jdbc.core.simple.JdbcClient
 import java.sql.ResultSet
 import java.sql.Timestamp
 import java.sql.Types
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -53,18 +60,31 @@ class JdbcOrderRepository(private val jdbc: JdbcClient, private val json: Object
     }
 
     override fun findByIdempotencyKey(key: String): Pair<Order, String>? =
-        jdbc.sql("$SELECT WHERE idempotency_key = :key").param("key", key)
+        jdbc.sql("$SELECT WHERE o.idempotency_key = :key").param("key", key)
             .query { rs, _ -> rs.toRow() }
             .optional().orElse(null)
             ?.let { row -> withLines(listOf(row)).single() to row.requestHash }
 
     override fun find(id: UUID): Order? =
-        jdbc.sql("$SELECT WHERE id = :id").param("id", id).query { rs, _ -> rs.toRow() }.optional().orElse(null)?.let { withLines(listOf(it)).single() }
+        jdbc.sql("$SELECT WHERE o.id = :id").param("id", id).query { rs, _ -> rs.toRow() }.optional().orElse(null)?.let { withLines(listOf(it)).single() }
 
     override fun updateStatus(id: UUID, status: OrderStatus, reason: RejectionReason?, now: Instant) {
         jdbc.sql("UPDATE orders SET status = :status, rejection_reason = :reason, updated_at = :now WHERE id = :id")
             .param("id", id).param("status", status.name).param("reason", reason?.name).param("now", Timestamp.from(now))
             .update()
+    }
+
+    override fun lock(id: UUID, waitAtMost: Duration?): Order? {
+        // local to the transaction (set_config(..., true)) like SET LOCAL: nothing leaks to the next user of the connection
+        if (waitAtMost != null) jdbc.sql("SELECT set_config('lock_timeout', :t, true)").param("t", "${waitAtMost.toMillis()}ms").query(String::class.java).single()
+        try {
+            jdbc.sql("SELECT id FROM orders WHERE id = :id FOR UPDATE").param("id", id).query(UUID::class.java).optional().orElse(null) ?: return null
+        } catch (e: UncategorizedSQLException) {
+            // Spring does not map PostgreSQL's lock_not_available (55P03) by itself
+            if (e.sqlException?.sqlState == "55P03") throw CannotAcquireLockException("order $id is locked", e)
+            throw e
+        }
+        return find(id)
     }
 
     override fun applyShipment(orderId: UUID, update: Shipment, now: Instant): Boolean =
@@ -86,10 +106,10 @@ class JdbcOrderRepository(private val jdbc: JdbcClient, private val json: Object
 
     override fun page(limit: Int, after: Pair<Instant, UUID>?, customerId: UUID?): List<Order> {
         val where = listOfNotNull(
-            customerId?.let { "customer_id = :customerId" },
-            after?.let { "(created_at, id) < (:at, :id)" },
+            customerId?.let { "o.customer_id = :customerId" },
+            after?.let { "(o.created_at, o.id) < (:at, :id)" },
         ).joinToString(" AND ").let { if (it.isEmpty()) "" else "WHERE $it" }
-        var query = jdbc.sql("$SELECT $where ORDER BY created_at DESC, id DESC LIMIT :limit").param("limit", limit)
+        var query = jdbc.sql("$SELECT $where ORDER BY o.created_at DESC, o.id DESC LIMIT :limit").param("limit", limit)
         if (customerId != null) query = query.param("customerId", customerId)
         if (after != null) query = query.param("at", Timestamp.from(after.first)).param("id", after.second)
         return withLines(query.query { rs, _ -> rs.toRow() }.list())
@@ -99,7 +119,7 @@ class JdbcOrderRepository(private val jdbc: JdbcClient, private val json: Object
     private data class Row(
         val id: UUID, val quoteId: UUID, val email: String, val address: Address, val total: Money, val status: OrderStatus,
         val reason: RejectionReason?, val createdAt: Instant, val updatedAt: Instant, val requestHash: String,
-        val customerId: UUID?, val shipment: Shipment?,
+        val customerId: UUID?, val shipment: Shipment?, val cancellation: Cancellation?,
     )
 
     /** Loads the lines of all rows in one query. */
@@ -113,7 +133,7 @@ class JdbcOrderRepository(private val jdbc: JdbcClient, private val json: Object
                 id to OrderLine(rs.getString("sku"), rs.getInt("quantity"), Money(rs.getLong("unit_price_minor"), currency.getValue(id)))
             }
             .list().groupBy({ it.first }, { it.second })
-        return rows.map { r -> Order(r.id, r.quoteId, r.email, r.address, lines[r.id].orEmpty(), r.total, r.status, r.reason, r.createdAt, r.updatedAt, r.customerId, r.shipment) }
+        return rows.map { r -> Order(r.id, r.quoteId, r.email, r.address, lines[r.id].orEmpty(), r.total, r.status, r.reason, r.createdAt, r.updatedAt, r.customerId, r.shipment, r.cancellation) }
     }
 
     private fun ResultSet.toRow() = Row(
@@ -131,12 +151,21 @@ class JdbcOrderRepository(private val jdbc: JdbcClient, private val json: Object
         shipment = getObject("shipment_id", UUID::class.java)?.let {
             Shipment(it, ShipmentStatus.valueOf(getString("shipment_status")), getString("shipment_carrier"), getString("shipment_tracking_number"))
         },
+        cancellation = getString("cancellation_status")?.let {
+            Cancellation(
+                CancellationStatus.valueOf(it), CancelledBy.valueOf(getString("cancelled_by")), getTimestamp("requested_at").toInstant(),
+                getTimestamp("decided_at")?.toInstant(), getObject("refund_id", UUID::class.java),
+                getTimestamp("refunded_at")?.toInstant(), getTimestamp("stock_released_at")?.toInstant(),
+            )
+        },
     )
 
     companion object {
-        private const val SELECT = """SELECT id, quote_id, email, shipping_address::text AS shipping_address, status, rejection_reason,
-            total_minor, currency, created_at, updated_at, request_hash, customer_id,
-            shipment_id, shipment_status, shipment_carrier, shipment_tracking_number FROM orders"""
+        private const val SELECT = """SELECT o.id, o.quote_id, o.email, o.shipping_address::text AS shipping_address, o.status, o.rejection_reason,
+            o.total_minor, o.currency, o.created_at, o.updated_at, o.request_hash, o.customer_id,
+            o.shipment_id, o.shipment_status, o.shipment_carrier, o.shipment_tracking_number,
+            c.status AS cancellation_status, c.cancelled_by, c.requested_at, c.decided_at, c.refund_id, c.refunded_at, c.stock_released_at
+            FROM orders o LEFT JOIN order_cancellation c ON c.order_id = o.id"""
     }
 }
 
@@ -200,6 +229,35 @@ class JdbcSagaRepository(private val jdbc: JdbcClient) : SagaRepository {
         .param("r", s.reservationId).param("p", s.paymentId)
         .param("s", s.awaitingStockRelease).param("v", s.awaitingPaymentVoid).param("reason", s.rejectionReason?.name)
         .param("expires", s.reservationExpiresAt?.let(Timestamp::from)).param("attempts", s.attempts).param("trace", s.traceParent)
+}
+
+class JdbcCancellationRepository(private val jdbc: JdbcClient) : CancellationRepository {
+
+    override fun insertRequested(orderId: UUID, by: CancelledBy, now: Instant) {
+        jdbc.sql("INSERT INTO order_cancellation (order_id, status, cancelled_by, requested_at) VALUES (:o, 'REQUESTED', :by, :now)")
+            .param("o", orderId).param("by", by.name).param("now", Timestamp.from(now)).update()
+    }
+
+    override fun decide(orderId: UUID, status: CancellationStatus, now: Instant): Boolean =
+        jdbc.sql("UPDATE order_cancellation SET status = :status, decided_at = :now WHERE order_id = :o AND status = 'REQUESTED'")
+            .param("o", orderId).param("status", status.name).param("now", Timestamp.from(now)).update() == 1
+
+    override fun markRefunded(orderId: UUID, refundId: UUID, refundedAt: Instant): Boolean =
+        jdbc.sql("UPDATE order_cancellation SET refund_id = :r, refunded_at = :at WHERE order_id = :o AND status = 'ACCEPTED' AND refunded_at IS NULL")
+            .param("o", orderId).param("r", refundId).param("at", Timestamp.from(refundedAt)).update() == 1
+
+    override fun markStockReleased(orderId: UUID, at: Instant): Boolean =
+        jdbc.sql("UPDATE order_cancellation SET stock_released_at = :at WHERE order_id = :o AND status = 'ACCEPTED' AND stock_released_at IS NULL")
+            .param("o", orderId).param("at", Timestamp.from(at)).update() == 1
+
+    override fun countStuck(since: Instant): Int =
+        jdbc.sql(
+            """
+            SELECT count(*) FROM order_cancellation
+            WHERE status <> 'REFUSED' AND (status = 'REQUESTED' OR refunded_at IS NULL OR stock_released_at IS NULL)
+              AND COALESCE(decided_at, requested_at) < :since
+            """.trimIndent(),
+        ).param("since", Timestamp.from(since)).query(Int::class.java).single()
 }
 
 class JdbcInbox(private val jdbc: JdbcClient) : Inbox {
