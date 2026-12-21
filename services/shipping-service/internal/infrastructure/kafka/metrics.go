@@ -18,7 +18,7 @@ func NewMetrics(reg prometheus.Registerer) *Metrics {
 	m := &Metrics{
 		Processed: prometheus.NewCounterVec(prometheus.CounterOpts{
 			Name: "commerceflow_messages_processed_total",
-			Help: "Kafka records finished, by outcome: processed, duplicate, skipped, dlt.",
+			Help: "Kafka records finished, by outcome: processed, duplicate, too_late, cancelled, skipped, dlt.",
 		}, []string{"topic", "outcome"}),
 		Duration: prometheus.NewHistogramVec(prometheus.HistogramOpts{
 			Name:    "commerceflow_message_processing_seconds",

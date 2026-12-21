@@ -59,6 +59,50 @@ func TestDecodeOrderConfirmed(t *testing.T) {
 	}
 }
 
+func TestDecodeOrderCancellationRequested(t *testing.T) {
+	schema, err := testsupport.OrderCancellationRequestedSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+	value, err := testsupport.EncodeRecord(schema, 8, testsupport.OrderCancellationRequested(eventID, orderID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := NewDecoder(testsupport.StaticRegistry{8: schema})
+	e, err := d.DecodeOrderCancellationRequested(context.Background(), value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.EventID != eventID || e.EventType != "OrderCancellationRequested" || e.AggregateID != orderID || e.OrderID != orderID || e.SchemaVersion != 1 {
+		t.Fatalf("decoded = %+v", e)
+	}
+	if _, err := d.DecodeOrderCancellationRequested(context.Background(), value[:12]); !errors.Is(err, ErrUndecodable) {
+		t.Fatalf("truncated: %v", err)
+	}
+}
+
+func TestEncodeShipmentCancelledWithoutShipment(t *testing.T) {
+	ids := testsupport.FixedIDs{application.EventsTopic + "-com.commerceflow.events.shipment.ShipmentCancelled": 50}
+	enc, err := NewEncoder(testsupport.ContractsDir(), map[string]string{"ShipmentCancelled": Published["ShipmentCancelled"]}, ids)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
+	frame, err := enc.Encode(context.Background(), application.OutgoingEvent{Type: "ShipmentCancelled", OrderID: orderID, CorrelationID: "c",
+		Payload: map[string]any{"orderId": orderID, "shipmentId": nil, "cancelledAt": at}}, eventID, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema, _ := testsupport.Contract(Published["ShipmentCancelled"])
+	rec, _, err := testsupport.DecodeRecord(schema, frame)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec["payload"].(map[string]any)["shipmentId"] != nil {
+		t.Fatalf("payload = %v, want a null shipment id", rec["payload"])
+	}
+}
+
 func TestCheckEnvelope(t *testing.T) {
 	meta := application.Meta{EventID: eventID, AggregateID: orderID}
 	tests := []struct {
@@ -83,7 +127,7 @@ func TestCheckEnvelope(t *testing.T) {
 
 func TestEncodeShipmentEvents(t *testing.T) {
 	ids := testsupport.FixedIDs{}
-	for _, subject := range []string{"ShipmentCreated", "ShipmentDispatched", "ShipmentDelivered"} {
+	for _, subject := range []string{"ShipmentCreated", "ShipmentDispatched", "ShipmentDelivered", "ShipmentCancelled"} {
 		ids[application.EventsTopic+"-com.commerceflow.events.shipment."+subject] = 40 + len(ids)
 	}
 	enc, err := NewEncoder(testsupport.ContractsDir(), Published, ids)
@@ -102,6 +146,8 @@ func TestEncodeShipmentEvents(t *testing.T) {
 			Payload: map[string]any{"orderId": orderID, "shipmentId": shipmentID, "carrier": "Fake Carrier", "trackingNumber": "FC1", "dispatchedAt": at}},
 		{Type: "ShipmentDelivered", OrderID: orderID, CorrelationID: "c",
 			Payload: map[string]any{"orderId": orderID, "shipmentId": shipmentID, "deliveredAt": at}},
+		{Type: "ShipmentCancelled", OrderID: orderID, CorrelationID: "c", CausationID: eventID,
+			Payload: map[string]any{"orderId": orderID, "shipmentId": shipmentID, "cancelledAt": at}},
 	}
 	for _, ev := range events {
 		t.Run(ev.Type, func(t *testing.T) {

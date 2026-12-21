@@ -47,6 +47,19 @@ func Contract(rel string) (string, error) {
 // OrderConfirmedSchema is the writer schema of OrderConfirmed, as the registry holds it.
 func OrderConfirmedSchema() (string, error) { return Contract("order/OrderConfirmed.v1.avsc") }
 
+// OrderCancellationRequestedSchema is the writer schema of OrderCancellationRequested.
+func OrderCancellationRequestedSchema() (string, error) {
+	return Contract("order/OrderCancellationRequested.v1.avsc")
+}
+
+// OrderCancellationRequested returns the record of the request for orderID.
+func OrderCancellationRequested(eventID, orderID string) map[string]any {
+	return map[string]any{
+		"metadata": Meta(eventID, "OrderCancellationRequested", "order", orderID, "order-service"),
+		"payload":  map[string]any{"orderId": orderID},
+	}
+}
+
 // Meta builds a metadata record for a test message keyed by orderID.
 func Meta(eventID, eventType, aggregateType, orderID, producer string) map[string]any {
 	return map[string]any{

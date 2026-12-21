@@ -35,6 +35,7 @@ const (
 	outcomeDuplicate    = "duplicate"
 	outcomeInvalid      = "invalid"
 	outcomeUnknown      = "unknown"
+	outcomeCancelled    = "cancelled"
 	outcomeBadSignature = "bad_signature"
 	outcomeTooLarge     = "too_large"
 	outcomeError        = "error"
@@ -47,7 +48,7 @@ type WebhookMetrics struct{ calls *prometheus.CounterVec }
 func NewWebhookMetrics(reg prometheus.Registerer) *WebhookMetrics {
 	m := &WebhookMetrics{calls: prometheus.NewCounterVec(prometheus.CounterOpts{
 		Name: "commerceflow_carrier_webhook_total",
-		Help: "Carrier webhook calls by outcome: processed, duplicate, invalid, unknown, bad_signature, too_large, error.",
+		Help: "Carrier webhook calls by outcome: processed, duplicate, cancelled, invalid, unknown, bad_signature, too_large, error.",
 	}, []string{"outcome"})}
 	reg.MustRegister(m.calls)
 	return m
@@ -123,6 +124,12 @@ func carrierEvents(tracker Tracker, secret []byte, metrics *WebhookMetrics) http
 			span.SetStatus(codes.Error, "carrier webhook failed")
 			slog.ErrorContext(ctx, "carrier webhook failed", "outcome", outcomeError, "err", err)
 			writeProblem(w, http.StatusInternalServerError, "internal", "Internal error")
+		case outcome == application.Cancelled:
+			// The shipment was cancelled: the message changes nothing. The carrier gets 204 so
+			// that it does not send it again, and we want to know it happened.
+			metrics.count(outcomeCancelled)
+			slog.WarnContext(ctx, "carrier webhook for a cancelled shipment ignored", "outcome", outcomeCancelled)
+			w.WriteHeader(http.StatusNoContent)
 		default:
 			metrics.count(string(outcome))
 			slog.InfoContext(ctx, "carrier webhook handled", "outcome", outcome)

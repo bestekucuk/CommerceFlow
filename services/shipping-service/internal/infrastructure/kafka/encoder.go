@@ -26,6 +26,7 @@ var Published = map[string]string{
 	"ShipmentCreated":    "shipment/ShipmentCreated.v1.avsc",
 	"ShipmentDispatched": "shipment/ShipmentDispatched.v1.avsc",
 	"ShipmentDelivered":  "shipment/ShipmentDelivered.v1.avsc",
+	"ShipmentCancelled":  "shipment/ShipmentCancelled.v1.avsc",
 }
 
 // SchemaIDs resolves the registry id of an exact schema under a subject. The service never

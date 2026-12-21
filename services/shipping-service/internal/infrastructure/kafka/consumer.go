@@ -341,8 +341,8 @@ func checkEnvelope(m Message, meta application.Meta) error {
 	return nil
 }
 
-// OrderRoutes wires OrderConfirmed to the use case. OrderCreated, OrderRejected and
-// OrderCancelled have no route and are skipped.
+// OrderRoutes wires OrderConfirmed and OrderCancellationRequested to their use cases.
+// OrderCreated, OrderRejected and OrderCancelled have no route and are skipped.
 func OrderRoutes(d *Decoder, s *application.Shipping) Routes {
 	return Routes{
 		"OrderConfirmed": func(ctx context.Context, m Message) (application.Outcome, application.Meta, error) {
@@ -354,6 +354,17 @@ func OrderRoutes(d *Decoder, s *application.Shipping) Routes {
 				return "", e.Meta, err
 			}
 			out, err := s.CreateShipment(ctx, e)
+			return out, e.Meta, err
+		},
+		"OrderCancellationRequested": func(ctx context.Context, m Message) (application.Outcome, application.Meta, error) {
+			e, err := d.DecodeOrderCancellationRequested(ctx, m.Value)
+			if err != nil {
+				return "", e.Meta, err
+			}
+			if err := checkEnvelope(m, e.Meta); err != nil {
+				return "", e.Meta, err
+			}
+			out, err := s.CancelShipment(ctx, e)
 			return out, e.Meta, err
 		},
 	}

@@ -29,13 +29,17 @@ import (
 	"github.com/commerceflow/commerceflow/services/shipping-service/internal/testsupport"
 )
 
-const orderSchemaID = 1
+const (
+	orderSchemaID  = 1
+	cancelSchemaID = 2
+)
 
 var (
-	pool        *pgxpool.Pool
-	brokers     []string
-	orderSchema string
-	store       *postgres.Store
+	pool         *pgxpool.Pool
+	brokers      []string
+	orderSchema  string
+	cancelSchema string
+	store        *postgres.Store
 )
 
 // TestMain starts PostgreSQL and Kafka once for all tests and applies the service's real
@@ -97,6 +101,9 @@ func setup(ctx context.Context, m *testing.M) (int, error) {
 	admin.Close()
 
 	if orderSchema, err = testsupport.OrderConfirmedSchema(); err != nil {
+		return 0, err
+	}
+	if cancelSchema, err = testsupport.OrderCancellationRequestedSchema(); err != nil {
 		return 0, err
 	}
 	// installs the W3C propagator, so the outbox keeps the trace of the incoming record

@@ -36,7 +36,7 @@ type runningConsumer struct {
 // startConsumer runs a consumer of the order topic until the test ends.
 func startConsumer(t *testing.T, c application.Carrier) *runningConsumer {
 	t.Helper()
-	routes := kafka.OrderRoutes(kafka.NewDecoder(testsupport.StaticRegistry{orderSchemaID: orderSchema}), application.New(store, c, time.Now))
+	routes := kafka.OrderRoutes(kafka.NewDecoder(testsupport.StaticRegistry{orderSchemaID: orderSchema, cancelSchemaID: cancelSchema}), application.New(store, c, time.Now))
 	metrics := kafka.NewMetrics(prometheus.NewRegistry())
 	cons, err := kafka.NewConsumer(kafka.Config{Brokers: brokers, InitialBackoff: 100 * time.Millisecond, MaxBackoff: 400 * time.Millisecond},
 		routes, metrics, slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})))
@@ -378,11 +378,15 @@ type fixedCarrier struct{ b domain.Booking }
 
 func (f fixedCarrier) Book(context.Context, string) (domain.Booking, error) { return f.b, nil }
 
+func (fixedCarrier) CancelBooking(context.Context, string) error { return nil }
+
 // flakyCarrier fails its first `failures` bookings.
 type flakyCarrier struct {
 	failures int32
 	calls    atomic.Int32
 }
+
+func (*flakyCarrier) CancelBooking(context.Context, string) error { return nil }
 
 func (f *flakyCarrier) Book(ctx context.Context, id string) (domain.Booking, error) {
 	if f.calls.Add(1) <= f.failures {
@@ -393,6 +397,8 @@ func (f *flakyCarrier) Book(ctx context.Context, id string) (domain.Booking, err
 
 // gatedCarrier fails every booking until it is opened.
 type gatedCarrier struct{ open atomic.Bool }
+
+func (*gatedCarrier) CancelBooking(context.Context, string) error { return nil }
 
 func (g *gatedCarrier) Book(ctx context.Context, id string) (domain.Booking, error) {
 	if !g.open.Load() {

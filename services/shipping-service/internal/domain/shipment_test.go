@@ -89,3 +89,33 @@ func TestAdvance(t *testing.T) {
 		})
 	}
 }
+
+func TestCancel(t *testing.T) {
+	tests := []struct {
+		from   Status
+		want   bool
+		wantTo Status
+	}{
+		{Created, true, Cancelled},
+		{Dispatched, false, Dispatched},
+		{Delivered, false, Delivered},
+		{Cancelled, false, Cancelled},
+	}
+	for _, tt := range tests {
+		t.Run(string(tt.from), func(t *testing.T) {
+			s := Shipment{Status: tt.from}
+			if got := s.Cancel(); got != tt.want || s.Status != tt.wantTo {
+				t.Fatalf("Cancel() = %v, status %s; want %v, %s", got, s.Status, tt.want, tt.wantTo)
+			}
+		})
+	}
+}
+
+func TestACancelledShipmentNeverAdvances(t *testing.T) {
+	for _, target := range []Status{Created, Dispatched, Delivered, Cancelled} {
+		s := Shipment{Status: Cancelled}
+		if passed := s.Advance(target); passed != nil || s.Status != Cancelled {
+			t.Errorf("Advance(%s) = %v, status %s", target, passed, s.Status)
+		}
+	}
+}

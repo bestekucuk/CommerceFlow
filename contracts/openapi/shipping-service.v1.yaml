@@ -23,6 +23,9 @@ paths:
         changes nothing. A status never moves backwards, so a late DISPATCHED after DELIVERED
         also answers 204 and changes nothing. A DELIVERED for a parcel never reported dispatched
         publishes both ShipmentDispatched and ShipmentDelivered.
+        A shipment that was cancelled (ADR-0016) is final: a message for it, whatever its status,
+        answers 204, changes nothing, publishes nothing and is not remembered, so the carrier does
+        not send it again. The service logs it as a warning and counts it.
         An unknown tracking number answers 404 and is not remembered, so the carrier may send
         the event again later.
       security:
@@ -42,7 +45,7 @@ paths:
           application/json:
             schema: { $ref: "#/components/schemas/CarrierEvent" }
       responses:
-        "204": { description: "Processed, or already processed" }
+        "204": { description: "Processed, already processed, or the shipment was cancelled (no effect)" }
         "400": { $ref: "#/components/responses/Problem" }
         "401": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }

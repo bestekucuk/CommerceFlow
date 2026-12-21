@@ -54,6 +54,14 @@ type orderConfirmedRecord struct {
 	} `avro:"payload"`
 }
 
+// orderCancellationRequestedRecord holds the fields of OrderCancellationRequested shipping needs.
+type orderCancellationRequestedRecord struct {
+	Metadata metadataRecord `avro:"metadata"`
+	Payload  struct {
+		OrderID string `avro:"orderId"`
+	} `avro:"payload"`
+}
+
 // SchemaSource returns the schema text for a registry id.
 type SchemaSource interface {
 	SchemaByID(ctx context.Context, id int) (sr.Schema, error)
@@ -95,25 +103,42 @@ func (d *Decoder) schema(ctx context.Context, id int) (avro.Schema, error) {
 	return parsed, nil
 }
 
-// DecodeOrderConfirmed decodes the OrderConfirmed event.
-func (d *Decoder) DecodeOrderConfirmed(ctx context.Context, value []byte) (application.OrderConfirmed, error) {
-	var rec orderConfirmedRecord
+// decode unmarshals Confluent-framed Avro into out, using the writer schema.
+func (d *Decoder) decode(ctx context.Context, value []byte, out any) error {
 	if len(value) < 5 || value[0] != 0 {
-		return application.OrderConfirmed{}, fmt.Errorf("%w: not Confluent Avro framing", ErrUndecodable)
+		return fmt.Errorf("%w: not Confluent Avro framing", ErrUndecodable)
 	}
 	schema, err := d.schema(ctx, int(binary.BigEndian.Uint32(value[1:5])))
 	if err != nil {
+		return err
+	}
+	if err := avroDecoding.Unmarshal(schema, value[5:], out); err != nil {
+		return fmt.Errorf("%w: %v", ErrUndecodable, err)
+	}
+	return nil
+}
+
+func (m metadataRecord) meta() application.Meta {
+	return application.Meta{EventID: m.EventID, EventType: m.EventType, AggregateID: m.AggregateID,
+		CorrelationID: m.CorrelationID, SchemaVersion: m.SchemaVersion}
+}
+
+// DecodeOrderCancellationRequested decodes the request to stop an order's parcel.
+func (d *Decoder) DecodeOrderCancellationRequested(ctx context.Context, value []byte) (application.OrderCancellationRequested, error) {
+	var rec orderCancellationRequestedRecord
+	if err := d.decode(ctx, value, &rec); err != nil {
+		return application.OrderCancellationRequested{}, err
+	}
+	return application.OrderCancellationRequested{Meta: rec.Metadata.meta(), OrderID: rec.Payload.OrderID}, nil
+}
+
+// DecodeOrderConfirmed decodes the OrderConfirmed event.
+func (d *Decoder) DecodeOrderConfirmed(ctx context.Context, value []byte) (application.OrderConfirmed, error) {
+	var rec orderConfirmedRecord
+	if err := d.decode(ctx, value, &rec); err != nil {
 		return application.OrderConfirmed{}, err
 	}
-	if err := avroDecoding.Unmarshal(schema, value[5:], &rec); err != nil {
-		return application.OrderConfirmed{}, fmt.Errorf("%w: %v", ErrUndecodable, err)
-	}
-	m := rec.Metadata
-	e := application.OrderConfirmed{
-		Meta: application.Meta{EventID: m.EventID, EventType: m.EventType, AggregateID: m.AggregateID,
-			CorrelationID: m.CorrelationID, SchemaVersion: m.SchemaVersion},
-		OrderID: rec.Payload.OrderID,
-	}
+	e := application.OrderConfirmed{Meta: rec.Metadata.meta(), OrderID: rec.Payload.OrderID}
 	for _, l := range rec.Payload.Lines {
 		e.Lines = append(e.Lines, domain.Line{SKU: l.SKU, Quantity: l.Quantity})
 	}

@@ -60,6 +60,7 @@ func TestCarrierWebhook(t *testing.T) {
 		metric    string
 	}{
 		{"processed", goodBody, validSig, "", nil, http.StatusNoContent, 1, "processed"},
+		{"cancelled shipment: no effect, still 204", goodBody, validSig, application.Cancelled, nil, http.StatusNoContent, 1, "cancelled"},
 		{"duplicate answers like the first", goodBody, validSig, application.Duplicate, nil, http.StatusNoContent, 1, "duplicate"},
 		{"no signature", goodBody, func(string) string { return "" }, "", nil, http.StatusUnauthorized, 0, "bad_signature"},
 		{"wrong secret", goodBody, func(b string) string { return sign(strings.Repeat("o", 35), b) }, "", nil, http.StatusUnauthorized, 0, "bad_signature"},

@@ -27,6 +27,9 @@ const (
 	Created    Status = "CREATED"
 	Dispatched Status = "DISPATCHED"
 	Delivered  Status = "DELIVERED"
+	// Cancelled is final and not part of the forward order below: Advance can never leave it,
+	// and a carrier message can never revive it. Only Cancel enters it, and only from Created.
+	Cancelled Status = "CANCELLED"
 )
 
 var order = []Status{Created, Dispatched, Delivered}
@@ -102,4 +105,14 @@ func (s *Shipment) Advance(target Status) []Status {
 	}
 	s.Status = target
 	return append([]Status(nil), order[from+1:to+1]...)
+}
+
+// Cancel stops a shipment that has not left. It returns false, and changes nothing, once the
+// shipment is dispatched or delivered, and also when it is already cancelled.
+func (s *Shipment) Cancel() bool {
+	if s.Status != Created {
+		return false
+	}
+	s.Status = Cancelled
+	return true
 }

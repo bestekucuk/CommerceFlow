@@ -24,6 +24,9 @@ func (Fake) Book(_ context.Context, shipmentID string) (domain.Booking, error) {
 	return domain.Booking{Carrier: "Fake Carrier", TrackingNumber: "FC" + strings.ToUpper(strings.ReplaceAll(shipmentID, "-", ""))}, nil
 }
 
+// CancelBooking does nothing: the fake carrier keeps no bookings.
+func (Fake) CancelBooking(context.Context, string) error { return nil }
+
 // OpenShipments lists undelivered shipments whose last change is older than before.
 type OpenShipments interface {
 	OpenShipments(ctx context.Context, before time.Time, limit int) ([]domain.Shipment, error)
