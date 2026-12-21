@@ -2,7 +2,10 @@
 
 Status: **ProductCreated and the order saga are implemented** (product, inventory, payment and
 order-service; details in [event-catalog.md](event-catalog.md)). OrderCreated and OrderRejected
-are produced but have no consumer yet. Every other event below is **planned**.
+are produced but have no consumer yet. ShipmentCreated, ShipmentDispatched and
+ShipmentDelivered are **implemented** from shipping-service to order-service (CF-060/061);
+notification-service does not consume them yet.
+Every other event below is **planned**.
 
 This folder holds the event architecture. The table below is the **machine-readable
 summary** (parsed by `scripts/affected-components.ps1`; keep the column order). Full
@@ -46,9 +49,9 @@ are in [event-catalog.md](event-catalog.md).
 | ShipmentDispatched | `cf.shipment.events.v1` | shipping | order, notification |
 | ShipmentDelivered | `cf.shipment.events.v1` | shipping | order, notification |
 
-The 14 events of the core catalogue (event-catalog.md, section 2) are defined in full.
+The 15 events of the core catalogue (event-catalog.md, section 2) are defined in full.
 The others (ProductDiscontinued, Customer*, OrderRejected, StockLevelChanged,
-PaymentVoided, ShipmentDispatched) are needed by the saga and notifications and are
+PaymentVoided) are needed by the saga and notifications and are
 summarised in event-catalog.md, section 3.
 
 "catalog read model" has no owning service yet (CF-015).

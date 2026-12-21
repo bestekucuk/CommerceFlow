@@ -86,7 +86,7 @@ checks and test reminders. Test them with
   this (deny) and asks before local irreversible commands.
 - Read a file before overwriting it.
 - Do not claim something works unless it was built and tested in this session. The MVP sales
-  flow is implemented; customer-, shipping- and notification-service are still scaffolds —
+  flow and shipping are implemented; notification-service is still a scaffold —
   see `docs/service-catalog.md`.
 
 ## Engineering principles

@@ -97,12 +97,12 @@ scaling notes and open questions.
 
 - **Path / DB / port:** `services/shipping-service` · `shipping_db` · 8087
 - **Responsibility:** shipments, carrier integration (ACL), tracking status.
-- **Owns:** shipment, tracking_event; outbox, inbox.
-- **APIs (planned):** carrier webhook endpoints; admin read of shipments.
+- **Owns:** shipment, shipment_line; outbox, inbox.
+- **APIs:** signed carrier webhook `POST /v1/carrier-events`; admin read of shipments is planned.
 - **Publishes:** ShipmentCreated, ShipmentDispatched, ShipmentDelivered.
-- **Consumes:** OrderConfirmed, OrderCancelled.
-- **Depends on:** carrier APIs (external).
-- **Open:** carrier selection.
+- **Consumes:** OrderConfirmed; cancellation is planned (CF-062).
+- **Depends on:** carrier APIs (external); today only a fake carrier, refused outside local and test.
+- **Open:** carrier selection; how the delivery address reaches a real carrier.
 
 ## 8. Notification Service — Go
 

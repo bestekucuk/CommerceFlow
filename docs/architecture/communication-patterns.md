@@ -1,8 +1,8 @@
 # Communication patterns
 
 Status: **implemented for the MVP** (order saga over product, pricing, inventory, payment and
-order-service; verified by `tests/integration/order_saga_e2e_test.go`). **Planned:** shipping,
-notification, cancellation and refund flows, gateway and admin BFF (ADR-0010).
+order-service) and shipping with a fake carrier (CF-060/061); both verified by
+`tests/integration/order_saga_e2e_test.go`. **Planned:** notification, cancellation and refund flows, gateway and admin BFF (ADR-0010).
 
 ## Choosing a pattern
 

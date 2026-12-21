@@ -25,7 +25,7 @@ flowchart LR
 
 ## Roadmap
 
-The sales flow works end to end on a local machine: staff add products, prices and stock; customers browse, optionally sign in, and order; stock and a simulated payment are coordinated and undone when something fails. Only signed-in staff can change products, prices and stock. Next milestones are shipping and notifications, and a deployment.
+The sales flow works end to end on a local machine: staff add products, prices and stock; customers browse, optionally sign in, and order; stock and a simulated payment are coordinated and undone when something fails. Only signed-in staff can change products, prices and stock. Confirmed orders are shipped by a simulated carrier up to delivery. Next milestones are order cancellation and notifications.
 
 ## Engineering guide
 
@@ -80,7 +80,7 @@ flowchart LR
     d --> e["✅ CI on GitHub<br/>per program"]
     e --> f["✅ Orders and<br/>simulated payment (saga)"]
     f --> g["✅ Shop and admin websites,<br/>sign-in and roles"]
-    g --> h["⬜ Shipping, e-mails,<br/>production"]
+    g --> h["⬜ Cancellation, e-mails,<br/>production"]
 ```
 
 | Area | Status |
@@ -91,7 +91,8 @@ flowchart LR
 | Every program has its own automatic check on GitHub (CI) | ✅ |
 | **Order a product**: stock reserved, payment simulated, order confirmed, or everything undone | ✅ tested end to end |
 | Shop website (browse, cart, checkout, order status, optional sign-in) and admin website (products, prices, stock) | ✅ |
-| Shipping, e-mails, order cancellation, order history | ⬜ planned |
+| **Shipping**: a confirmed order gets a shipment, and a simulated carrier delivers it | ✅ tested end to end |
+| E-mails, order cancellation, order history | ⬜ planned |
 | **Access control**: only staff can change products, prices and stock; customers see only their own orders | ✅ |
 | Real payments, security scanning, Kubernetes, production deployment | ⬜ planned — run it on your own computer only |
 

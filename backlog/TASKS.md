@@ -3,7 +3,7 @@
 Status legend: ✅ Done = verified in this repository (evidence given) · 🟡 In progress · ⛔ Blocked · ⬜ Not started.
 Generated from one data source; IDs `CF-0xx` keep the numbers already used in `docs/`. Snapshot: 2026-11-12.
 
-83 tasks — ✅ Done: 16, 🟡 In progress: 24, ⛔ Blocked: 0, ⬜ Not started: 43
+83 tasks — ✅ Done: 16, 🟡 In progress: 26, ⛔ Blocked: 0, ⬜ Not started: 41
 
 Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 
@@ -1180,7 +1180,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-060 |
-| Status | ⬜ Not started |
+| Status | 🟡 In progress — inbox + unique order_id: one shipment per order under duplicates, 8 parallel events and a consumer joining mid-retry; ShipmentCreated via outbox; order-service shows the shipment. IT 16/16, code review approve (comments fixed), live E2E TestOrderSaga_MVP 2026-12-21. Finished; stays open only until CF-010 is done |
 | Epic / feature | CF-EPIC-10 / F-17 Shipments |
 | Owning service or application | `services/shipping-service` |
 | Priority | P1 |
@@ -1269,7 +1269,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-061 |
-| Status | ⬜ Not started |
+| Status | 🟡 In progress — Fake carrier (local/test only) and HMAC-signed webhook POST /v1/carrier-events; the same webhook 8 times in parallel publishes once; status only moves forward. IT 16/16, security-reviewer approve (comments fixed), dispatch and delivery in the live E2E 2026-12-21. A real carrier and the delivery address are not part of it. Finished; stays open only until CF-060 is done |
 | Epic / feature | CF-EPIC-10 / F-17 Shipments |
 | Owning service or application | `services/shipping-service` |
 | Priority | P2 |

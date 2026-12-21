@@ -41,7 +41,7 @@ R = does the work, A = accountable for correctness, C = consulted (contract), I 
 | order-service | `order_db` | customer_order, order_line, saga_instance, idempotency_key, outbox, inbox | — |
 | inventory-service | `inventory_db` | stock_item, reservation, product_projection, outbox, inbox | — |
 | payment-service | `payment_db` | payment, payment_attempt, outbox, inbox | — |
-| shipping-service | `shipping_db` | shipment, tracking_event, outbox, inbox | — |
+| shipping-service | `shipping_db` | shipment, shipment_line, outbox, inbox | — |
 | notification-service | `notification_db` | notification, template, delivery_log, inbox | — |
 
 Details: [database-ownership.md](database-ownership.md). Per-service definitions:

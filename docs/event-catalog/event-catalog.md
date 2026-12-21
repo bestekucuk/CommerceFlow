@@ -4,7 +4,8 @@ Status:
 - **Implemented end to end** (tests and live E2E): ProductCreated (product → inventory) and
   the order saga: ReserveInventory, ReleaseInventory, AuthorizePayment, VoidPayment (order →
   inventory/payment), StockReserved, StockReservationFailed, StockReleased, PaymentAuthorized,
-  PaymentFailed, PaymentVoided (→ order), OrderConfirmed (order → inventory).
+  PaymentFailed, PaymentVoided (→ order), OrderConfirmed (order → inventory, shipping), and the shipment facts
+  ShipmentCreated, ShipmentDispatched, ShipmentDelivered (shipping → order; fake carrier).
 - **Produced without a consumer yet:** OrderCreated, OrderRejected (for notification-service).
 - All other events are **planned** definitions. The summary table used by tooling is in [README.md](README.md).
 
@@ -293,38 +294,63 @@ refundedAt: ts
 
 | Aspect | Value |
 |---|---|
+| Status | **Implemented** — `contracts/events/shipment/ShipmentCreated.v1.avsc`; shipping-service → order-service (CF-060) |
 | Producer | shipping-service (after `OrderConfirmed`) |
-| Consumers | order-service (order status) |
+| Consumers | order-service (records shipment progress; the order status does not change) |
 | Topic | `cf.shipment.events.v1` |
 | Aggregate key | `orderId` (keeps shipment facts ordered with the order) |
 | Version | v1 |
 | Delivery | at-least-once, ordered per order |
-| Idempotency | inbox; natural: one shipment reference per order |
-| Failure handling | default |
+| Idempotency | inbox `(eventId, order-service.shipment)`; natural: forward-only shipment status (CREATED → DISPATCHED → DELIVERED), one shipment id per order. Producer: one shipment per `orderId`, so a repeated `OrderConfirmed` publishes nothing |
+| Failure handling | default; `cf.shipment.events.v1.order-service.dlt` |
 
 ```text
 orderId: uuid
 shipmentId: uuid
 carrier: string?              # null until a carrier is assigned
+trackingNumber: string?       # null until a carrier is assigned
 ```
 
-### 2.14 ShipmentDelivered
+### 2.14 ShipmentDispatched
 
 | Aspect | Value |
 |---|---|
+| Status | **Implemented** — `contracts/events/shipment/ShipmentDispatched.v1.avsc`; shipping-service → order-service (CF-061) |
 | Producer | shipping-service (carrier tracking) |
-| Consumers | order-service (complete order), notification-service |
+| Consumers | order-service (records shipment progress), notification-service (planned, CF-063) |
 | Topic | `cf.shipment.events.v1` |
 | Aggregate key | `orderId` |
 | Version | v1 |
 | Delivery | at-least-once, ordered per order |
-| Idempotency | inbox; natural: status update only if not already `DELIVERED` |
-| Failure handling | default; carrier webhooks may arrive late or twice — shipping deduplicates before publishing |
+| Idempotency | inbox `(eventId, order-service.shipment)`; natural: forward-only shipment status (CREATED → DISPATCHED → DELIVERED) |
+| Failure handling | default; `cf.shipment.events.v1.<consumer>.dlt`. Carrier messages may arrive late or twice — shipping deduplicates before publishing |
 
 ```text
 orderId: uuid
 shipmentId: uuid
-deliveredAt: ts
+carrier: string
+trackingNumber: string
+dispatchedAt: ts              # time the carrier reported; equals the delivery time when only the delivery was reported
+```
+
+### 2.15 ShipmentDelivered
+
+| Aspect | Value |
+|---|---|
+| Status | **Implemented** — `contracts/events/shipment/ShipmentDelivered.v1.avsc`; shipping-service → order-service (CF-061) |
+| Producer | shipping-service (carrier tracking) |
+| Consumers | order-service (records shipment progress; the order status does not change), notification-service (planned, CF-063) |
+| Topic | `cf.shipment.events.v1` |
+| Aggregate key | `orderId` |
+| Version | v1 |
+| Delivery | at-least-once, ordered per order |
+| Idempotency | inbox `(eventId, order-service.shipment)`; natural: forward-only shipment status (CREATED → DISPATCHED → DELIVERED) |
+| Failure handling | default; `cf.shipment.events.v1.<consumer>.dlt`. Carrier messages may arrive late or twice — shipping deduplicates before publishing. If the carrier reports only the delivery, shipping publishes ShipmentDispatched first, then this event |
+
+```text
+orderId: uuid
+shipmentId: uuid
+deliveredAt: ts               # time the carrier reported
 ```
 
 ## 3. Further planned events (summary)
@@ -340,7 +366,6 @@ their schemas are written.
 | OrderRejected | order-service | orderId | Saga ended without confirmation (stock or payment failed, timeout). **Schema v1 written**: `orderId`, `reason` enum RejectionReason { OUT_OF_STOCK, PAYMENT_FAILED, TIMEOUT, UNKNOWN } |
 | StockLevelChanged | inventory-service | sku | Availability for the catalog read model |
 | PaymentVoided | payment-service | orderId | Reply to `VoidPayment` (also when nothing was authorized). **Schema v1, implemented**: `orderId`, `paymentId?` (null when no authorization was ever held: no payment yet, or the payment was declined). A void that arrives before any authorization is remembered; a later AuthorizePayment is answered with PaymentFailed |
-| ShipmentDispatched | shipping-service | orderId | Parcel handed to carrier |
 
 ## 4. Saga commands
 
@@ -365,6 +390,7 @@ triggered the command. Schemas live in the handler's folder (`contracts/events/i
 ## 5. Open points
 
 - How shipping-service obtains the delivery address (API call to customer-service, or an
-  address snapshot in `OrderConfirmed`; the latter puts personal data in Kafka).
+  address snapshot in `OrderConfirmed`; the latter puts personal data in Kafka). Still open:
+  the fake carrier (CF-061) needs no address; a real carrier does.
 - Payment capture timing (at confirmation or at dispatch) — CF-016.
 - Reservation expiry duration and commit semantics — inventory design.

@@ -25,7 +25,7 @@ Status: **planned**. No database, role or init script exists yet
 | `order_db` | order-service | order_* | customer_order, order_line, saga_instance | order_history_view (own events) | outbox, inbox, idempotency_key |
 | `inventory_db` | inventory-service | inventory_* | stock_item, reservation | product_projection | outbox, inbox |
 | `payment_db` | payment-service | payment_* | payment, payment_attempt | — | outbox, inbox, idempotency_key |
-| `shipping_db` | shipping-service | shipping_* | shipment, tracking_event | order_projection (OrderConfirmed) | outbox, inbox |
+| `shipping_db` | shipping-service | shipping_* | shipment, shipment_line (implemented) | — | outbox, inbox |
 | `notification_db` | notification-service | notification_* | notification, template, delivery_log | contact_projection (Customer* events) | inbox |
 
 Table lists are a starting design; each service's `database-engineer` task finalises

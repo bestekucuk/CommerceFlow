@@ -58,8 +58,8 @@ flowchart LR
         CF042["CF-042<br/>DLT replay tool"]:::todo
         CF049["CF-049<br/>inventory-service: commit reservation "]:::wip
         CF059["CF-059<br/>Stuck-saga metric and saga status endp"]:::wip
-        CF060["CF-060<br/>shipping-service: shipment from OrderC"]:::todo
-        CF061["CF-061<br/>shipping-service: carrier adapter stub"]:::todo
+        CF060["CF-060<br/>shipping-service: shipment from OrderC"]:::wip
+        CF061["CF-061<br/>shipping-service: carrier adapter stub"]:::wip
         CF062["CF-062<br/>Cancel a confirmed order (OrderCancell"]:::todo
         CF063["CF-063<br/>notification-service: email notificati"]:::todo
     end

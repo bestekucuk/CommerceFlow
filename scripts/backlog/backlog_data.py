@@ -289,12 +289,14 @@ task("CF-049", "F-12", 7, "inventory-service: commit reservation on OrderConfirm
      "Committed reservations never expire; unconfirmed ones expire and release.", ["Confirmed order stock never released by expiry"],
      "golang-backend-engineer", ["saga-pattern", "transaction-management"], ["expiry job test"], ["code-review approve"],
      evidence="commit on OrderConfirmed and expiry loop (StockReleased EXPIRED): unit + IT; stock committed with the real saga in the live E2E order_saga_e2e_test.go 2026-12-18")
-task("CF-060", "F-17", 7, "shipping-service: shipment from OrderConfirmed", "services/shipping-service", "P1", ["CF-010"], "Not started",
+task("CF-060", "F-17", 7, "shipping-service: shipment from OrderConfirmed", "services/shipping-service", "P1", ["CF-010"], "In progress",
      "Consume OrderConfirmed, create shipment, publish ShipmentCreated.", ["One shipment per order"],
-     "golang-backend-engineer", ["idempotent-consumer", "transactional-outbox"], ["consumer integration test"], ["code-review approve"])
-task("CF-061", "F-17", 7, "shipping-service: carrier adapter stub and tracking events", "services/shipping-service", "P2", ["CF-060"], "Not started",
+     "golang-backend-engineer", ["idempotent-consumer", "transactional-outbox"], ["consumer integration test"], ["code-review approve"],
+     evidence="inbox + unique order_id: one shipment per order under duplicates, 8 parallel events and a consumer joining mid-retry; ShipmentCreated via outbox; order-service shows the shipment. IT 16/16, code review approve (comments fixed), live E2E TestOrderSaga_MVP 2026-12-21. Finished; stays open only until CF-010 is done")
+task("CF-061", "F-17", 7, "shipping-service: carrier adapter stub and tracking events", "services/shipping-service", "P2", ["CF-060"], "In progress",
      "Carrier ACL (stub), ShipmentDispatched/ShipmentDelivered with webhook dedupe.", ["Duplicate webhook publishes once"],
-     "golang-backend-engineer", ["domain-driven-design", "secure-backend-development"], ["webhook tests"], ["security-audit approve"])
+     "golang-backend-engineer", ["domain-driven-design", "secure-backend-development"], ["webhook tests"], ["security-audit approve"],
+     evidence="Fake carrier (local/test only) and HMAC-signed webhook POST /v1/carrier-events; the same webhook 8 times in parallel publishes once; status only moves forward. IT 16/16, security-reviewer approve (comments fixed), dispatch and delivery in the live E2E 2026-12-21. A real carrier and the delivery address are not part of it. Finished; stays open only until CF-060 is done")
 task("CF-063", "F-18", 7, "notification-service: email notifications for order lifecycle", "services/notification-service", "P1", ["CF-010", "CF-051"], "Not started",
      "Consumers for order/payment/shipment events, templates, delivery via a local SMTP catcher.",
      ["One email per event and channel", "Non-blocking retries; ordering not required"],

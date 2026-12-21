@@ -64,7 +64,7 @@ flowchart TB
 | order-service | Kotlin, Spring Boot | Orders, saga orchestration, order history | `order_db` | Planned |
 | payment-service | Kotlin, Spring Boot | Payments via provider adapter | `payment_db` | Planned |
 | inventory-service | Go | Stock, reservations | `inventory_db` | Planned |
-| shipping-service | Go | Shipments, carriers | `shipping_db` | Planned |
+| shipping-service | Go | Shipments, carriers | `shipping_db` | Implemented with a fake carrier (CF-060/061) |
 | notification-service | Go | Notification delivery | `notification_db` | Planned |
 | PostgreSQL | PostgreSQL 16 | One database per service | — | Planned |
 | Redis | Redis | Caches and read models | per-service key prefixes | Planned |
