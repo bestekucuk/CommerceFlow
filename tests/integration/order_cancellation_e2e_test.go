@@ -123,10 +123,10 @@ func endOffsets(ctx context.Context, t *testing.T, cl *kgo.Client, topics []stri
 	return ends
 }
 
-// eventCounts reads the topics from the start up to their current end and counts, per
-// "<topic> <eventType>", the records with the order id as key. It does not wait for anything:
-// call it after the outcome (or a sentinel) was seen.
-func eventCounts(t *testing.T, orderID string, topics ...string) map[string]int {
+// orderRecords reads the topics from the start up to their current end and returns the records
+// with the order id as key. It does not wait for anything: call it after the outcome (or a
+// sentinel) was seen.
+func orderRecords(t *testing.T, orderID string, topics ...string) []*kgo.Record {
 	t.Helper()
 	cl, err := kgo.NewClient(kgo.SeedBrokers(brokers...), kgo.ConsumeTopics(topics...),
 		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()))
@@ -153,7 +153,7 @@ func eventCounts(t *testing.T, orderID string, topics ...string) map[string]int 
 		}
 		return n
 	}
-	counts := map[string]int{}
+	var out []*kgo.Record
 	for open() > 0 {
 		if ctx.Err() != nil {
 			t.Fatalf("reading %v up to their end offsets timed out", topics)
@@ -163,16 +163,26 @@ func eventCounts(t *testing.T, orderID string, topics ...string) map[string]int 
 		pollCancel()
 		fetches.EachRecord(func(r *kgo.Record) {
 			if string(r.Key) == orderID {
-				for _, h := range r.Headers {
-					if h.Key == "eventType" {
-						counts[r.Topic+" "+string(h.Value)]++
-					}
-				}
+				out = append(out, r)
 			}
 			if r.Offset+1 >= ends[r.Topic][r.Partition] {
 				delete(pending[r.Topic], r.Partition)
 			}
 		})
+	}
+	return out
+}
+
+// eventCounts counts, per "<topic> <eventType>", the records of orderRecords.
+func eventCounts(t *testing.T, orderID string, topics ...string) map[string]int {
+	t.Helper()
+	counts := map[string]int{}
+	for _, r := range orderRecords(t, orderID, topics...) {
+		for _, h := range r.Headers {
+			if h.Key == "eventType" {
+				counts[r.Topic+" "+string(h.Value)]++
+			}
+		}
 	}
 	return counts
 }

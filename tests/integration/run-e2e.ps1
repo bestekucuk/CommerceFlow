@@ -13,6 +13,8 @@
   TestOrderCancellation (CF-062) also needs order-service with the cancellation API and the CF-062
   versions of shipping, payment and inventory. The staff client created here carries order-admin, which
   cancelling other customers' orders needs. Run it alone with -Run TestOrderCancellation.
+  TestNotificationMails (CF-063) also needs Mailpit and notification-service (E2E_MAILPIT_URL, default
+  http://mailpit:8025). The e-mail of client -a is unique per run, so no change to the clients was needed.
 .EXAMPLE
   powershell -File tests/integration/run-e2e.ps1
 #>

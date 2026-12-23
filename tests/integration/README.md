@@ -13,6 +13,7 @@ Tests that cover a single service live inside that service's folder.
 | `order_saga_e2e_test.go` | the MVP sales flow with every service real: product → stock count → price → quote → order → saga → `CONFIRMED` and stock committed; `OrderConfirmed` → shipping-service (fake carrier, `FAKE_CARRIER_STEP=10s`) → `ShipmentCreated`/`Dispatched`/`Delivered` → order-service, so `GET /v1/orders/{id}` shows `shipment.status` `DELIVERED` with carrier and tracking number (deadline 90 s, expected ~25 s); one trace across order, inventory, payment and shipping; payment declined → stock released, `REJECTED`, no shipment; out of stock → `REJECTED`, no shipment | `e2e` |
 | `customer_e2e_test.go` | first sign-in with a Keycloak token → customer-service (profile + outbox) → Debezium → `CustomerRegistered` on `cf.customer.events.v1` with id and e-mail only; repeated sign-in, address book, no access for anonymous callers or another customer | `e2e` |
 | `order_cancellation_e2e_test.go` | CF-062 / ADR-0016, cancelling a confirmed order with every service real: `POST /v1/orders/{id}/cancellation` → `OrderCancellationRequested` → shipping-service decides under the shipment lock → `ShipmentCancelled` → order `CANCELLED` + `OrderCancelled` → `PaymentRefunded` and `StockReleased(ORDER_CANCELLED)`. Cases (run side by side, each with its own products and orders): cancelled before dispatch; repeated request; refused after dispatch; not confirmed; access rules; unknown and malformed ids | `e2e` |
+| `notification_e2e_test.go` | CF-063, order mails on the Compose stack: customer-service registers the signed-in customer (client `-a`) → notification-service consumes order, payment, shipment and customer events → plain-text mail through SMTP to Mailpit, whose API (`http://mailpit:8025`) the tests read. Cases: customer order to delivery; rejected order; cancelled order; the same real event published again; guest order (no mail yet); content of every mail | `e2e` |
 
 ### Order cancellation cases
 
@@ -36,6 +37,31 @@ or cancellation `REFUSED`) the case places a new order, at most three times, ins
 timing. The exact race between request and dispatch is covered by the service tests of order-service and
 shipping-service, where it can be forced. Absence is shown with a sentinel or a condition (`DELIVERED`)
 and then by reading the topics up to their end offsets, never with a fixed sleep.
+
+
+### Order mail cases
+
+Need Mailpit and notification-service running (CF-063, profile `apps`), plus customer-service.
+Run with `-Run TestNotificationMails`. Expected run time about 1 minute (cases run in parallel; the
+longest chain is a delivered order at two carrier steps of 10 s, then a sentinel order).
+
+Mails are matched to their order by what they contain: the subject ends in `(order <first 8
+characters of the order id>)`. Signed-in customers only: `run-e2e.ps1` creates client `-a` with a
+unique e-mail address per run (`<client>@example.com`), registered through customer-service by the
+test, so mails of different runs never mix. The address typed at checkout is a different, unique one.
+Guests get no mail yet.
+
+| Case | How it proves its claim |
+|---|---|
+| 1 customer order to delivery | The mails of the order are exactly `Order confirmed`, `Your order is on its way`, `Your order has been delivered`, each with the account address as only recipient (no Cc, Bcc) and none to the address typed at checkout. The confirmed mail names the SKU, quantity, unit price and `Total: 200.00 TRY`; the dispatched mail carries the carrier and tracking number the order API shows |
+| 2 rejected (payment declined) | Exactly one `Order could not be completed` mail with the payment reason. Absence of a second mail: a later sentinel (an out-of-stock rejection) is awaited first, then the mails of the first order are counted again |
+| 3 cancelled | Exactly `Order confirmed`, `Order cancelled`, `Refund issued` (the amount in the refund mail is `Amount: 200.00 TRY`). No dispatched mail: after the three arrived, a fresh order is waited on until the fake carrier has dispatched it (sentinel), then the mails are counted again |
+| 4 same event again | After the three mails, the real `OrderConfirmed` and `ShipmentDelivered` records of the order are read from their topics and produced again with the same key, value and headers (same event id). A later sentinel order (customer, mailed through delivered) is awaited, then the order still has exactly three mails |
+| 5 guest order | A guest order is placed with its own unique address and delivered. The same sentinel as in case 4 (placed after the guest's delivery) is awaited, then: no mail names the guest order and none went to the guest address |
+| 6 content | Every mail of every case is checked: exactly one recipient, subject and body without the full order id (with or without dashes), without `://`, `www.` or `href=` |
+
+Cases 1, 4 and 5 and the sentinel are one flow (`delivery, duplicate event, guest order`), so one
+sentinel order serves two claims. Absence is never shown with a sleep.
 
 ## Running
 
