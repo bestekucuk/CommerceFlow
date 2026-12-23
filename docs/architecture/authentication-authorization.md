@@ -49,7 +49,7 @@ point. Other customers' resources return 404.
 | `catalog-admin` | product-service writes | in use |
 | `pricing-admin` | pricing-service writes | in use |
 | `inventory-admin` | stock counts | in use |
-| `order-admin` | order reads and cancellation for all customers (CF-062) | in use in order-service, no page yet (CF-067) |
+| `order-admin` | order reads and cancellation for all customers (CF-062) | in use |
 | `shipping-admin` | shipment management | planned |
 | `support` | read-only access across contexts via the BFF | planned |
 

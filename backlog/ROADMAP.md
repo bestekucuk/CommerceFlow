@@ -3,7 +3,7 @@
 Status legend: ✅ Done = verified in this repository (evidence given) · 🟡 In progress · ⛔ Blocked · ⬜ Not started.
 Generated from one data source; IDs `CF-0xx` keep the numbers already used in `docs/`. Snapshot: 2026-11-12.
 
-83 tasks — ✅ Done: 16, 🟡 In progress: 27, ⛔ Blocked: 0, ⬜ Not started: 40
+83 tasks — ✅ Done: 18, 🟡 In progress: 29, ⛔ Blocked: 0, ⬜ Not started: 36
 
 Phases are ordered by dependency, not by calendar; no dates are committed. The vertical slice (phases 3–7) is prioritised over breadth.
 
@@ -13,7 +13,7 @@ Phases are ordered by dependency, not by calendar; no dates are committed. The v
 | 2. Claude Code framework | Claude works safely: agents, skills, workflows and guardrail hooks. | 4 | 3 | 🟡 In progress |
 | 3. Local infrastructure | Local stack with per-service databases, Kafka, Debezium and observability, verified healthy; CDC verified end to end. | 4 | 2 | 🟡 In progress |
 | 4. Product Service and CDC | **Vertical slice part 1**: product created via API reaches Kafka through outbox + Debezium with valid Avro; contract compatibility checks exist. | 5 | 3 | 🟡 In progress |
-| 5. Inventory and Customer | Inventory and pricing consume product events idempotently; customer profile exists. | 7 | 2 | 🟡 In progress |
+| 5. Inventory and Customer | Inventory and pricing consume product events idempotently; customer profile exists. | 7 | 4 | 🟡 In progress |
 | 6. Order and Payment | Orders can be created against a quote; payment handles authorization and void. | 6 | 0 | 🟡 In progress |
 | 7. Saga and asynchronous workflows | **Vertical slice part 2**: order saga confirms, compensates and times out correctly; shipping and notifications react. | 10 | 0 | 🟡 In progress |
 | 8. Admin Dashboard | Staff manage catalog, prices and orders through the admin BFF with real identity. | 6 | 0 | 🟡 In progress |
@@ -79,8 +79,8 @@ Inventory and pricing consume product events idempotently; customer profile exis
 | [CF-048](TASKS.md#cf-048) | inventory-service: ReserveInventory / ReleaseInventory handlers | `services/inventory-service` | P0 | ✅ Done |
 | [CF-052](TASKS.md#cf-052) | pricing-service: prices with ETag and ProductPriceChanged | `services/pricing-service` | P0 | 🟡 In progress |
 | [CF-047](TASKS.md#cf-047) | inventory-service: stock adjustment API | `services/inventory-service` | P1 | 🟡 In progress |
-| [CF-050](TASKS.md#cf-050) | customer-service: profile and address API | `services/customer-service` | P1 | ⬜ Not started |
-| [CF-051](TASKS.md#cf-051) | customer-service: CustomerRegistered / CustomerContactChanged | `services/customer-service` | P1 | ⬜ Not started |
+| [CF-050](TASKS.md#cf-050) | customer-service: profile and address API | `services/customer-service` | P1 | ✅ Done |
+| [CF-051](TASKS.md#cf-051) | customer-service: CustomerRegistered / CustomerContactChanged | `services/customer-service` | P1 | ✅ Done |
 | [CF-094](TASKS.md#cf-094) | Outbox and inbox retention jobs | `services/*` | P1 | ⬜ Not started |
 
 ## Phase 6 — Order and Payment
@@ -124,7 +124,7 @@ Staff manage catalog, prices and orders through the admin BFF with real identity
 | [CF-068](TASKS.md#cf-068) | JWT resource server in every service | `services/*` | P0 | 🟡 In progress |
 | [CF-064](TASKS.md#cf-064) | admin-web: login and role-gated routes | `apps/admin-web` | P1 | ⬜ Not started |
 | [CF-066](TASKS.md#cf-066) | admin-web: catalog and price management | `apps/admin-web` | P1 | 🟡 In progress |
-| [CF-067](TASKS.md#cf-067) | admin-web: orders and saga status | `apps/admin-web` | P2 | ⬜ Not started |
+| [CF-067](TASKS.md#cf-067) | admin-web: orders and saga status | `apps/admin-web` | P2 | 🟡 In progress |
 
 ## Phase 9 — Storefront
 
@@ -136,7 +136,7 @@ Customers browse, check out and track orders.
 | [CF-015](TASKS.md#cf-015) | Decide catalog read model ownership | `docs` | P1 | ⬜ Not started |
 | [CF-072](TASKS.md#cf-072) | Catalog read model | `per CF-015` | P1 | ⬜ Not started |
 | [CF-073](TASKS.md#cf-073) | storefront-web: browse and product detail | `apps/storefront-web` | P1 | 🟡 In progress |
-| [CF-075](TASKS.md#cf-075) | storefront-web: order history | `apps/storefront-web` | P2 | ⬜ Not started |
+| [CF-075](TASKS.md#cf-075) | storefront-web: order history | `apps/storefront-web` | P2 | 🟡 In progress |
 
 ## Phase 10 — Complete testing
 
@@ -192,7 +192,7 @@ Per-component CI/CD, Helm/Kubernetes, Terraform, DR and retention ready for a fi
 ## Recommended next executable task
 
 1. **[CF-005](TASKS.md#cf-005) — finish verifying the local stack** (files are written; the first start was interrupted by a Docker Engine error). Restart Docker Desktop, then `infrastructure/scripts/up.ps1` and `health.ps1`. It unblocks 53 tasks, including the CDC verification [CF-037](TASKS.md#cf-037).
-2. In parallel, without Docker: **[CF-002](TASKS.md#cf-002) — v1 Avro schemas** (`/create-domain-event`, agent `event-driven-engineer`). It is P0, all its dependencies are done, and it unblocks 14 tasks on the vertical slice.
+2. In parallel, without Docker: **[CF-002](TASKS.md#cf-002) — v1 Avro schemas** (`/create-domain-event`, agent `event-driven-engineer`). It is P0, all its dependencies are done, and it unblocks 12 tasks on the vertical slice.
 3. Then **[CF-003](TASKS.md#cf-003)** (codegen) and **[CF-043](TASKS.md#cf-043)** (product API) to complete phase 4 inputs.
 
-Also ready: [CF-052](TASKS.md#cf-052), [CF-065](TASKS.md#cf-065), [CF-057](TASKS.md#cf-057), [CF-050](TASKS.md#cf-050), [CF-015](TASKS.md#cf-015), [CF-038](TASKS.md#cf-038), [CF-047](TASKS.md#cf-047), [CF-020](TASKS.md#cf-020), [CF-019](TASKS.md#cf-019), [CF-014](TASKS.md#cf-014), [CF-012](TASKS.md#cf-012), [CF-042](TASKS.md#cf-042), [CF-016](TASKS.md#cf-016), [CF-026](TASKS.md#cf-026), [CF-094](TASKS.md#cf-094), [CF-004](TASKS.md#cf-004), [CF-039](TASKS.md#cf-039), [CF-036](TASKS.md#cf-036).
+Also ready: [CF-052](TASKS.md#cf-052), [CF-065](TASKS.md#cf-065), [CF-057](TASKS.md#cf-057), [CF-015](TASKS.md#cf-015), [CF-038](TASKS.md#cf-038), [CF-047](TASKS.md#cf-047), [CF-020](TASKS.md#cf-020), [CF-019](TASKS.md#cf-019), [CF-014](TASKS.md#cf-014), [CF-012](TASKS.md#cf-012), [CF-042](TASKS.md#cf-042), [CF-016](TASKS.md#cf-016), [CF-026](TASKS.md#cf-026), [CF-094](TASKS.md#cf-094), [CF-004](TASKS.md#cf-004), [CF-039](TASKS.md#cf-039), [CF-036](TASKS.md#cf-036).

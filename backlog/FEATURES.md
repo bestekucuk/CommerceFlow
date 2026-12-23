@@ -14,7 +14,7 @@ Generated from one data source; IDs `CF-0xx` keep the numbers already used in `d
 | F-07 Local CDC pipeline | CF-EPIC-03 | [CF-037](TASKS.md#cf-037) | ✅ Done |
 | F-08 Product catalog API | CF-EPIC-04 | [CF-043](TASKS.md#cf-043) | ✅ Done |
 | F-09 Product events via CDC (vertical slice) | CF-EPIC-04 | [CF-044](TASKS.md#cf-044), [CF-045](TASKS.md#cf-045) | ✅ Done |
-| F-10 Customer profile | CF-EPIC-05 | [CF-050](TASKS.md#cf-050), [CF-051](TASKS.md#cf-051) | ⬜ Not started |
+| F-10 Customer profile | CF-EPIC-05 | [CF-050](TASKS.md#cf-050), [CF-051](TASKS.md#cf-051) | ✅ Done |
 | F-11 Stock projection and adjustments | CF-EPIC-06 | [CF-046](TASKS.md#cf-046), [CF-047](TASKS.md#cf-047), [CF-094](TASKS.md#cf-094) | 🟡 In progress |
 | F-12 Reservations for the saga | CF-EPIC-06 | [CF-048](TASKS.md#cf-048), [CF-049](TASKS.md#cf-049) | 🟡 In progress |
 | F-13 Prices and quotes | CF-EPIC-07 | [CF-052](TASKS.md#cf-052), [CF-053](TASKS.md#cf-053) | 🟡 In progress |

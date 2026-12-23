@@ -3,7 +3,7 @@
 Status legend: ✅ Done = verified in this repository (evidence given) · 🟡 In progress · ⛔ Blocked · ⬜ Not started.
 Generated from one data source; IDs `CF-0xx` keep the numbers already used in `docs/`. Snapshot: 2026-11-12.
 
-83 tasks — ✅ Done: 16, 🟡 In progress: 27, ⛔ Blocked: 0, ⬜ Not started: 40
+83 tasks — ✅ Done: 18, 🟡 In progress: 29, ⛔ Blocked: 0, ⬜ Not started: 36
 
 Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 
@@ -726,7 +726,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-050 |
-| Status | ⬜ Not started |
+| Status | ✅ Done — GET/PUT/POST /v1/customers/me and address book, id only from the token; unit 21, IT 9 (Testcontainers) incl. foreign address 404, 8 parallel address writes, 413 body limit; code review and security audit findings fixed; E2E TestCustomerRegistersOnFirstSignIn and browser check on 2026-12-21 |
 | Epic / feature | CF-EPIC-05 / F-10 Customer profile |
 | Owning service or application | `services/customer-service` |
 | Priority | P1 |
@@ -756,11 +756,11 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-051 |
-| Status | ⬜ Not started |
+| Status | ✅ Done — needed only the customer events of CF-002 (dependency narrowed 2026-12-23). CustomerRegistered / CustomerContactChanged via outbox with customerId and email only; failure after the outbox write rolls back (IT); event read from Kafka after Debezium in the E2E test 2026-12-21; security audit done. E-mail is unverified locally: to settle before real mail is sent |
 | Epic / feature | CF-EPIC-05 / F-10 Customer profile |
 | Owning service or application | `services/customer-service` |
 | Priority | P1 |
-| Dependencies | [CF-050](TASKS.md#cf-050), [CF-002](TASKS.md#cf-002) |
+| Dependencies | [CF-050](TASKS.md#cf-050) |
 | Required agent | `kotlin-backend-engineer` |
 | Required skills | `transactional-outbox`, `create-domain-event` |
 
@@ -1450,7 +1450,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-067 |
-| Status | ⬜ Not started |
+| Status | 🟡 In progress — order list and detail for order-admin, read-only proxy; component tests, code review findings fixed, tried in the browser on 2026-12-21. Open: cancellation button (CF-062), Pact consumer test (CF-017) |
 | Epic / feature | CF-EPIC-13 / F-21 Admin access and management screens |
 | Owning service or application | `apps/admin-web` |
 | Priority | P2 |
@@ -1601,7 +1601,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-075 |
-| Status | ⬜ Not started |
+| Status | 🟡 In progress — /orders with keyset load more, own orders only; component tests, code review findings fixed, tried in the browser on 2026-12-21. Open: Pact consumer test (no Pact in the app, CF-017) |
 | Epic / feature | CF-EPIC-14 / F-23 Checkout and order tracking |
 | Owning service or application | `apps/storefront-web` |
 | Priority | P2 |

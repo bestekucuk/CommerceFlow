@@ -222,14 +222,16 @@ task("CF-048", "F-12", 5, "inventory-service: ReserveInventory / ReleaseInventor
      "golang-backend-engineer", ["saga-pattern", "transaction-management", "idempotent-consumer"],
      ["concurrency test on last unit", "duplicate command test"], ["code-review approve"],
      evidence="needed only the inventory messages of CF-002 (dependency narrowed 2026-11-13). Reserve/Release via inbox + row locks + outbox replies; IT: 12 concurrent orders for 3 units -> no oversell, duplicate command -> one effect, empty release replies; live E2E with registry-pinned schema; code review approve-with-comments, all findings fixed and retested 2026-11-13")
-task("CF-050", "F-10", 5, "customer-service: profile and address API", "services/customer-service", "P1", ["CF-032"], "Not started",
+task("CF-050", "F-10", 5, "customer-service: profile and address API", "services/customer-service", "P1", ["CF-032"], "Done",
      "Customer profile and addresses with object-level authorization.",
      ["Customer reads and edits only own profile"], "kotlin-backend-engineer", ["create-api", "secure-backend-development"],
-     ["API integration tests", "authZ negative tests"], ["code-review approve"])
-task("CF-051", "F-10", 5, "customer-service: CustomerRegistered / CustomerContactChanged", "services/customer-service", "P1", ["CF-050", "CF-002"], "Not started",
+     ["API integration tests", "authZ negative tests"], ["code-review approve"],
+     evidence="GET/PUT/POST /v1/customers/me and address book, id only from the token; unit 21, IT 9 (Testcontainers) incl. foreign address 404, 8 parallel address writes, 413 body limit; code review and security audit findings fixed; E2E TestCustomerRegistersOnFirstSignIn and browser check on 2026-12-21")
+task("CF-051", "F-10", 5, "customer-service: CustomerRegistered / CustomerContactChanged", "services/customer-service", "P1", ["CF-050"], "Done",
      "Publish customer facts via outbox; minimal personal data in events.",
      ["Events contain only fields notification needs"], "kotlin-backend-engineer", ["transactional-outbox", "create-domain-event"],
-     ["outbox integration test"], ["security-audit on PII fields"])
+     ["outbox integration test"], ["security-audit on PII fields"],
+     evidence="needed only the customer events of CF-002 (dependency narrowed 2026-12-23). CustomerRegistered / CustomerContactChanged via outbox with customerId and email only; failure after the outbox write rolls back (IT); event read from Kafka after Debezium in the E2E test 2026-12-21; security audit done. E-mail is unverified locally: to settle before real mail is sent")
 task("CF-052", "F-13", 5, "pricing-service: prices with ETag and ProductPriceChanged", "services/pricing-service", "P0", ["CF-045"], "In progress",
      "Consume ProductCreated, manage prices (PUT with If-Match), publish ProductPriceChanged.",
      ["412 on stale ETag", "One ProductPriceChanged per committed change"], "kotlin-backend-engineer",
@@ -331,9 +333,10 @@ task("CF-066", "F-21", 8, "admin-web: catalog and price management", "apps/admin
      "Paginated product list, product edit, price edit with ETag conflict handling.", ["412 shows conflict dialog"], "frontend-engineer",
      ["admin-dashboard-development", "contract-testing"], ["component tests", "Pact consumer tests"], ["code-review approve"],
      evidence="product list, create product, price and stock editors with 412/428/409 handling, generated API types; 25 component tests, checked in the browser against the real services 2026-12-18. Staff sign-in and role-gated editors (interim, ADR-0015). Open: login through the BFF (CF-064), product edit, Pact, code review")
-task("CF-067", "F-21", 8, "admin-web: orders and saga status", "apps/admin-web", "P2", ["CF-064", "CF-059"], "Not started",
+task("CF-067", "F-21", 8, "admin-web: orders and saga status", "apps/admin-web", "P2", ["CF-064", "CF-059"], "In progress",
      "Order list, order detail with saga state, cancellation with confirmation.", ["Destructive action confirmed"],
-     "frontend-engineer", ["admin-dashboard-development"], ["component tests", "Pact consumer tests"], ["code-review approve"])
+     "frontend-engineer", ["admin-dashboard-development"], ["component tests", "Pact consumer tests"], ["code-review approve"],
+     evidence="order list and detail for order-admin, read-only proxy; component tests, code review findings fixed, tried in the browser on 2026-12-21. Open: cancellation button (CF-062), Pact consumer test (CF-017)")
 
 # ---------------------------------------------------------------- Phase 9
 task("CF-015", "F-22", 9, "Decide catalog read model ownership", "docs", "P1", ["CF-001"], "Not started",
@@ -351,9 +354,10 @@ task("CF-074", "F-23", 9, "storefront-web: checkout and order status", "apps/sto
      "Checkout with idempotency key reuse on retry, 202 handling and status polling.", ["Double click creates one order"],
      "frontend-engineer", ["react-typescript", "playwright-e2e"], ["component tests", "Playwright checkout journey"], ["code-review approve"],
      evidence="checkout with one idempotency key per attempt, status polling, optional sign-in (ADR-0014); 39 unit tests in the app, order placed in the browser against the real services 2026-12-18; asks before an order of an ended session becomes a guest order (CF-068). Open: Playwright journey, code review; after a lost response followed by a new quote a second order is possible")
-task("CF-075", "F-23", 9, "storefront-web: order history", "apps/storefront-web", "P2", ["CF-056", "CF-074"], "Not started",
+task("CF-075", "F-23", 9, "storefront-web: order history", "apps/storefront-web", "P2", ["CF-056", "CF-074"], "In progress",
      "Paginated history of own orders.", ["Only own orders visible"], "frontend-engineer", ["react-typescript"],
-     ["component tests", "Pact consumer test"], ["code-review approve"])
+     ["component tests", "Pact consumer test"], ["code-review approve"],
+     evidence="/orders with keyset load more, own orders only; component tests, code review findings fixed, tried in the browser on 2026-12-21. Open: Pact consumer test (no Pact in the app, CF-017)")
 
 # ---------------------------------------------------------------- Phase 10
 task("CF-022", "F-24", 10, "Architecture tests in every service", "services/*", "P1", ["CF-032"], "Done",

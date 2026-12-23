@@ -60,7 +60,7 @@ flowchart TB
 | admin BFF | Open | Token handler, read composition via service APIs | session store only | Planned (ADR-0010) |
 | product-service | Kotlin, Spring Boot | Catalog | `product_db`, Redis cache | Planned |
 | pricing-service | Kotlin, Spring Boot | Prices, promotions, quotes | `pricing_db`, Redis cache | Planned |
-| customer-service | Kotlin, Spring Boot | Customer profiles | `customer_db` | Planned |
+| customer-service | Kotlin, Spring Boot | Customer profiles | `customer_db` | Implemented |
 | order-service | Kotlin, Spring Boot | Orders, saga orchestration, order history | `order_db` | Planned |
 | payment-service | Kotlin, Spring Boot | Payments via provider adapter | `payment_db` | Planned |
 | inventory-service | Go | Stock, reservations | `inventory_db` | Planned |

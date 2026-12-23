@@ -9,7 +9,7 @@ Generated from one data source; IDs `CF-0xx` keep the numbers already used in `d
 | **CF-EPIC-02** Claude Code Agent Framework | Agents, skills, workflows and hooks that let Claude work safely in the monorepo. | 2 | F-04, F-05 | 3/4 | 🟡 In progress |
 | **CF-EPIC-03** Local Infrastructure | Docker Compose stack: PostgreSQL, Kafka, Debezium, Schema Registry, Redis, observability. | 3 | F-06, F-07 | 2/3 | 🟡 In progress |
 | **CF-EPIC-04** Product Management | Catalog bounded context: products, SKUs, lifecycle, product events. | 4 | F-08, F-09 | 3/3 | ✅ Done |
-| **CF-EPIC-05** Customer Management | Customer profiles, addresses, contact events. | 5 | F-10 | 0/2 | ⬜ Not started |
+| **CF-EPIC-05** Customer Management | Customer profiles, addresses, contact events. | 5 | F-10 | 2/2 | ✅ Done |
 | **CF-EPIC-06** Inventory Management | Stock, reservations, saga participation. | 5, 7 | F-11, F-12 | 2/5 | 🟡 In progress |
 | **CF-EPIC-07** Pricing and Promotions | Prices, price lists, quotes, promotions. | 5, 6 | F-13 | 0/2 | 🟡 In progress |
 | **CF-EPIC-08** Order Management | Order aggregate, order creation, order history, saga orchestration. | 6, 7 | F-14, F-15 | 0/7 | 🟡 In progress |
@@ -57,7 +57,7 @@ Catalog bounded context: products, SKUs, lifecycle, product events.
 
 Customer profiles, addresses, contact events.
 
-- **F-10 Customer profile**: [CF-050](TASKS.md#cf-050) customer-service: profile and address API (⬜ Not started), [CF-051](TASKS.md#cf-051) customer-service: CustomerRegistered / CustomerContactChanged (⬜ Not started)
+- **F-10 Customer profile**: [CF-050](TASKS.md#cf-050) customer-service: profile and address API (✅ Done), [CF-051](TASKS.md#cf-051) customer-service: CustomerRegistered / CustomerContactChanged (✅ Done)
 
 ## CF-EPIC-06 — Inventory Management
 
@@ -108,14 +108,14 @@ Contracts, schema registry, compatibility, outbox/CDC, DLT tooling.
 
 Back-office UI through the admin BFF.
 
-- **F-21 Admin access and management screens**: [CF-024](TASKS.md#cf-024) API gateway and admin BFF (⬜ Not started), [CF-064](TASKS.md#cf-064) admin-web: login and role-gated routes (⬜ Not started), [CF-066](TASKS.md#cf-066) admin-web: catalog and price management (🟡 In progress), [CF-067](TASKS.md#cf-067) admin-web: orders and saga status (⬜ Not started)
+- **F-21 Admin access and management screens**: [CF-024](TASKS.md#cf-024) API gateway and admin BFF (⬜ Not started), [CF-064](TASKS.md#cf-064) admin-web: login and role-gated routes (⬜ Not started), [CF-066](TASKS.md#cf-066) admin-web: catalog and price management (🟡 In progress), [CF-067](TASKS.md#cf-067) admin-web: orders and saga status (🟡 In progress)
 
 ## CF-EPIC-14 — Storefront
 
 Customer UI, catalog read model, checkout.
 
 - **F-22 Catalog browsing**: [CF-015](TASKS.md#cf-015) Decide catalog read model ownership (⬜ Not started), [CF-072](TASKS.md#cf-072) Catalog read model (⬜ Not started), [CF-073](TASKS.md#cf-073) storefront-web: browse and product detail (🟡 In progress)
-- **F-23 Checkout and order tracking**: [CF-074](TASKS.md#cf-074) storefront-web: checkout and order status (🟡 In progress), [CF-075](TASKS.md#cf-075) storefront-web: order history (⬜ Not started)
+- **F-23 Checkout and order tracking**: [CF-074](TASKS.md#cf-074) storefront-web: checkout and order status (🟡 In progress), [CF-075](TASKS.md#cf-075) storefront-web: order history (🟡 In progress)
 
 ## CF-EPIC-15 — Testing and Quality
 

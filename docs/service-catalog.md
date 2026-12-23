@@ -2,8 +2,8 @@
 
 Status (2026-12-21): **product, pricing, inventory, payment, order and shipping-service and both
 web apps implement the sales flow up to delivery** (fake payment and carrier) and run in Compose
-(profile `apps`). customer-service has its API and events (CF-050, CF-051) but is not in Compose
-yet; notification-service is a **buildable scaffold** without business logic. Every component
+(profile `apps`). customer-service keeps the profile and address book (CF-050, CF-051);
+notification-service is a **buildable scaffold** without business logic. Every component
 builds, tests and produces its own Docker image from its own folder.
 
 Architecture view (contexts, responsibilities, databases): `docs/architecture/service-catalog.md`
@@ -16,7 +16,7 @@ and `docs/architecture/service-definitions.md`.
 | product-service | `services/product-service` | Kotlin 2.2, Spring Boot 4.0 | Gradle 8.14.9 wrapper | 8081 | `/actuator/health/liveness` | `/actuator/health/readiness` (incl. DB) | Flyway `V1` outbox | `commerceflow/product-service` |
 | order-service | `services/order-service` | Kotlin, Spring Boot | Gradle wrapper | 8082 | same | same | Flyway `V1` outbox, inbox | `commerceflow/order-service` |
 | payment-service | `services/payment-service` | Kotlin, Spring Boot | Gradle wrapper | 8084 | same | same | Flyway `V1` outbox, inbox | `commerceflow/payment-service` |
-| customer-service | `services/customer-service` | Kotlin, Spring Boot | Gradle wrapper | 8085 | same | same | Flyway `V1` outbox | `commerceflow/customer-service` |
+| customer-service | `services/customer-service` | Kotlin, Spring Boot | Gradle wrapper | 8085 | same | same | Flyway `V1` outbox, `V2` customer, address | `commerceflow/customer-service` |
 | pricing-service | `services/pricing-service` | Kotlin, Spring Boot | Gradle wrapper | 8086 | same | same | Flyway `V1` outbox, inbox | `commerceflow/pricing-service` |
 | inventory-service | `services/inventory-service` | Go 1.26, pgx v5, slog | Go module + Makefile | 8083 | `/healthz` | `/readyz` (DB ping) | golang-migrate `000001` outbox, inbox | `commerceflow/inventory-service` |
 | shipping-service | `services/shipping-service` | Go, pgx, slog | Go module + Makefile | 8087 | `/healthz` | `/readyz` | `000001` outbox, inbox; `000002` shipment | `commerceflow/shipping-service` |
