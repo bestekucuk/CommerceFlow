@@ -37,6 +37,8 @@ var (
 	brokers      = strings.Split(env("E2E_KAFKA_BROKERS", "kafka:29092"), ",")
 	registryURL  = env("E2E_SCHEMA_REGISTRY_URL", "http://schema-registry:8081")
 	tempoURL     = env("E2E_TEMPO_URL", "http://tempo:3200")
+	// "off" for a stack that runs without tracing (infrastructure/production): only the trace checks are left out
+	tracing = env("E2E_TRACING", "on") != "off"
 )
 
 func randomHex(n int) string {
@@ -136,7 +138,7 @@ func TestProductCreatedFlowsFromHTTPToInventory(t *testing.T) {
 	if hdr["eventType"] != "ProductCreated" || hdr["aggregateType"] != "product" || hdr["id"] == "" {
 		t.Fatalf("unexpected headers: %v", hdr)
 	}
-	if !strings.Contains(hdr["traceparent"], traceID) {
+	if tracing && !strings.Contains(hdr["traceparent"], traceID) {
 		t.Fatalf("traceparent header %q does not carry trace %s", hdr["traceparent"], traceID)
 	}
 
@@ -195,6 +197,10 @@ func TestProductCreatedFlowsFromHTTPToInventory(t *testing.T) {
 	t.Logf("stock item ok: %v", stock)
 
 	// 5. one trace spans HTTP request, product-service and the inventory consumer
+	if !tracing {
+		t.Log("trace not checked: E2E_TRACING=off")
+		return
+	}
 	waitFor(t, 60*time.Second, "trace with both services in Tempo", func() bool {
 		r, err := http.Get(tempoURL + "/api/traces/" + traceID)
 		if err != nil {

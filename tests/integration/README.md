@@ -15,6 +15,9 @@ Tests that cover a single service live inside that service's folder.
 | `order_cancellation_e2e_test.go` | CF-062 / ADR-0016, cancelling a confirmed order with every service real: `POST /v1/orders/{id}/cancellation` → `OrderCancellationRequested` → shipping-service decides under the shipment lock → `ShipmentCancelled` → order `CANCELLED` + `OrderCancelled` → `PaymentRefunded` and `StockReleased(ORDER_CANCELLED)`. Cases (run side by side, each with its own products and orders): cancelled before dispatch; repeated request; refused after dispatch; not confirmed; access rules; unknown and malformed ids | `e2e` |
 | `notification_e2e_test.go` | CF-063, order mails on the Compose stack: customer-service registers the signed-in customer (client `-a`) → notification-service consumes order, payment, shipment and customer events → plain-text mail through SMTP to Mailpit, whose API (`http://mailpit:8025`) the tests read. Cases: customer order to delivery; rejected order; cancelled order; the same real event published again; guest order (no mail yet); content of every mail | `e2e` |
 
+A stack without tracing, such as `infrastructure/production/`, is tested with `E2E_TRACING=off`: the
+trace checks are left out, everything else still runs.
+
 ### Order cancellation cases
 
 Needs order-service **with the cancellation API** and the CF-062 versions of shipping, payment and

@@ -15,6 +15,7 @@
   cancelling other customers' orders needs. Run it alone with -Run TestOrderCancellation.
   TestNotificationMails (CF-063) also needs Mailpit and notification-service (E2E_MAILPIT_URL, default
   http://mailpit:8025). The e-mail of client -a is unique per run, so no change to the clients was needed.
+  For a stack without tracing (infrastructure/production) set E2E_TRACING=off: only the trace checks are left out.
 .EXAMPLE
   powershell -File tests/integration/run-e2e.ps1
 #>
@@ -60,7 +61,7 @@ echo 'PASS: storefront tokens carry no staff roles'
     $env:E2E_CLIENT_ID = $client
     $env:E2E_CLIENT_SECRET = $secret
     $filter = if ($Run) { "-run $Run" } else { '' }
-    & docker run --rm --network commerceflow_default -e E2E_CLIENT_ID -e E2E_CLIENT_SECRET `
+    & docker run --rm --network commerceflow_default -e E2E_CLIENT_ID -e E2E_CLIENT_SECRET -e E2E_TRACING `
         -v "${mount}:/repo" -w /repo/tests/integration `
         -v commerceflow-go-mod:/go/pkg/mod -v commerceflow-go-build:/root/.cache/go-build `
         golang:1.26.12 sh -c "go mod tidy && go vet -tags=e2e ./... && go test -tags=e2e -count=1 -v $filter ./..."

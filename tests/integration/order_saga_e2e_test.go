@@ -143,6 +143,10 @@ func TestOrderSaga_MVP(t *testing.T) {
 		t.Logf("order %s shipment %v", id, shipment)
 
 		// one trace across the asynchronous hops
+		if !tracing {
+			t.Log("trace not checked: E2E_TRACING=off")
+			return
+		}
 		var services []string
 		waitFor(t, 60*time.Second, "trace in Tempo", func() bool {
 			r, err := http.Get(tempoURL + "/api/traces/" + traceID)

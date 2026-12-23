@@ -39,6 +39,8 @@ jobs:
       CURL_OPTS: -k
       # the E2E suite waits for delivered parcels
       FAKE_CARRIER_STEP: 10s
+      # the server runs without tracing (compose.yaml)
+      E2E_TRACING: "off"
     steps:
       - uses: actions/checkout@v4
       - name: Install
