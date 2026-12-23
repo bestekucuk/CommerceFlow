@@ -26,7 +26,7 @@ Status: **planned**. No database, role or init script exists yet
 | `inventory_db` | inventory-service | inventory_* | stock_item, reservation | product_projection | outbox, inbox |
 | `payment_db` | payment-service | payment_* | payment, payment_attempt | — | outbox, inbox, idempotency_key |
 | `shipping_db` | shipping-service | shipping_* | shipment, shipment_line (implemented) | — | outbox, inbox |
-| `notification_db` | notification-service | notification_* | notification, template, delivery_log | contact_projection (Customer* events) | inbox |
+| `notification_db` | notification-service | notification_* | notification, activation | customer_contact (Customer* events), order_ref (Order* events) | inbox |
 
 Table lists are a starting design; each service's `database-engineer` task finalises
 them.

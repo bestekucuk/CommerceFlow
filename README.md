@@ -25,7 +25,7 @@ flowchart LR
 
 ## Roadmap
 
-The sales flow works end to end on a local machine: staff add products, prices and stock; customers browse, optionally sign in, and order; stock and a simulated payment are coordinated and undone when something fails. Only signed-in staff can change products, prices and stock. Confirmed orders are shipped by a simulated carrier up to delivery. Next milestones are order cancellation and notifications.
+The sales flow works end to end on a local machine: staff add products, prices and stock; customers browse, optionally sign in, and order; stock and a simulated payment are coordinated and undone when something fails. Only signed-in staff can change products, prices and stock. Confirmed orders are shipped by a simulated carrier up to delivery. An order can be cancelled until its parcel leaves, with a full refund. Signed-in customers get e-mails about their order, caught by a local test mailbox.
 
 ## Engineering guide
 

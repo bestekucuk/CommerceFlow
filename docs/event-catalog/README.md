@@ -1,10 +1,9 @@
 # Event Catalog — index
 
 Status: **ProductCreated and the order saga are implemented** (product, inventory, payment and
-order-service; details in [event-catalog.md](event-catalog.md)). OrderCreated and OrderRejected
-are produced but have no consumer yet. ShipmentCreated, ShipmentDispatched and
-ShipmentDelivered are **implemented** from shipping-service to order-service (CF-060/061);
-notification-service does not consume them yet.
+order-service; details in [event-catalog.md](event-catalog.md)). ShipmentCreated, ShipmentDispatched and
+ShipmentDelivered are **implemented** from shipping-service to order-service (CF-060/061).
+notification-service turns customer, order, refund and shipment events into **e-mail** (CF-063, ADR-0017).
 OrderCancellationRequested, ShipmentCancelled, OrderCancelled and PaymentRefunded are
 **implemented** between order, shipping, payment and inventory-service (CF-062, ADR-0016).
 Every other event below is **planned**.
@@ -45,7 +44,7 @@ are in [event-catalog.md](event-catalog.md).
 | StockReleased | `cf.inventory.events.v1` | inventory | order |
 | StockLevelChanged | `cf.inventory.events.v1` | inventory | catalog read model |
 | PaymentAuthorized | `cf.payment.events.v1` | payment | order |
-| PaymentFailed | `cf.payment.events.v1` | payment | order, notification |
+| PaymentFailed | `cf.payment.events.v1` | payment | order |
 | PaymentVoided | `cf.payment.events.v1` | payment | order |
 | PaymentRefunded | `cf.payment.events.v1` | payment | order, notification |
 | ShipmentCreated | `cf.shipment.events.v1` | shipping | order |

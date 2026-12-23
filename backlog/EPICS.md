@@ -15,7 +15,7 @@ Generated from one data source; IDs `CF-0xx` keep the numbers already used in `d
 | **CF-EPIC-08** Order Management | Order aggregate, order creation, order history, saga orchestration. | 6, 7 | F-14, F-15 | 0/7 | 🟡 In progress |
 | **CF-EPIC-09** Payment Management | Provider adapter, authorization, void, refund. | 6, 7 | F-16 | 0/2 | 🟡 In progress |
 | **CF-EPIC-10** Shipping Management | Shipments, carrier adapter, tracking. | 7 | F-17 | 0/2 | 🟡 In progress |
-| **CF-EPIC-11** Notification Processing | Customer notifications from order, payment and shipment events. | 7 | F-18 | 0/1 | ⬜ Not started |
+| **CF-EPIC-11** Notification Processing | Customer notifications from order, payment and shipment events. | 7 | F-18 | 0/1 | 🟡 In progress |
 | **CF-EPIC-12** Event Driven Architecture | Contracts, schema registry, compatibility, outbox/CDC, DLT tooling. | 4, 7 | F-19, F-20 | 0/5 | 🟡 In progress |
 | **CF-EPIC-13** Admin Dashboard | Back-office UI through the admin BFF. | 8 | F-21 | 0/4 | 🟡 In progress |
 | **CF-EPIC-14** Storefront | Customer UI, catalog read model, checkout. | 9 | F-22, F-23 | 0/5 | 🟡 In progress |
@@ -95,7 +95,7 @@ Shipments, carrier adapter, tracking.
 
 Customer notifications from order, payment and shipment events.
 
-- **F-18 Notifications**: [CF-063](TASKS.md#cf-063) notification-service: email notifications for order lifecycle (⬜ Not started)
+- **F-18 Notifications**: [CF-063](TASKS.md#cf-063) notification-service: email notifications for order lifecycle (🟡 In progress)
 
 ## CF-EPIC-12 — Event Driven Architecture
 

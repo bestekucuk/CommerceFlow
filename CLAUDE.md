@@ -83,7 +83,7 @@ checks and test reminders. Test them with
 
 - Read a file before overwriting it.
 - Do not claim something works unless it was built and tested in this session. The MVP sales
-  flow and shipping are implemented; notification-service is still a scaffold —
+  flow, shipping, cancellation and order e-mail are implemented —
   see `docs/service-catalog.md`.
 
 ## Engineering principles

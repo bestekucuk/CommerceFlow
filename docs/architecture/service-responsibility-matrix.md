@@ -42,7 +42,7 @@ R = does the work, A = accountable for correctness, C = consulted (contract), I 
 | inventory-service | `inventory_db` | stock_item, reservation, product_projection, outbox, inbox | — |
 | payment-service | `payment_db` | payment, payment_attempt, outbox, inbox | — |
 | shipping-service | `shipping_db` | shipment, shipment_line, outbox, inbox | — |
-| notification-service | `notification_db` | notification, template, delivery_log, inbox | — |
+| notification-service | `notification_db` | notification, customer_contact, order_ref, activation, inbox | — |
 
 Details: [database-ownership.md](database-ownership.md). Per-service definitions:
 [service-definitions.md](service-definitions.md).

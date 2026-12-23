@@ -300,10 +300,11 @@ task("CF-061", "F-17", 7, "shipping-service: carrier adapter stub and tracking e
      "Carrier ACL (stub), ShipmentDispatched/ShipmentDelivered with webhook dedupe.", ["Duplicate webhook publishes once"],
      "golang-backend-engineer", ["domain-driven-design", "secure-backend-development"], ["webhook tests"], ["security-audit approve"],
      evidence="Fake carrier (local/test only) and HMAC-signed webhook POST /v1/carrier-events; the same webhook 8 times in parallel publishes once; status only moves forward. IT 16/16, security-reviewer approve (comments fixed), dispatch and delivery in the live E2E 2026-12-21. A real carrier and the delivery address are not part of it. Finished; stays open only until CF-060 is done")
-task("CF-063", "F-18", 7, "notification-service: email notifications for order lifecycle", "services/notification-service", "P1", ["CF-010", "CF-051"], "Not started",
+task("CF-063", "F-18", 7, "notification-service: email notifications for order lifecycle", "services/notification-service", "P1", ["CF-010", "CF-051"], "In progress",
      "Consumers for order/payment/shipment events, templates, delivery via a local SMTP catcher.",
      ["One email per event and channel", "Non-blocking retries; ordering not required"],
-     "golang-backend-engineer", ["idempotent-consumer", "retry-and-dead-letter-queue"], ["consumer integration tests"], ["code-review approve"])
+     "golang-backend-engineer", ["idempotent-consumer", "retry-and-dead-letter-queue"], ["consumer integration tests"], ["code-review approve"],
+     evidence="Six order mails to signed-in customers, sent at least once from the notification table (ADR-0017, proposed); 92 unit tests and 21 integration tests with -race, govulncheck clean, code and security review: approve with comments, findings fixed; full E2E suite passed 2026-12-23 with TestNotificationMails (delivery, rejection, cancellation with refund, repeated event, guest order without mail). Guests get no mail yet; mail goes to a local catcher only. Finished; stays open only until CF-010 is done")
 task("CF-042", "F-20", 7, "DLT replay tool", "scripts", "P1", ["CF-046"], "Not started",
      "Read DLT, re-publish to original topic with same key and id header, record progress; user-approved operation.",
      ["Replayed message processed once (inbox)"], "event-driven-engineer", ["retry-and-dead-letter-queue"], ["replay integration test"], ["Runbook written"])

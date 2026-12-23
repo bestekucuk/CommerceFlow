@@ -8,7 +8,9 @@ Status:
   ShipmentCreated, ShipmentDispatched, ShipmentDelivered (shipping → order; fake carrier), and the cancellation
   of a confirmed order (CF-062, ADR-0016): OrderCancellationRequested (order → shipping), ShipmentCancelled
   (shipping → order), OrderCancelled (order → payment, inventory), PaymentRefunded (payment → order).
-- **Produced without a consumer yet:** OrderCreated, OrderRejected (for notification-service).
+- **Order mail** (CF-063, ADR-0017): notification-service consumes CustomerRegistered, CustomerContactChanged,
+  OrderCreated, OrderConfirmed, OrderRejected, OrderCancelled, PaymentRefunded, ShipmentDispatched and
+  ShipmentDelivered. Its retries run from its own table, not from retry topics.
 - All other events are **planned** definitions. The summary table used by tooling is in [README.md](README.md).
 
 ## 1. Rules that apply to every event
@@ -172,7 +174,7 @@ reason: enum ReleaseReason { SAGA_COMPENSATION, ORDER_CANCELLED, EXPIRED, UNKNOW
 | Aspect | Value |
 |---|---|
 | Producer | order-service |
-| Consumers | notification-service ("order received") |
+| Consumers | notification-service (learns the customer of the order; sends no mail) |
 | Topic | `cf.order.events.v1` |
 | Aggregate key | `orderId` |
 | Version | v1 |
@@ -217,7 +219,7 @@ total: Money
 |---|---|
 | Status | **Implemented** (CF-062) — `contracts/events/order/OrderCancelled.v1.avsc` |
 | Producer | order-service (cancellation of a **confirmed** order, only after `ShipmentCancelled`; ADR-0016) |
-| Consumers | inventory-service (restock), payment-service (full refund), notification-service (planned, CF-063). Not shipping-service: it stops the parcel earlier, on `OrderCancellationRequested` (2.16) |
+| Consumers | inventory-service (restock), payment-service (full refund), notification-service (mail). Not shipping-service: it stops the parcel earlier, on `OrderCancellationRequested` (2.16) |
 | Topic | `cf.order.events.v1` |
 | Aggregate key | `orderId` |
 | Version | v1 |
@@ -260,7 +262,7 @@ authorizedAt: ts
 | Aspect | Value |
 |---|---|
 | Producer | payment-service |
-| Consumers | order-service (saga), notification-service |
+| Consumers | order-service (saga). Not notification-service: `OrderRejected` follows and sends the mail |
 | Topic | `cf.payment.events.v1` |
 | Aggregate key | `orderId` |
 | Version | v1 |
@@ -280,7 +282,7 @@ reason: enum PaymentFailureReason { DECLINED, INSUFFICIENT_FUNDS, PROVIDER_ERROR
 |---|---|
 | Status | **Implemented** (CF-062) — `contracts/events/payment/PaymentRefunded.v1.avsc` |
 | Producer | payment-service (after `OrderCancelled`) |
-| Consumers | order-service (records the refund on the cancellation), notification-service (planned, CF-063) |
+| Consumers | order-service (records the refund on the cancellation), notification-service (mail) |
 | Topic | `cf.payment.events.v1` |
 | Aggregate key | `orderId` |
 | Version | v1 |
@@ -323,7 +325,7 @@ trackingNumber: string?       # null until a carrier is assigned
 |---|---|
 | Status | **Implemented** — `contracts/events/shipment/ShipmentDispatched.v1.avsc`; shipping-service → order-service (CF-061) |
 | Producer | shipping-service (carrier tracking) |
-| Consumers | order-service (records shipment progress), notification-service (planned, CF-063) |
+| Consumers | order-service (records shipment progress), notification-service (mail) |
 | Topic | `cf.shipment.events.v1` |
 | Aggregate key | `orderId` |
 | Version | v1 |
@@ -346,7 +348,7 @@ dispatchedAt: ts              # time the carrier reported; equals the delivery t
 |---|---|
 | Status | **Implemented** — `contracts/events/shipment/ShipmentDelivered.v1.avsc`; shipping-service → order-service (CF-061) |
 | Producer | shipping-service (carrier tracking) |
-| Consumers | order-service (records shipment progress; the order status does not change), notification-service (planned, CF-063) |
+| Consumers | order-service (records shipment progress; the order status does not change), notification-service (mail) |
 | Topic | `cf.shipment.events.v1` |
 | Aggregate key | `orderId` |
 | Version | v1 |
@@ -408,8 +410,8 @@ their schemas are written.
 | Event | Producer | Key | Purpose |
 |---|---|---|---|
 | ProductDiscontinued | product-service | productId | Stop pricing and selling a product |
-| CustomerRegistered | customer-service | customerId | Welcome notification, contact projection |
-| CustomerContactChanged | customer-service | customerId | Keep notification contacts current |
+| CustomerRegistered | customer-service | customerId | Contact projection of notification-service. **Schema v1, implemented** |
+| CustomerContactChanged | customer-service | customerId | Keep notification contacts current. **Schema v1, implemented** |
 | OrderRejected | order-service | orderId | Saga ended without confirmation (stock or payment failed, timeout). **Schema v1 written**: `orderId`, `reason` enum RejectionReason { OUT_OF_STOCK, PAYMENT_FAILED, TIMEOUT, UNKNOWN } |
 | StockLevelChanged | inventory-service | sku | Availability for the catalog read model |
 | PaymentVoided | payment-service | orderId | Reply to `VoidPayment` (also when nothing was authorized). **Schema v1, implemented**: `orderId`, `paymentId?` (null when no authorization was ever held: no payment yet, or the payment was declined). A void that arrives before any authorization is remembered; a later AuthorizePayment is answered with PaymentFailed |

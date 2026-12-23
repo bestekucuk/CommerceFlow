@@ -25,7 +25,7 @@ a commitment.
 | Idempotency keys | order, payment | not set | Must exceed client retry window; decide with API design |
 | Kafka event topics | `cf.*.events.v*` | 7 days (order 14 days) | Replay window for consumers and new projections |
 | Kafka command topics | `cf.*.commands.v*` | 3 days | Commands are useless after the saga deadline |
-| Dead-letter topics | `*.dlt` | 30 days | Time to fix and replay |
+| Dead-letter topics | `*.dlt` | 30 days; `cf.customer.events.v1.notification-service.dlt` 7 days | Time to fix and replay; the exception holds e-mail addresses |
 | Application logs (Loki) | observability | not set | Depends on storage cost and audit needs |
 | Traces (Tempo) | observability | not set | Same |
 | Metrics (Prometheus) | observability | not set | Same |
@@ -37,13 +37,14 @@ a commitment.
 | Orders and order lines | order-service | Legal retention for sales records | Open (CF-026) |
 | Payments and refunds | payment-service | Tax/accounting retention; provider references only, no card data stored | Open |
 | Customer profile, addresses | customer-service | Deletion on request; anonymisation of historical orders | Open |
-| Notifications and delivery log | notification-service | How long to keep message content vs. delivery metadata | Open |
+| Notifications and delivery log | notification-service | Built-in defaults: finished notifications 30 days (never an address or the text), order references 90 days, contacts until an erasure event exists | Legal needs open (CF-026) |
 | Shipments and tracking | shipping-service | Claims period | Open |
 | Backups | all | Backups contain personal data; deletion requests vs. backup retention | Open (see disaster-recovery.md) |
 
 E-mail addresses also leave customer-service in `CustomerRegistered` and `CustomerContactChanged`:
 they stay in its `outbox` table until cleanup exists (CF-094), 7 days in `cf.customer.events.v1`
-and up to 30 days in notification's dead-letter topic.
+7 days in notification's dead-letter topic (Kafka deletes closed segments only, so up to about 14)
+and in `notification_db.customer_contact`.
 
 ## Right to erasure (design intent)
 

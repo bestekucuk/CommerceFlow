@@ -107,14 +107,13 @@ scaling notes and open questions.
 ## 8. Notification Service — Go
 
 - **Path / DB / port:** `services/notification-service` · `notification_db` · 8088
-- **Responsibility:** templates, channel delivery (email first), delivery log.
-- **Owns:** notification, template, delivery_log, contact projection; inbox.
-- **APIs (planned):** admin template management.
+- **Responsibility:** order lifecycle e-mail (templates in the binary), retries, delivery state.
+- **Owns:** notification, customer_contact, order_ref, activation; inbox.
+- **APIs:** none; health and metrics only.
 - **Publishes:** — (delivery status events not planned yet).
 - **Consumes:** CustomerRegistered, CustomerContactChanged, OrderCreated, OrderConfirmed,
-  OrderRejected, OrderCancelled, PaymentFailed, PaymentRefunded, ShipmentDispatched,
-  ShipmentDelivered.
-- **Depends on:** email provider (external).
+  OrderRejected, OrderCancelled, PaymentRefunded, ShipmentDispatched, ShipmentDelivered.
+- **Depends on:** SMTP server; today only a local catcher (Mailpit). Guests get no mail (ADR-0017).
 - **Scaling:** I/O-bound fan-out; order-independent handling allows non-blocking retries.
 
 ## 9. Admin Web — React + TypeScript

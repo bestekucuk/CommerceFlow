@@ -22,7 +22,7 @@ Generated from one data source; IDs `CF-0xx` keep the numbers already used in `d
 | F-15 Order saga | CF-EPIC-08 | [CF-010](TASKS.md#cf-010), [CF-011](TASKS.md#cf-011), [CF-059](TASKS.md#cf-059), [CF-062](TASKS.md#cf-062) | 🟡 In progress |
 | F-16 Payment authorization and compensation | CF-EPIC-09 | [CF-016](TASKS.md#cf-016), [CF-057](TASKS.md#cf-057) | 🟡 In progress |
 | F-17 Shipments | CF-EPIC-10 | [CF-060](TASKS.md#cf-060), [CF-061](TASKS.md#cf-061) | 🟡 In progress |
-| F-18 Notifications | CF-EPIC-11 | [CF-063](TASKS.md#cf-063) | ⬜ Not started |
+| F-18 Notifications | CF-EPIC-11 | [CF-063](TASKS.md#cf-063) | 🟡 In progress |
 | F-19 Contracts and compatibility | CF-EPIC-12 | [CF-002](TASKS.md#cf-002), [CF-040](TASKS.md#cf-040) | 🟡 In progress |
 | F-20 Operability of the event pipeline | CF-EPIC-12 | [CF-023](TASKS.md#cf-023), [CF-039](TASKS.md#cf-039), [CF-042](TASKS.md#cf-042) | ⬜ Not started |
 | F-21 Admin access and management screens | CF-EPIC-13 | [CF-024](TASKS.md#cf-024), [CF-064](TASKS.md#cf-064), [CF-066](TASKS.md#cf-066), [CF-067](TASKS.md#cf-067) | 🟡 In progress |

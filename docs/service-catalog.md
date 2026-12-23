@@ -1,9 +1,10 @@
 # Service catalog — build and run
 
-Status (2026-12-21): **product, pricing, inventory, payment, order and shipping-service and both
-web apps implement the sales flow up to delivery** (fake payment and carrier) and run in Compose
+Status (2026-12-23): **product, pricing, inventory, payment, order and shipping-service and both
+web apps implement the sales flow up to delivery and its cancellation** (fake payment and carrier) and run in Compose
 (profile `apps`). customer-service keeps the profile and address book (CF-050, CF-051);
-notification-service is a **buildable scaffold** without business logic. Every component
+notification-service sends order e-mail to signed-in
+customers through a local mail catcher, http://localhost:8025 (CF-063). Every component
 builds, tests and produces its own Docker image from its own folder.
 
 Architecture view (contexts, responsibilities, databases): `docs/architecture/service-catalog.md`
@@ -20,7 +21,7 @@ and `docs/architecture/service-definitions.md`.
 | pricing-service | `services/pricing-service` | Kotlin, Spring Boot | Gradle wrapper | 8086 | same | same | Flyway `V1` outbox, inbox | `commerceflow/pricing-service` |
 | inventory-service | `services/inventory-service` | Go 1.26, pgx v5, slog | Go module + Makefile | 8083 | `/healthz` | `/readyz` (DB ping) | golang-migrate `000001` outbox, inbox | `commerceflow/inventory-service` |
 | shipping-service | `services/shipping-service` | Go, pgx, slog | Go module + Makefile | 8087 | `/healthz` | `/readyz` | `000001` outbox, inbox; `000002` shipment | `commerceflow/shipping-service` |
-| notification-service | `services/notification-service` | Go, pgx, slog | Go module + Makefile | 8088 | `/healthz` | `/readyz` | `000001` inbox | `commerceflow/notification-service` |
+| notification-service | `services/notification-service` | Go, pgx, slog | Go module + Makefile | 8088 | `/healthz` | `/readyz` | `000001` inbox; `000002` notification | `commerceflow/notification-service` |
 | admin-web | `apps/admin-web` | React 18, TypeScript strict, Vite 8 | npm | 5173 (dev), 8080 (container) | `/healthz` | `/readyz` | — | `commerceflow/admin-web` |
 | storefront-web | `apps/storefront-web` | React 18, TypeScript strict, Vite 8 | npm | 5174 (dev), 8080 (container) | `/healthz` | `/readyz` | — | `commerceflow/storefront-web` |
 
