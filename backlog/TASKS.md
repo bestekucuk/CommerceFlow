@@ -3,7 +3,7 @@
 Status legend: ✅ Done = verified in this repository (evidence given) · 🟡 In progress · ⛔ Blocked · ⬜ Not started.
 Generated from one data source; IDs `CF-0xx` keep the numbers already used in `docs/`. Snapshot: 2026-11-12.
 
-84 tasks — ✅ Done: 18, 🟡 In progress: 31, ⛔ Blocked: 0, ⬜ Not started: 35
+84 tasks — ✅ Done: 19, 🟡 In progress: 30, ⛔ Blocked: 0, ⬜ Not started: 35
 
 Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 
@@ -2485,11 +2485,11 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-095 |
-| Status | 🟡 In progress — 2026-12-23, isolated local copy: Keycloak production mode + PostgreSQL + Caddy over HTTPS, admin paths 404, localhost redirect refused, staff script, client update, backup and restore; migrations and production store image checked. Open: first run of the production-setup workflow, the server itself |
+| Status | ✅ Done — 2026-12-23, isolated local copy: Keycloak production mode + PostgreSQL + Caddy over HTTPS, admin paths 404, localhost redirect refused, staff script, client update, backup and restore; migrations and production store image checked. Deployed on one server 2026-12-24 (deploy.sh finished without errors, reported by the deploying session); checked from outside the same day: store, back office and sign-in answer over valid HTTPS, http redirects, Keycloak admin and master realm 404, database, Kafka, Redis and service ports closed. Needs only the two web clients of CF-065, which exist (dependency removed). Marked done by the project owner. The production-setup workflow failed on its first two runs; the third was still running when this was written |
 | Epic / feature | CF-EPIC-18 / F-29 Cluster and cloud |
 | Owning service or application | `infrastructure/production` |
 | Priority | P1 |
-| Dependencies | [CF-065](TASKS.md#cf-065) |
+| Dependencies | — |
 | Required agent | `devops-engineer` |
 | Required skills | `docker-kubernetes`, `github-actions-cicd` |
 

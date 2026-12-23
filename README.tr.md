@@ -53,7 +53,7 @@ ya da çökebilsin; her biri tek başına güncellenebilsin diye.
 
 ## 2. Bugün ne çalışıyor (ve ne henüz çalışmıyor)
 
-Dürüst durum, 2026-12-18 itibarıyla. ✅ = yapıldı **ve** test edildi. ⬜ = planlandı.
+Dürüst durum, 2026-12-24 itibarıyla. ✅ = yapıldı **ve** test edildi. ⬜ = planlandı.
 
 ```mermaid
 flowchart LR
@@ -63,7 +63,9 @@ flowchart LR
     d --> e["✅ GitHub'da CI<br/>her program için ayrı"]
     e --> f["✅ Sipariş ve<br/>sahte ödeme (saga)"]
     f --> g["✅ Mağaza ve yönetim siteleri,<br/>giriş ve yetkiler"]
-    g --> h["⬜ Kargo, e-posta,<br/>canlı ortam"]
+    g --> h["✅ Kargo, sipariş iptali,<br/>e-posta"]
+    h --> i["✅ Tanıtım sitesi<br/>bir sunucuda yayında"]
+    i --> j["⬜ Gerçek ödeme,<br/>Kubernetes"]
 ```
 
 | Alan | Durum |
@@ -74,11 +76,13 @@ flowchart LR
 | Her programın GitHub'da kendi otomatik kontrolü (CI) var | ✅ |
 | **Ürün sipariş et**: stok ayrılır, ödeme taklit edilir, sipariş onaylanır ya da her şey geri alınır | ✅ uçtan uca test edildi |
 | Mağaza sitesi (ürünler, sepet, ödeme, sipariş durumu, isteğe bağlı giriş) ve yönetim sitesi (ürün, fiyat, stok) | ✅ |
-| Kargo, e-posta, sipariş iptali, sipariş geçmişi | ⬜ planlandı |
+| **Kargo**: onaylanan sipariş kargoya verilir, taklit bir kargo firması teslim eder | ✅ uçtan uca test edildi |
+| E-posta (test kutusuna düşer), para iadeli sipariş iptali, sipariş geçmişi | ✅ uçtan uca test edildi |
 | **Yetki kontrolü**: ürün, fiyat ve stoğu yalnızca personel değiştirir; müşteri yalnızca kendi siparişini görür | ✅ |
-| Gerçek ödeme, güvenlik taramaları, Kubernetes, canlıya çıkış | ⬜ planlandı — sadece kendi bilgisayarında çalıştır |
+| **Tanıtım sitesi**, bir sunucuda HTTPS ile: https://shop.bestekucuk.dev ([kurulum rehberi](infrastructure/production/README.md)); ödeme ve kargo taklit | ✅ 2026-12-24'te kuruldu |
+| Gerçek ödeme, Kubernetes | ⬜ planlandı |
 
-Yapılacakların tam listesi [`backlog/`](backlog/BACKLOG.md) klasöründe: 12 fazda 83 görev.
+Yapılacakların tam listesi [`backlog/`](backlog/BACKLOG.md) klasöründe: 12 fazda 84 görev.
 
 ---
 
@@ -143,7 +147,7 @@ mindmap
       mimari · kararlar ADR
       event kataloğu
     backlog
-      83 görev · 12 faz
+      84 görev · 12 faz
     .claude
       agent · skill · hook
     .github
@@ -273,6 +277,7 @@ Son komut bir ürün oluşturur ve stok servisine ulaştığını kontrol eder. 
 | http://localhost:7173 | **yönetim sitesi**: personel hesabıyla gir (aşağıda), önce ürün, fiyat ve stok ekle |
 | http://localhost:3000 | Grafana: dashboard'lar, log'lar, trace'ler |
 | http://localhost:8095 | Kafka UI: panodaki mesajlar |
+| http://localhost:8025 | Mailpit: mağazanın gönderdiği e-postalar |
 | http://localhost:9090 | Prometheus: ham metrikler |
 
 Yönetim sitesi için personel hesabını oluştur (tek kullanımlık şifre yazar):
@@ -299,7 +304,7 @@ Her program için bütün komutlar: [`docs/service-catalog.md`](docs/service-cat
 
 Backlog'a uyan istek örnekleri:
 
-- "CF-062'yi yap: sipariş iptali"
+- "CF-042'yi yap: hatalı mesajları yeniden gönderen araç"
 - "Kalan event şemalarını yaz (CF-002)"
 - "Son commit'imi güvenlik açısından incele"
 - "Bu event neden stok servisine ulaşmadı?"
@@ -337,7 +342,8 @@ ama henüz bir yere yayınlanmıyor (imaj registry'si seçilmedi).
 | Schema Registry + Avro | her mesajın anlaşılan şekle uyduğunu kontrol eder |
 | Redis | hızlı önbellek (kullanımı planlandı) |
 | OpenTelemetry, Tempo, Loki, Prometheus, Grafana | bir isteği servisler arasında izlemek, log'lar, metrikler, dashboard'lar |
-| Docker / Docker Compose | her şeyi yerelde çalıştırır |
+| Docker / Docker Compose | her şeyi çalıştırır: yerelde ve tanıtım sunucusunda |
+| Caddy | tanıtım sitesinin önünde HTTPS |
 | Testcontainers | testler Docker'da gerçek veritabanı ve Kafka açar |
 | GitHub Actions | her push'ta otomatik kontroller |
 | Kubernetes, Helm, Terraform | canlı ortama deploy (planlandı) |

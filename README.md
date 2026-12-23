@@ -25,7 +25,7 @@ flowchart LR
 
 ## Roadmap
 
-The sales flow works end to end on a local machine: staff add products, prices and stock; customers browse, optionally sign in, and order; stock and a simulated payment are coordinated and undone when something fails. Only signed-in staff can change products, prices and stock. Confirmed orders are shipped by a simulated carrier up to delivery. An order can be cancelled until its parcel leaves, with a full refund. Signed-in customers get e-mails about their order, caught by a local test mailbox.
+The sales flow works end to end, and since 2026-12-24 it also runs as a public demo on one server: https://shop.bestekucuk.dev (payment and carrier are simulated). Staff add products, prices and stock; customers browse, optionally sign in, and order; stock and a simulated payment are coordinated and undone when something fails. Only signed-in staff can change products, prices and stock. Confirmed orders are shipped by a simulated carrier up to delivery. An order can be cancelled until its parcel leaves, with a full refund. Signed-in customers get e-mails about their order, caught by a local test mailbox.
 
 ## Engineering guide
 
@@ -70,7 +70,7 @@ taking the whole shop down**, and so that each one can be updated on its own.
 
 ## 2. What works today (and what does not yet)
 
-Honest status, checked on 2026-12-18. ✅ = built **and** tested. ⬜ = planned.
+Honest status, checked on 2026-12-24. ✅ = built **and** tested. ⬜ = planned.
 
 ```mermaid
 flowchart LR
@@ -80,7 +80,9 @@ flowchart LR
     d --> e["✅ CI on GitHub<br/>per program"]
     e --> f["✅ Orders and<br/>simulated payment (saga)"]
     f --> g["✅ Shop and admin websites,<br/>sign-in and roles"]
-    g --> h["⬜ Cancellation, e-mails,<br/>production"]
+    g --> h["✅ Shipping, cancellation,<br/>e-mails"]
+    h --> i["✅ Public demo site<br/>on one server"]
+    i --> j["⬜ Real payments,<br/>Kubernetes"]
 ```
 
 | Area | Status |
@@ -94,7 +96,7 @@ flowchart LR
 | **Shipping**: a confirmed order gets a shipment, and a simulated carrier delivers it | ✅ tested end to end |
 | E-mails (caught locally), order cancellation with refund, order history | ✅ tested end to end |
 | **Access control**: only staff can change products, prices and stock; customers see only their own orders | ✅ |
-| Public demo site on one server ([guide](infrastructure/production/README.md)) | 🟡 files ready, not online yet |
+| **Public demo site** on one server with HTTPS: https://shop.bestekucuk.dev ([guide](infrastructure/production/README.md)) | ✅ deployed on 2026-12-24 |
 | Real payments, Kubernetes | ⬜ planned |
 
 The full to-do list is in [`backlog/`](backlog/BACKLOG.md): 84 tasks in 12 phases.
@@ -162,7 +164,7 @@ mindmap
       architecture · decisions ADR
       event catalogue
     backlog
-      83 tasks · 12 phases
+      84 tasks · 12 phases
     .claude
       agents · skills · hooks
     .github
@@ -293,6 +295,7 @@ Then look around:
 | http://localhost:7173 | **the admin website**: sign in with a staff account (below), add a product, its price and stock first |
 | http://localhost:3000 | Grafana: dashboards, logs, traces |
 | http://localhost:8095 | Kafka UI: the messages on the board |
+| http://localhost:8025 | Mailpit: the e-mails the shop sent |
 | http://localhost:9090 | Prometheus: raw metrics |
 
 Create your staff account for the admin website (prints a one-time password):
@@ -319,7 +322,7 @@ All commands per program: [`docs/service-catalog.md`](docs/service-catalog.md).
 
 Examples of requests that fit the backlog:
 
-- "Implement CF-062: cancel an order"
+- "Implement CF-042: a tool that replays dead-letter messages"
 - "Write the remaining event schemas (CF-002)"
 - "Review my last commit for security problems"
 - "Why didn't this event reach the inventory service?"
@@ -357,7 +360,8 @@ published yet (no image registry chosen).
 | Schema Registry + Avro | checks that every message has the agreed shape |
 | Redis | fast cache (planned use) |
 | OpenTelemetry, Tempo, Loki, Prometheus, Grafana | follow a request across services, logs, metrics, dashboards |
-| Docker / Docker Compose | runs everything locally |
+| Docker / Docker Compose | runs everything, locally and on the demo server |
+| Caddy | HTTPS in front of the demo site |
 | Testcontainers | tests start real databases and Kafka in Docker |
 | GitHub Actions | automatic checks on every push |
 | Kubernetes, Helm, Terraform | production deployment (planned) |

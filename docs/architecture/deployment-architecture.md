@@ -1,6 +1,6 @@
 # Deployment architecture
 
-Status: **local and CI implemented; public demo prepared, not deployed; Kubernetes planned**. Cloud
+Status: **local and CI implemented; public demo deployed on one server; Kubernetes planned**. Cloud
 provider and cluster topology are **open** (CF-004).
 
 ## Environments
@@ -9,7 +9,7 @@ provider and cluster topology are **open** (CF-004).
 |---|---|---|---|
 | local | Docker Compose (root `docker-compose.yml`) | Development, integration and E2E tests | Implemented (`infrastructure/README.md`) |
 | CI | GitHub Actions runners + Testcontainers | Per-service build and tests | Implemented |
-| demo | One server, Docker Compose + Caddy ([ADR-0018](../adr/0018-demo-site-on-one-server.md)) | Public demo with fake payment and carrier | Prepared, not deployed (`infrastructure/production/README.md`) |
+| demo | One server, Docker Compose + Caddy ([ADR-0018](../adr/0018-demo-site-on-one-server.md)) | Public demo with fake payment and carrier | Deployed 2026-12-24, https://shop.bestekucuk.dev (`infrastructure/production/README.md`) |
 | staging | Kubernetes | Pre-production verification with mixed versions | Planned; provider open |
 | production | Kubernetes | Customer traffic | Planned; provider open |
 

@@ -423,11 +423,11 @@ task("CF-082", "F-29", 12, "Terraform baseline", "infrastructure", "P2", ["CF-00
 task("CF-083", "F-29", 12, "Production Debezium: heartbeats, failover slots, Connect HA", "infrastructure/debezium", "P1", ["CF-004", "CF-037"], "Not started",
      "Heartbeat action query, failover slot handling, multi-worker Connect.", ["Idle-database slot lag stays bounded in staging"],
      "event-driven-engineer", ["debezium-cdc"], ["staging failover drill"], ["Runbook updated"])
-task("CF-095", "F-29", 12, "Public demo site on one server", "infrastructure/production", "P1", ["CF-065"], "In progress",
+task("CF-095", "F-29", 12, "Public demo site on one server", "infrastructure/production", "P1", [], "Done",
      "Compose overlay, HTTPS proxy, Keycloak in production mode, install script, backups and a CI run of the whole setup (ADR-0018).",
      ["deploy.sh installs an empty server and can be repeated", "Only 80/443 are public; Keycloak admin is not reachable", "A backup can be restored", "The store says that it is a demo"],
      "devops-engineer", ["docker-kubernetes", "github-actions-cicd"], ["production-setup workflow: smoke test, E2E suite, second install, restore"], ["Site reachable on its public address"],
-     evidence="2026-12-23, isolated local copy: Keycloak production mode + PostgreSQL + Caddy over HTTPS, admin paths 404, localhost redirect refused, staff script, client update, backup and restore; migrations and production store image checked. Open: first run of the production-setup workflow, the server itself")
+     evidence="2026-12-23, isolated local copy: Keycloak production mode + PostgreSQL + Caddy over HTTPS, admin paths 404, localhost redirect refused, staff script, client update, backup and restore; migrations and production store image checked. Deployed on one server 2026-12-24 (deploy.sh finished without errors, reported by the deploying session); checked from outside the same day: store, back office and sign-in answer over valid HTTPS, http redirects, Keycloak admin and master realm 404, database, Kafka, Redis and service ports closed. Needs only the two web clients of CF-065, which exist (dependency removed). Marked done by the project owner. The production-setup workflow failed on its first two runs; the third was still running when this was written")
 task("CF-027", "F-30", 12, "RPO/RTO, backups and restore drills", "infrastructure", "P1", ["CF-004"], "Not started",
      "Targets agreed with the business, backup topology, restore test.", ["Restore drill meets agreed targets"],
      "devops-engineer", ["observability"], ["restore drill"], ["disaster-recovery.md updated"])

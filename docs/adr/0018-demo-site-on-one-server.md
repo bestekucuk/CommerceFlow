@@ -1,6 +1,6 @@
 # 0018. The public demo runs on one server with Docker Compose
 
-- Status: Proposed
+- Status: Accepted (2026-12-24; the project owner had the site deployed this way)
 - Date: 2026-12-23
 - Deciders: project owner (public demo, no budget, 2026-12-23), commerce-architect
 - Affected areas: `infrastructure/production`, `docker-compose.yml`, web app Dockerfiles
