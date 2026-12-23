@@ -281,10 +281,11 @@ task("CF-059", "F-15", 7, "Stuck-saga metric and saga status endpoint", "service
      "commerceflow_sagas_past_deadline metric and an admin read endpoint for saga state.", ["Metric exposed", "Endpoint authorized for ROLE_ORDER_ADMIN"],
      "kotlin-backend-engineer", ["observability", "create-api"], ["metric unit test", "API test"], ["Alert rule drafted"],
      evidence="gauge commerceflow_saga_stuck (sagas repeating a compensation 3 times or more) and WARN logs. Open: admin saga endpoint, alert rule")
-task("CF-062", "F-15", 7, "Cancel a confirmed order (OrderCancelled flow)", "order + inventory + payment + shipping", "P1", ["CF-010", "CF-060"], "Not started",
+task("CF-062", "F-15", 7, "Cancel a confirmed order (OrderCancelled flow)", "order + inventory + payment + shipping", "P1", ["CF-010", "CF-060"], "In progress",
      "Cancellation API, OrderCancelled consumers: release stock, refund, stop shipment.",
      ["Refund once per order", "Shipment stopped if not dispatched"], "commerce-architect", ["implement-feature", "saga-pattern"],
-     ["tests/integration cancellation flow"], ["code-review approve"])
+     ["tests/integration cancellation flow"], ["code-review approve"],
+     evidence="POST /v1/orders/{id}/cancellation for the owner, order-admin and guests with the order id; shipping-service decides (ADR-0016), one refund and one stock return per order. Code review approve per service and security review approve (comments fixed); live E2E TestOrderCancellation (before dispatch, repeated, after dispatch, not confirmed, access) 2026-12-21. Open: cancel buttons and the CANCELLED label in both web apps")
 task("CF-049", "F-12", 7, "inventory-service: commit reservation on OrderConfirmed and expiry", "services/inventory-service", "P1", ["CF-048", "CF-010"], "In progress",
      "Committed reservations never expire; unconfirmed ones expire and release.", ["Confirmed order stock never released by expiry"],
      "golang-backend-engineer", ["saga-pattern", "transaction-management"], ["expiry job test"], ["code-review approve"],

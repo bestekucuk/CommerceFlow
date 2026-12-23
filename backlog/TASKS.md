@@ -3,7 +3,7 @@
 Status legend: ✅ Done = verified in this repository (evidence given) · 🟡 In progress · ⛔ Blocked · ⬜ Not started.
 Generated from one data source; IDs `CF-0xx` keep the numbers already used in `docs/`. Snapshot: 2026-11-12.
 
-83 tasks — ✅ Done: 16, 🟡 In progress: 26, ⛔ Blocked: 0, ⬜ Not started: 41
+83 tasks — ✅ Done: 16, 🟡 In progress: 27, ⛔ Blocked: 0, ⬜ Not started: 40
 
 Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 
@@ -1209,7 +1209,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-062 |
-| Status | ⬜ Not started |
+| Status | 🟡 In progress — POST /v1/orders/{id}/cancellation for the owner, order-admin and guests with the order id; shipping-service decides (ADR-0016), one refund and one stock return per order. Code review approve per service and security review approve (comments fixed); live E2E TestOrderCancellation (before dispatch, repeated, after dispatch, not confirmed, access) 2026-12-21. Open: cancel buttons and the CANCELLED label in both web apps |
 | Epic / feature | CF-EPIC-08 / F-15 Order saga |
 | Owning service or application | `order + inventory + payment + shipping` |
 | Priority | P1 |

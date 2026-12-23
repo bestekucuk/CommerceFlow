@@ -5,8 +5,8 @@ order-service; details in [event-catalog.md](event-catalog.md)). OrderCreated an
 are produced but have no consumer yet. ShipmentCreated, ShipmentDispatched and
 ShipmentDelivered are **implemented** from shipping-service to order-service (CF-060/061);
 notification-service does not consume them yet.
-OrderCancellationRequested, ShipmentCancelled, OrderCancelled and PaymentRefunded (CF-062,
-ADR-0016): **Schema written, not implemented yet**.
+OrderCancellationRequested, ShipmentCancelled, OrderCancelled and PaymentRefunded are
+**implemented** between order, shipping, payment and inventory-service (CF-062, ADR-0016).
 Every other event below is **planned**.
 
 This folder holds the event architecture. The table below is the **machine-readable

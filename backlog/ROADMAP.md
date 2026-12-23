@@ -3,7 +3,7 @@
 Status legend: ✅ Done = verified in this repository (evidence given) · 🟡 In progress · ⛔ Blocked · ⬜ Not started.
 Generated from one data source; IDs `CF-0xx` keep the numbers already used in `docs/`. Snapshot: 2026-11-12.
 
-83 tasks — ✅ Done: 16, 🟡 In progress: 26, ⛔ Blocked: 0, ⬜ Not started: 41
+83 tasks — ✅ Done: 16, 🟡 In progress: 27, ⛔ Blocked: 0, ⬜ Not started: 40
 
 Phases are ordered by dependency, not by calendar; no dates are committed. The vertical slice (phases 3–7) is prioritised over breadth.
 
@@ -109,7 +109,7 @@ Orders can be created against a quote; payment handles authorization and void.
 | [CF-049](TASKS.md#cf-049) | inventory-service: commit reservation on OrderConfirmed and expiry | `services/inventory-service` | P1 | 🟡 In progress |
 | [CF-059](TASKS.md#cf-059) | Stuck-saga metric and saga status endpoint | `services/order-service` | P1 | 🟡 In progress |
 | [CF-060](TASKS.md#cf-060) | shipping-service: shipment from OrderConfirmed | `services/shipping-service` | P1 | 🟡 In progress |
-| [CF-062](TASKS.md#cf-062) | Cancel a confirmed order (OrderCancelled flow) | `order + inventory + payment + shipping` | P1 | ⬜ Not started |
+| [CF-062](TASKS.md#cf-062) | Cancel a confirmed order (OrderCancelled flow) | `order + inventory + payment + shipping` | P1 | 🟡 In progress |
 | [CF-063](TASKS.md#cf-063) | notification-service: email notifications for order lifecycle | `services/notification-service` | P1 | ⬜ Not started |
 | [CF-061](TASKS.md#cf-061) | shipping-service: carrier adapter stub and tracking events | `services/shipping-service` | P2 | 🟡 In progress |
 

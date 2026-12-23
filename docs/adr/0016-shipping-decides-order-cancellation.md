@@ -68,8 +68,13 @@ longer a reaction to it. Refund and stock return stay choreographed.
   money. Revisit when guests can receive a secret by e-mail (after CF-063).
 - **No rollback after the first cancellation:** earlier versions of order-service and
   payment-service cannot read the statuses CANCELLED and REFUNDED. Fix forward from then on.
+- **No rollback of shipping-service once order-service publishes requests:** an earlier version
+  skips `OrderCancellationRequested`, so the request is lost and the parcel leaves. Every shipping
+  replica must run the new version before order-service is deployed.
 - Deployment order: shipping, payment and inventory first, and both apps able to show CANCELLED,
   before order-service starts publishing.
+- The order-service release itself is deployed stop-then-start, not rolling: an old instance skips
+  `ShipmentCancelled`, and the stopped order would never be cancelled or refunded.
 - With a real carrier, the carrier is the authority: its adapter must cancel the parcel there
   before shipping confirms.
 - Returns after dispatch stay out of scope.

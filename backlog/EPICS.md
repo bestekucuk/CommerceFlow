@@ -77,7 +77,7 @@ Prices, price lists, quotes, promotions.
 Order aggregate, order creation, order history, saga orchestration.
 
 - **F-14 Order creation and history**: [CF-014](TASKS.md#cf-014) Decide cart ownership (🟡 In progress), [CF-055](TASKS.md#cf-055) order-service: create order (202, idempotency key) and OrderCreated (🟡 In progress), [CF-056](TASKS.md#cf-056) order-service: order history read model and GET APIs (🟡 In progress)
-- **F-15 Order saga**: [CF-010](TASKS.md#cf-010) Order saga happy path end to end (🟡 In progress), [CF-011](TASKS.md#cf-011) Saga compensation and timeouts (🟡 In progress), [CF-059](TASKS.md#cf-059) Stuck-saga metric and saga status endpoint (🟡 In progress), [CF-062](TASKS.md#cf-062) Cancel a confirmed order (OrderCancelled flow) (⬜ Not started)
+- **F-15 Order saga**: [CF-010](TASKS.md#cf-010) Order saga happy path end to end (🟡 In progress), [CF-011](TASKS.md#cf-011) Saga compensation and timeouts (🟡 In progress), [CF-059](TASKS.md#cf-059) Stuck-saga metric and saga status endpoint (🟡 In progress), [CF-062](TASKS.md#cf-062) Cancel a confirmed order (OrderCancelled flow) (🟡 In progress)
 
 ## CF-EPIC-09 — Payment Management
 

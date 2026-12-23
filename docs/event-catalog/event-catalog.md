@@ -5,10 +5,10 @@ Status:
   the order saga: ReserveInventory, ReleaseInventory, AuthorizePayment, VoidPayment (order →
   inventory/payment), StockReserved, StockReservationFailed, StockReleased, PaymentAuthorized,
   PaymentFailed, PaymentVoided (→ order), OrderConfirmed (order → inventory, shipping), and the shipment facts
-  ShipmentCreated, ShipmentDispatched, ShipmentDelivered (shipping → order; fake carrier).
+  ShipmentCreated, ShipmentDispatched, ShipmentDelivered (shipping → order; fake carrier), and the cancellation
+  of a confirmed order (CF-062, ADR-0016): OrderCancellationRequested (order → shipping), ShipmentCancelled
+  (shipping → order), OrderCancelled (order → payment, inventory), PaymentRefunded (payment → order).
 - **Produced without a consumer yet:** OrderCreated, OrderRejected (for notification-service).
-- **Schema written, not implemented yet** (CF-062, ADR-0016): OrderCancellationRequested, ShipmentCancelled,
-  OrderCancelled, PaymentRefunded.
 - All other events are **planned** definitions. The summary table used by tooling is in [README.md](README.md).
 
 ## 1. Rules that apply to every event
@@ -153,7 +153,7 @@ unavailable: array<record UnavailableLine { sku: string, requested: int, availab
 | Aggregate key | `orderId` |
 | Version | v1 |
 | Delivery | at-least-once, ordered per order |
-| Idempotency | inbox; natural: release only `ACTIVE` reservations; always reply, even if nothing was reserved. After `OrderCancelled` (CF-062, not implemented yet): `COMMITTED` or `ACTIVE` → `RELEASED` once, a repeat only answers again |
+| Idempotency | inbox; natural: release only `ACTIVE` reservations; always reply, even if nothing was reserved. After `OrderCancelled` (CF-062): `COMMITTED` or `ACTIVE` → `RELEASED` once, a repeat only answers again |
 | Failure handling | default; compensation must eventually succeed — persistent failure goes to DLT and pages |
 
 ```text
@@ -215,7 +215,7 @@ total: Money
 
 | Aspect | Value |
 |---|---|
-| Status | **Schema written, not implemented yet** (CF-062) — `contracts/events/order/OrderCancelled.v1.avsc` |
+| Status | **Implemented** (CF-062) — `contracts/events/order/OrderCancelled.v1.avsc` |
 | Producer | order-service (cancellation of a **confirmed** order, only after `ShipmentCancelled`; ADR-0016) |
 | Consumers | inventory-service (restock), payment-service (full refund), notification-service (planned, CF-063). Not shipping-service: it stops the parcel earlier, on `OrderCancellationRequested` (2.16) |
 | Topic | `cf.order.events.v1` |
@@ -278,7 +278,7 @@ reason: enum PaymentFailureReason { DECLINED, INSUFFICIENT_FUNDS, PROVIDER_ERROR
 
 | Aspect | Value |
 |---|---|
-| Status | **Schema written, not implemented yet** (CF-062) — `contracts/events/payment/PaymentRefunded.v1.avsc` |
+| Status | **Implemented** (CF-062) — `contracts/events/payment/PaymentRefunded.v1.avsc` |
 | Producer | payment-service (after `OrderCancelled`) |
 | Consumers | order-service (records the refund on the cancellation), notification-service (planned, CF-063) |
 | Topic | `cf.payment.events.v1` |
@@ -329,7 +329,7 @@ trackingNumber: string?       # null until a carrier is assigned
 | Version | v1 |
 | Delivery | at-least-once, ordered per order |
 | Idempotency | inbox `(eventId, order-service.shipment)`; natural: forward-only shipment status (CREATED → DISPATCHED → DELIVERED) |
-| Cancellation (CF-062) | not implemented yet: also refuses an open cancellation, there is no separate "refused" event |
+| Cancellation (CF-062) | also refuses an open cancellation, there is no separate "refused" event |
 | Failure handling | default; `cf.shipment.events.v1.<consumer>.dlt`. Carrier messages may arrive late or twice — shipping deduplicates before publishing |
 
 ```text
@@ -364,7 +364,7 @@ deliveredAt: ts               # time the carrier reported
 
 | Aspect | Value |
 |---|---|
-| Status | **Schema written, not implemented yet** (CF-062) — `contracts/events/order/OrderCancellationRequested.v1.avsc` |
+| Status | **Implemented** (CF-062) — `contracts/events/order/OrderCancellationRequested.v1.avsc` |
 | Producer | order-service (`POST /v1/orders/{id}/cancellation`); the order stays CONFIRMED |
 | Consumers | shipping-service (decides whether the parcel can still be stopped, ADR-0016) |
 | Topic | `cf.order.events.v1` (an event, not a command: same topic and key keep it behind `OrderConfirmed`) |
@@ -384,7 +384,7 @@ orderId: uuid
 
 | Aspect | Value |
 |---|---|
-| Status | **Schema written, not implemented yet** (CF-062) — `contracts/events/shipment/ShipmentCancelled.v1.avsc` |
+| Status | **Implemented** (CF-062) — `contracts/events/shipment/ShipmentCancelled.v1.avsc` |
 | Producer | shipping-service (after `OrderCancellationRequested`) |
 | Consumers | order-service (order becomes CANCELLED, publishes `OrderCancelled`) |
 | Topic | `cf.shipment.events.v1` |

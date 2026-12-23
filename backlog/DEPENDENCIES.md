@@ -60,7 +60,7 @@ flowchart LR
         CF059["CF-059<br/>Stuck-saga metric and saga status endp"]:::wip
         CF060["CF-060<br/>shipping-service: shipment from OrderC"]:::wip
         CF061["CF-061<br/>shipping-service: carrier adapter stub"]:::wip
-        CF062["CF-062<br/>Cancel a confirmed order (OrderCancell"]:::todo
+        CF062["CF-062<br/>Cancel a confirmed order (OrderCancell"]:::wip
         CF063["CF-063<br/>notification-service: email notificati"]:::todo
     end
     subgraph P8["Phase 8: Admin Dashboard"]

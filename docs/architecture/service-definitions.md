@@ -99,8 +99,8 @@ scaling notes and open questions.
 - **Responsibility:** shipments, carrier integration (ACL), tracking status.
 - **Owns:** shipment, shipment_line; outbox, inbox.
 - **APIs:** signed carrier webhook `POST /v1/carrier-events`; admin read of shipments is planned.
-- **Publishes:** ShipmentCreated, ShipmentDispatched, ShipmentDelivered.
-- **Consumes:** OrderConfirmed; cancellation is planned (CF-062).
+- **Publishes:** ShipmentCreated, ShipmentDispatched, ShipmentDelivered, ShipmentCancelled.
+- **Consumes:** OrderConfirmed, OrderCancellationRequested.
 - **Depends on:** carrier APIs (external); today only a fake carrier, refused outside local and test.
 - **Open:** carrier selection; how the delivery address reaches a real carrier.
 
