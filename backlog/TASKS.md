@@ -1209,7 +1209,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-062 |
-| Status | 🟡 In progress — POST /v1/orders/{id}/cancellation for the owner, order-admin and guests with the order id; shipping-service decides (ADR-0016), one refund and one stock return per order. Code review approve per service and security review approve (comments fixed); live E2E TestOrderCancellation (before dispatch, repeated, after dispatch, not confirmed, access) 2026-12-21. Open: cancel buttons and the CANCELLED label in both web apps |
+| Status | 🟡 In progress — POST /v1/orders/{id}/cancellation for the owner, order-admin and guests with the order id; shipping-service decides (ADR-0016), one refund and one stock return per order. Code review approve per service and security review approve (comments fixed); live E2E TestOrderCancellation (before dispatch, repeated, after dispatch, not confirmed, access) 2026-12-21. Cancel buttons in both web apps: review findings fixed, one guest cancellation with refund clicked through in the storefront 2026-12-23. Finished; stays open only until CF-010 and CF-060 are done |
 | Epic / feature | CF-EPIC-08 / F-15 Order saga |
 | Owning service or application | `order + inventory + payment + shipping` |
 | Priority | P1 |
@@ -1450,7 +1450,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-067 |
-| Status | 🟡 In progress — order list and detail for order-admin, read-only proxy; component tests, code review findings fixed, tried in the browser on 2026-12-21. Open: cancellation button (CF-062), Pact consumer test (CF-017) |
+| Status | 🟡 In progress — order list and detail for order-admin; cancellation with confirmation (CF-062), 33 component tests, not clicked through with a staff login; component tests, code review findings fixed, tried in the browser on 2026-12-21. Open: Pact consumer test (CF-017) |
 | Epic / feature | CF-EPIC-13 / F-21 Admin access and management screens |
 | Owning service or application | `apps/admin-web` |
 | Priority | P2 |

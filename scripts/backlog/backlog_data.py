@@ -287,7 +287,7 @@ task("CF-062", "F-15", 7, "Cancel a confirmed order (OrderCancelled flow)", "ord
      "Cancellation API, OrderCancelled consumers: release stock, refund, stop shipment.",
      ["Refund once per order", "Shipment stopped if not dispatched"], "commerce-architect", ["implement-feature", "saga-pattern"],
      ["tests/integration cancellation flow"], ["code-review approve"],
-     evidence="POST /v1/orders/{id}/cancellation for the owner, order-admin and guests with the order id; shipping-service decides (ADR-0016), one refund and one stock return per order. Code review approve per service and security review approve (comments fixed); live E2E TestOrderCancellation (before dispatch, repeated, after dispatch, not confirmed, access) 2026-12-21. Open: cancel buttons and the CANCELLED label in both web apps")
+     evidence="POST /v1/orders/{id}/cancellation for the owner, order-admin and guests with the order id; shipping-service decides (ADR-0016), one refund and one stock return per order. Code review approve per service and security review approve (comments fixed); live E2E TestOrderCancellation (before dispatch, repeated, after dispatch, not confirmed, access) 2026-12-21. Cancel buttons in both web apps: review findings fixed, one guest cancellation with refund clicked through in the storefront 2026-12-23. Finished; stays open only until CF-010 and CF-060 are done")
 task("CF-049", "F-12", 7, "inventory-service: commit reservation on OrderConfirmed and expiry", "services/inventory-service", "P1", ["CF-048", "CF-010"], "In progress",
      "Committed reservations never expire; unconfirmed ones expire and release.", ["Confirmed order stock never released by expiry"],
      "golang-backend-engineer", ["saga-pattern", "transaction-management"], ["expiry job test"], ["code-review approve"],
@@ -336,7 +336,7 @@ task("CF-066", "F-21", 8, "admin-web: catalog and price management", "apps/admin
 task("CF-067", "F-21", 8, "admin-web: orders and saga status", "apps/admin-web", "P2", ["CF-064", "CF-059"], "In progress",
      "Order list, order detail with saga state, cancellation with confirmation.", ["Destructive action confirmed"],
      "frontend-engineer", ["admin-dashboard-development"], ["component tests", "Pact consumer tests"], ["code-review approve"],
-     evidence="order list and detail for order-admin, read-only proxy; component tests, code review findings fixed, tried in the browser on 2026-12-21. Open: cancellation button (CF-062), Pact consumer test (CF-017)")
+     evidence="order list and detail for order-admin; cancellation with confirmation (CF-062), 33 component tests, not clicked through with a staff login; component tests, code review findings fixed, tried in the browser on 2026-12-21. Open: Pact consumer test (CF-017)")
 
 # ---------------------------------------------------------------- Phase 9
 task("CF-015", "F-22", 9, "Decide catalog read model ownership", "docs", "P1", ["CF-001"], "Not started",
