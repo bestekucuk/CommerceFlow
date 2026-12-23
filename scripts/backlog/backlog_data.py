@@ -423,6 +423,11 @@ task("CF-082", "F-29", 12, "Terraform baseline", "infrastructure", "P2", ["CF-00
 task("CF-083", "F-29", 12, "Production Debezium: heartbeats, failover slots, Connect HA", "infrastructure/debezium", "P1", ["CF-004", "CF-037"], "Not started",
      "Heartbeat action query, failover slot handling, multi-worker Connect.", ["Idle-database slot lag stays bounded in staging"],
      "event-driven-engineer", ["debezium-cdc"], ["staging failover drill"], ["Runbook updated"])
+task("CF-095", "F-29", 12, "Public demo site on one server", "infrastructure/production", "P1", ["CF-065"], "In progress",
+     "Compose overlay, HTTPS proxy, Keycloak in production mode, install script, backups and a CI run of the whole setup (ADR-0018).",
+     ["deploy.sh installs an empty server and can be repeated", "Only 80/443 are public; Keycloak admin is not reachable", "A backup can be restored", "The store says that it is a demo"],
+     "devops-engineer", ["docker-kubernetes", "github-actions-cicd"], ["production-setup workflow: smoke test, E2E suite, second install, restore"], ["Site reachable on its public address"],
+     evidence="2026-12-23, isolated local copy: Keycloak production mode + PostgreSQL + Caddy over HTTPS, admin paths 404, localhost redirect refused, staff script, client update, backup and restore; migrations and production store image checked. Open: first run of the production-setup workflow, the server itself")
 task("CF-027", "F-30", 12, "RPO/RTO, backups and restore drills", "infrastructure", "P1", ["CF-004"], "Not started",
      "Targets agreed with the business, backup topology, restore test.", ["Restore drill meets agreed targets"],
      "devops-engineer", ["observability"], ["restore drill"], ["disaster-recovery.md updated"])

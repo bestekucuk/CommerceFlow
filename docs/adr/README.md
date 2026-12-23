@@ -22,6 +22,7 @@ Use `0000-template.md` (or `/architecture-decision-records`).
 | [0015](0015-token-checks-in-services-and-interim-staff-login.md) | Token checks in every service with an API, and an interim staff login | Accepted |
 | [0016](0016-shipping-decides-order-cancellation.md) | Shipping decides whether a confirmed order can still be cancelled | Proposed |
 | [0017](0017-order-mail-is-sent-at-least-once.md) | Order mail is sent at least once, from the notification table | Proposed |
+| [0018](0018-demo-site-on-one-server.md) | The public demo runs on one server with Docker Compose | Proposed |
 
 ## By topic
 
@@ -42,3 +43,4 @@ Use `0000-template.md` (or `/architecture-decision-records`).
 | Token checks, roles, staff login | 0015 |
 | Order cancellation, refund, who may cancel | 0016 |
 | Order e-mail: delivery guarantee, retries, guests | 0017 |
+| Public demo site, hosting | 0018 |

@@ -107,6 +107,7 @@ flowchart LR
         CF091["CF-091<br/>notification-service: own CI pipeline,"]:::todo
         CF092["CF-092<br/>admin-web: own CI pipeline, image publ"]:::todo
         CF093["CF-093<br/>storefront-web: own CI pipeline, image"]:::todo
+        CF095["CF-095<br/>Public demo site on one server"]:::wip
         SVCPIPE["CF-084..CF-093<br/>per-component pipelines (10)"]:::todo
     end
     CF030 --> CF031
@@ -210,6 +211,7 @@ flowchart LR
     CF004 --> CF082
     CF004 --> CF083
     CF037 --> CF083
+    CF065 --> CF095
     CF004 --> CF027
     CF001 --> CF026
     CF020 --> SVCPIPE
@@ -238,7 +240,7 @@ The first end-to-end slice proves the architecture before breadth: product creat
 | Task | Title | Priority | Unblocks (transitively) |
 |---|---|---|---|
 | [CF-052](TASKS.md#cf-052) | pricing-service: prices with ETag and ProductPriceChanged | P0 | 35 tasks |
-| [CF-065](TASKS.md#cf-065) | Local identity provider (Keycloak) and roles | P0 | 23 tasks |
+| [CF-065](TASKS.md#cf-065) | Local identity provider (Keycloak) and roles | P0 | 24 tasks |
 | [CF-057](TASKS.md#cf-057) | payment-service: AuthorizePayment / VoidPayment with provider adapter | P0 | 15 tasks |
 | [CF-002](TASKS.md#cf-002) | v1 Avro schemas for the core event catalogue | P0 | 12 tasks |
 | [CF-003](TASKS.md#cf-003) | Contract code generation tooling | P0 | 0 tasks |

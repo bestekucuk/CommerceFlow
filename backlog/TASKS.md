@@ -3,7 +3,7 @@
 Status legend: ✅ Done = verified in this repository (evidence given) · 🟡 In progress · ⛔ Blocked · ⬜ Not started.
 Generated from one data source; IDs `CF-0xx` keep the numbers already used in `docs/`. Snapshot: 2026-11-12.
 
-83 tasks — ✅ Done: 18, 🟡 In progress: 30, ⛔ Blocked: 0, ⬜ Not started: 35
+84 tasks — ✅ Done: 18, 🟡 In progress: 31, ⛔ Blocked: 0, ⬜ Not started: 35
 
 Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 
@@ -2477,6 +2477,38 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 **Definition of Done** — general DoD, plus:
 
 - No deploy without approval
+
+### CF-095
+
+**Public demo site on one server**
+
+| Field | Value |
+|---|---|
+| Task ID | CF-095 |
+| Status | 🟡 In progress — 2026-12-23, isolated local copy: Keycloak production mode + PostgreSQL + Caddy over HTTPS, admin paths 404, localhost redirect refused, staff script, client update, backup and restore; migrations and production store image checked. Open: first run of the production-setup workflow, the server itself |
+| Epic / feature | CF-EPIC-18 / F-29 Cluster and cloud |
+| Owning service or application | `infrastructure/production` |
+| Priority | P1 |
+| Dependencies | [CF-065](TASKS.md#cf-065) |
+| Required agent | `devops-engineer` |
+| Required skills | `docker-kubernetes`, `github-actions-cicd` |
+
+**Description.** Compose overlay, HTTPS proxy, Keycloak in production mode, install script, backups and a CI run of the whole setup (ADR-0018).
+
+**Acceptance criteria**
+
+- deploy.sh installs an empty server and can be repeated
+- Only 80/443 are public; Keycloak admin is not reachable
+- A backup can be restored
+- The store says that it is a demo
+
+**Test requirements**
+
+- production-setup workflow: smoke test, E2E suite, second install, restore
+
+**Definition of Done** — general DoD, plus:
+
+- Site reachable on its public address
 
 ### CF-004
 

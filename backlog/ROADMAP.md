@@ -3,7 +3,7 @@
 Status legend: ✅ Done = verified in this repository (evidence given) · 🟡 In progress · ⛔ Blocked · ⬜ Not started.
 Generated from one data source; IDs `CF-0xx` keep the numbers already used in `docs/`. Snapshot: 2026-11-12.
 
-83 tasks — ✅ Done: 18, 🟡 In progress: 30, ⛔ Blocked: 0, ⬜ Not started: 35
+84 tasks — ✅ Done: 18, 🟡 In progress: 31, ⛔ Blocked: 0, ⬜ Not started: 35
 
 Phases are ordered by dependency, not by calendar; no dates are committed. The vertical slice (phases 3–7) is prioritised over breadth.
 
@@ -20,7 +20,7 @@ Phases are ordered by dependency, not by calendar; no dates are committed. The v
 | 9. Storefront | Customers browse, check out and track orders. | 5 | 0 | 🟡 In progress |
 | 10. Complete testing | All test layers in place: architecture, contract, integration, E2E, performance baselines, resilience. | 7 | 1 | 🟡 In progress |
 | 11. Observability and security | Tracing across async hops, dashboards, alerts, SLOs; security scanning and audits. | 5 | 0 | 🟡 In progress |
-| 12. Kubernetes and production readiness | Per-component CI/CD, Helm/Kubernetes, Terraform, DR and retention ready for a first environment. | 18 | 0 | 🟡 In progress |
+| 12. Kubernetes and production readiness | Per-component CI/CD, Helm/Kubernetes, Terraform, DR and retention ready for a first environment. | 19 | 0 | 🟡 In progress |
 
 ## Phase 1 — Engineering foundation
 
@@ -186,12 +186,13 @@ Per-component CI/CD, Helm/Kubernetes, Terraform, DR and retention ready for a fi
 | [CF-091](TASKS.md#cf-091) | notification-service: own CI pipeline, image publish and staged deployment | `services/notification-service` | P1 | ⬜ Not started |
 | [CF-092](TASKS.md#cf-092) | admin-web: own CI pipeline, image publish and staged deployment | `apps/admin-web` | P1 | ⬜ Not started |
 | [CF-093](TASKS.md#cf-093) | storefront-web: own CI pipeline, image publish and staged deployment | `apps/storefront-web` | P1 | ⬜ Not started |
+| [CF-095](TASKS.md#cf-095) | Public demo site on one server | `infrastructure/production` | P1 | 🟡 In progress |
 | [CF-004](TASKS.md#cf-004) | Choose cloud provider and Terraform state backend | `infrastructure` | P2 | ⬜ Not started |
 | [CF-082](TASKS.md#cf-082) | Terraform baseline | `infrastructure` | P2 | ⬜ Not started |
 
 ## Recommended next executable task
 
-1. **[CF-005](TASKS.md#cf-005) — finish verifying the local stack** (files are written; the first start was interrupted by a Docker Engine error). Restart Docker Desktop, then `infrastructure/scripts/up.ps1` and `health.ps1`. It unblocks 53 tasks, including the CDC verification [CF-037](TASKS.md#cf-037).
+1. **[CF-005](TASKS.md#cf-005) — finish verifying the local stack** (files are written; the first start was interrupted by a Docker Engine error). Restart Docker Desktop, then `infrastructure/scripts/up.ps1` and `health.ps1`. It unblocks 54 tasks, including the CDC verification [CF-037](TASKS.md#cf-037).
 2. In parallel, without Docker: **[CF-002](TASKS.md#cf-002) — v1 Avro schemas** (`/create-domain-event`, agent `event-driven-engineer`). It is P0, all its dependencies are done, and it unblocks 12 tasks on the vertical slice.
 3. Then **[CF-003](TASKS.md#cf-003)** (codegen) and **[CF-043](TASKS.md#cf-043)** (product API) to complete phase 4 inputs.
 

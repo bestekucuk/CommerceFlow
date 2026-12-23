@@ -1,14 +1,15 @@
 # Deployment architecture
 
-Status: **planned**. Only a placeholder `docker-compose.yml` exists (no services). Cloud
-provider, cluster topology and environments beyond local are **open** (CF-004).
+Status: **local and CI implemented; public demo prepared, not deployed; Kubernetes planned**. Cloud
+provider and cluster topology are **open** (CF-004).
 
 ## Environments
 
 | Environment | Runtime | Purpose | Status |
 |---|---|---|---|
-| local | Docker Compose (root `docker-compose.yml`) | Development, integration and E2E tests | Planned (CF-005); file is a placeholder |
-| CI | GitHub Actions runners + Testcontainers | Per-service build and tests | Planned (CF-020); no remote yet |
+| local | Docker Compose (root `docker-compose.yml`) | Development, integration and E2E tests | Implemented (`infrastructure/README.md`) |
+| CI | GitHub Actions runners + Testcontainers | Per-service build and tests | Implemented |
+| demo | One server, Docker Compose + Caddy ([ADR-0018](../adr/0018-demo-site-on-one-server.md)) | Public demo with fake payment and carrier | Prepared, not deployed (`infrastructure/production/README.md`) |
 | staging | Kubernetes | Pre-production verification with mixed versions | Planned; provider open |
 | production | Kubernetes | Customer traffic | Planned; provider open |
 

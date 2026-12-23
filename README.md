@@ -92,11 +92,12 @@ flowchart LR
 | **Order a product**: stock reserved, payment simulated, order confirmed, or everything undone | ✅ tested end to end |
 | Shop website (browse, cart, checkout, order status, optional sign-in) and admin website (products, prices, stock) | ✅ |
 | **Shipping**: a confirmed order gets a shipment, and a simulated carrier delivers it | ✅ tested end to end |
-| E-mails, order cancellation, order history | ⬜ planned |
+| E-mails (caught locally), order cancellation with refund, order history | ✅ tested end to end |
 | **Access control**: only staff can change products, prices and stock; customers see only their own orders | ✅ |
-| Real payments, security scanning, Kubernetes, production deployment | ⬜ planned — run it on your own computer only |
+| Public demo site on one server ([guide](infrastructure/production/README.md)) | 🟡 files ready, not online yet |
+| Real payments, Kubernetes | ⬜ planned |
 
-The full to-do list is in [`backlog/`](backlog/BACKLOG.md): 83 tasks in 12 phases.
+The full to-do list is in [`backlog/`](backlog/BACKLOG.md): 84 tasks in 12 phases.
 
 ---
 

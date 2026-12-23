@@ -15,7 +15,7 @@ Generated from one data source; IDs `CF-0xx` keep the numbers already used in `d
 | **M8** Storefront usable | 9 | Customer browse → checkout → order status | 0/5 | 🟡 In progress |
 | **M9** Quality gates | 10 | All test layers in CI or nightly | 1/7 | 🟡 In progress |
 | **M10** Operable and secure | 11 | Traces/dashboards/alerts/SLOs, scanning, audit with no open high findings | 0/5 | 🟡 In progress |
-| **M11** Production ready | 12 | Per-component pipelines, Helm/Kubernetes, DR and retention | 0/18 | 🟡 In progress |
+| **M11** Production ready | 12 | Per-component pipelines, Helm/Kubernetes, DR and retention | 0/19 | 🟡 In progress |
 
 A milestone is reached only when every task in its phases is ✅ Done with evidence. No milestone is reached yet: M1 has open items
  ([CF-003](TASKS.md#cf-003), [CF-036](TASKS.md#cf-036)).
