@@ -10,6 +10,7 @@ interface ImportMetaEnv {
   readonly VITE_LOCALE?: string;
   readonly VITE_OIDC_AUTHORITY?: string;
   readonly VITE_OIDC_CLIENT_ID?: string;
+  readonly VITE_DEMO_STORE?: string;
 }
 
 interface ImportMeta {

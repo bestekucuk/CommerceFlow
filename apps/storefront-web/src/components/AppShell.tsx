@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { initialsOf, useAuth } from "../hooks/useAuth";
 import { useCart } from "../hooks/useCart";
+import { appConfig } from "../services/config";
 
 type AppShellProps = {
   title: string;
@@ -12,6 +13,11 @@ export function AppShell({ title, children }: AppShellProps) {
   const cart = useCart();
   return (
     <>
+      {appConfig.demoStore && (
+        <p className="demo-notice" role="note">
+          Demo store: no payment is taken and nothing is shipped. Please do not enter real personal data.
+        </p>
+      )}
       <header className="app-header">
         <div className="header-inner">
           <h1>

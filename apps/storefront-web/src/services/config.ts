@@ -17,4 +17,5 @@ export const appConfig: AppConfig = {
   oidcAuthority: import.meta.env.VITE_OIDC_AUTHORITY ?? "http://localhost:8180/realms/commerceflow",
   oidcClientId: import.meta.env.VITE_OIDC_CLIENT_ID ?? "storefront-web",
   orderPollIntervalMs: 2000,
+  demoStore: import.meta.env.VITE_DEMO_STORE === "true",
 };

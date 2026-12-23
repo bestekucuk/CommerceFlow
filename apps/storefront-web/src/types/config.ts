@@ -14,4 +14,6 @@ export type AppConfig = {
   oidcClientId: string;
   /** How often the order status page polls while the order is PENDING. */
   orderPollIntervalMs: number;
+  /** Public demo: every page says that nothing is charged or shipped. */
+  demoStore: boolean;
 };
