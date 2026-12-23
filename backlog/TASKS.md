@@ -1450,7 +1450,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-067 |
-| Status | 🟡 In progress — order list and detail for order-admin; cancellation with confirmation (CF-062), 33 component tests, not clicked through with a staff login; component tests, code review findings fixed, tried in the browser on 2026-12-21. Open: Pact consumer test (CF-017) |
+| Status | 🟡 In progress — order list and detail for order-admin; cancellation with confirmation (CF-062), 33 component tests, clicked through in the browser with an order-admin account on 2026-12-23 (cancelled and refunded); component tests, code review findings fixed, tried in the browser on 2026-12-21. Open: Pact consumer test (CF-017) |
 | Epic / feature | CF-EPIC-13 / F-21 Admin access and management screens |
 | Owning service or application | `apps/admin-web` |
 | Priority | P2 |

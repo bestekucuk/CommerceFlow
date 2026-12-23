@@ -337,7 +337,7 @@ task("CF-066", "F-21", 8, "admin-web: catalog and price management", "apps/admin
 task("CF-067", "F-21", 8, "admin-web: orders and saga status", "apps/admin-web", "P2", ["CF-064", "CF-059"], "In progress",
      "Order list, order detail with saga state, cancellation with confirmation.", ["Destructive action confirmed"],
      "frontend-engineer", ["admin-dashboard-development"], ["component tests", "Pact consumer tests"], ["code-review approve"],
-     evidence="order list and detail for order-admin; cancellation with confirmation (CF-062), 33 component tests, not clicked through with a staff login; component tests, code review findings fixed, tried in the browser on 2026-12-21. Open: Pact consumer test (CF-017)")
+     evidence="order list and detail for order-admin; cancellation with confirmation (CF-062), 33 component tests, clicked through in the browser with an order-admin account on 2026-12-23 (cancelled and refunded); component tests, code review findings fixed, tried in the browser on 2026-12-21. Open: Pact consumer test (CF-017)")
 
 # ---------------------------------------------------------------- Phase 9
 task("CF-015", "F-22", 9, "Decide catalog read model ownership", "docs", "P1", ["CF-001"], "Not started",
