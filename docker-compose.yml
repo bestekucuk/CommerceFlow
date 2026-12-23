@@ -314,7 +314,8 @@ services:
       - ./infrastructure/keycloak/themes/commerceflow:/opt/keycloak/themes/commerceflow:ro
     healthcheck:
       # the image has no curl/wget; bash /dev/tcp against the management port
-      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      # (status line, not the body: single checks say UP while the whole is still DOWN, 503)
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
       interval: 10s
       timeout: 5s
       retries: 30
