@@ -4,6 +4,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+# Public address of the identity provider; unset = the local one (src/services/config.ts).
+ARG VITE_OIDC_AUTHORITY
 RUN npm run build
 
 # The official image is used because nginxinc/nginx-unprivileged lags behind nginx security
