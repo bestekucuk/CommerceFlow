@@ -40,4 +40,4 @@ servers exist mostly as single ARM machines with about 12 GB memory.
 - No high availability, and services are no longer released independently on this site: `deploy.sh`
   updates all of them. ADR-0011 stays the rule for a real environment.
 - CF-004, CF-019 and CF-081 to CF-083 are not needed for the demo. They stay open for a real shop.
-- Follow-up: request limits, verified e-mail addresses and a payment provider (CF-016) before real use.
+- Follow-up: a request limit for registration, verified e-mail addresses and a payment provider (CF-016) before real use.

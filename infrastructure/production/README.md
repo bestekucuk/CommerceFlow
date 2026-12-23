@@ -90,8 +90,9 @@ touching the running site.
 
 - One server: when it is down, the site is down. No target for data loss is agreed (CF-027);
   with the daily dump up to a day can be lost.
-- No request limit per visitor yet. Keycloak slows down password guessing, nothing slows down
-  mass orders.
+- Each visitor may send about 20 requests a second, and in the store 20 orders, quotes or profile
+  changes a minute (`nginx.conf` of the web apps). The sign-in pages have no such limit: Keycloak
+  slows down password guessing, but not mass registration.
 - Registration does not verify the e-mail address, and there is no "forgot password".
 - Monitoring is off to save memory: `docker compose --profile monitoring up -d` starts the containers.
   The services still send no traces on the server.
