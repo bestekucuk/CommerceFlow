@@ -1,0 +1,34 @@
+# HTTPS certificates are requested and renewed automatically (Let's Encrypt).
+# SITE_DOMAIN and its names admin. and auth. must point to this server.
+
+(common) {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}
+
+{$SITE_DOMAIN} {
+	import common
+	reverse_proxy storefront-web:8080
+}
+
+admin.{$SITE_DOMAIN} {
+	import common
+	header X-Robots-Tag noindex
+	reverse_proxy admin-web:8080
+}
+
+auth.{$SITE_DOMAIN} {
+	import common
+	# Only the shop's realm and the files of its sign-in pages. The admin console, the master
+	# realm, health and metrics are not reachable from the internet (use an SSH tunnel).
+	@public path /realms/commerceflow/* /resources/*
+	handle @public {
+		reverse_proxy keycloak:8080
+	}
+	handle {
+		respond 404
+	}
+}

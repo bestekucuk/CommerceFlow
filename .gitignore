@@ -56,3 +56,6 @@ tests/performance/results/
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Files rendered on the server by infrastructure/production/deploy.sh
+infrastructure/production/generated/
