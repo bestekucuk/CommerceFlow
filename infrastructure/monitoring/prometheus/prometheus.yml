@@ -67,3 +67,8 @@ scrape_configs:
     static_configs:
       - targets: ["shipping-service:8087"]
         labels: { component: shipping-service }
+
+  - job_name: app-notification-service
+    static_configs:
+      - targets: ["notification-service:8088"]
+        labels: { component: notification-service }

@@ -411,6 +411,55 @@ services:
       OTEL_EXPORTER_OTLP_INSECURE: "true"
     ports: ["127.0.0.1:8087:8087"]
 
+  # Local mail catcher (CF-063): nothing leaves the machine. SMTP (1025) is reachable only
+  # inside the Compose network. Mails hold addresses: kept in the container only (no volume).
+  mailpit:
+    <<: *restart
+    profiles: [apps]
+    image: axllent/mailpit:v1.35.1
+    # the image runs as root by default
+    user: "65534:65534"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      MP_MAX_MESSAGES: "500"
+      MP_DISABLE_VERSION_CHECK: "true"
+    ports: ["127.0.0.1:8025:8025"]
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  notification-service:
+    <<: *restart
+    profiles: [apps]
+    build:
+      context: ./services/notification-service
+      additional_contexts:
+        contracts: ./contracts
+    image: commerceflow/notification-service:dev
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      schema-registry: { condition: service_healthy }
+      # started together, but never a condition for health: without Mailpit the service
+      # stays running and ready, keeps consuming and retries the mails
+      mailpit: { condition: service_started }
+    environment:
+      DATABASE_URL: postgres://notification_service:${NOTIFICATION_DB_SERVICE_PASSWORD:?copy .env.example to .env}@postgres:5432/notification_db?sslmode=disable
+      KAFKA_BROKERS: kafka:29092
+      SCHEMA_REGISTRY_URL: http://schema-registry:8081
+      # plaintext SMTP is refused unless APP_ENV is local or test
+      APP_ENV: local
+      SMTP_ADDR: mailpit:1025
+      OTEL_SERVICE_NAME: notification-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_EXPORTER_OTLP_INSECURE: "true"
+    ports: ["127.0.0.1:8088:8088"]
+    # SHUTDOWN_TIMEOUT is 20s: a mail in flight is finished and recorded
+    stop_grace_period: 30s
+
   customer-service:
     <<: *restart
     profiles: [apps]

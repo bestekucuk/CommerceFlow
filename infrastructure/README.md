@@ -23,10 +23,11 @@ What has actually been verified on a machine is recorded in
 | tempo | `grafana/tempo:2.6.0` | 3200 | traces |
 | keycloak | `quay.io/keycloak/keycloak:26.8.2` (dev mode, H2 in a volume) | 8180 | customer login for storefront-web (ADR-0014) |
 | keycloak-init | same image (one-shot) | — | gives a new `keycloak-data` volume to Keycloak's user |
+| mailpit (profile `apps`) | `axllent/mailpit:v1.35.1` | 8025 (web UI); SMTP 1025 inside the network only | catches every mail of notification-service (CF-063) |
+| notification-service (profile `apps`) | built from `services/notification-service` | 8088 (health, metrics) | e-mail about the life of an order |
 | postgres-exporter, kafka-exporter, redis-exporter | pinned versions in `docker-compose.yml` | — | metrics for dashboards |
 
-Application services and both web apps run in the profile `apps` (next section). notification-service
-is not in the Compose file yet.
+Application services, both web apps and Mailpit run in the profile `apps`.
 
 ## Quick start
 
@@ -51,6 +52,46 @@ With `make`: `make -C infrastructure up|health|migrate|connectors|verify-cdc|dow
 | Grafana | http://localhost:3000 | `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD` from `.env` |
 | Kafka UI | http://localhost:8095 | none (local only) |
 | Prometheus | http://localhost:9090 | none |
+| Mailpit (caught mails) | http://localhost:8025 | none (local only) |
+
+## notification-service and Mailpit
+
+notification-service sends e-mail about orders of signed-in customers (guests get none) to
+Mailpit. Nothing is delivered outside the machine. Mailpit keeps at most 500 mails and has no
+volume: recreating the container deletes them.
+
+### Start order
+
+Migration `000002` stores the **activation time**: events older than it never create a mail.
+Run it only together with the release of the service, not ahead of time. `migrate.ps1 -All`
+(quick start) includes it, so start the apps right after. To add the service to a stack that
+is already running:
+
+```bash
+docker compose run --rm kafka-init                                   # topics and retention
+powershell -File infrastructure/scripts/register-schemas.ps1         # if the schemas are not registered yet
+powershell -File infrastructure/scripts/migrate.ps1 -Service notification
+docker compose --profile apps up -d --build --wait mailpit notification-service
+docker compose restart prometheus                                    # reads the new scrape job
+```
+
+It publishes nothing, so it has no connector. It reads its topics from the start to collect
+contacts; `cf.customer.events.v1` keeps 7 days, so customers registered earlier are unknown
+until their address changes.
+
+### When SMTP is down
+
+The service stays running and ready (`/readyz` is database + consumer): it keeps consuming and
+stores the mails as `PENDING`. Failed sends are retried after 30 s, doubled up to 4 h, at most
+12 attempts (about 12 hours), then the mail is `FAILED`; a mail not sent within 72 hours of its
+event is `EXPIRED`. Watch `commerceflow_notifications_due` and
+`commerceflow_notification_oldest_due_age_seconds`. Resending is a manual SQL reset
+(`services/notification-service/README.md`).
+
+```bash
+docker compose stop mailpit      # try it: orders still go through, mails wait
+docker compose start mailpit
+```
 
 ## Credentials
 
@@ -143,7 +184,7 @@ restarts as long as the Kafka volume exists.
 |---|---|
 | Naming | `cf.<aggregate>.events.v<major>`, `cf.<aggregate>.commands.v<major>`, DLT `<topic>.<consumer>.dlt` (`docs/event-catalog/event-naming-conventions.md`) |
 | Topics | `kafka/topics.csv`: 9 event/command topics (3 partitions), 14 dead-letter topics (1 partition), `cf.cdc-check.v1` (CDC verification, 1 h retention) |
-| Retention | events 7 days (order 14), commands 3 days, DLT 30 days — proposed defaults from `docs/architecture/data-retention-policy.md` |
+| Retention | events 7 days (order 14), commands 3 days, DLT 30 days — proposed defaults from `docs/architecture/data-retention-policy.md`. Exception: `cf.customer.events.v1.notification-service.dlt` 7 days, because it holds e-mail addresses |
 | Replication | factor 1 everywhere; `min.insync.replicas=1` |
 | Auto topic creation | disabled |
 | Consumer groups | group id = service name; expected subscriptions in `kafka/consumer-groups.csv`. Groups appear when a consumer connects (none run yet) |
@@ -184,8 +225,8 @@ logs → Loki (OTLP). Grafana datasources link traces ↔ logs.
 - Debezium Connect metrics (JMX) are not scraped yet; connector state is checked by
   `health.ps1` and visible in Kafka UI.
 - Schema Registry has no schemas until CF-002.
-- Application services are not wired into Compose yet; their migrations are applied with
-  `migrate.ps1` using the same migration files as the services.
+- Application services do not run their migrations; they are applied with `migrate.ps1` using
+  the same migration files as the services.
 
 ## Keycloak (customer login)
 

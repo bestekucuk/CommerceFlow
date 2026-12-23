@@ -12,7 +12,9 @@ cf.inventory.commands.v1,3,259200000,commands
 cf.payment.commands.v1,3,259200000,commands
 cf.product.events.v1.pricing-service.dlt,1,2592000000,dlt
 cf.product.events.v1.inventory-service.dlt,1,2592000000,dlt
-cf.customer.events.v1.notification-service.dlt,1,2592000000,dlt
+# 7 days, not 30: its records keep the original payload, e-mail address included, so they
+# must not outlive the source topic cf.customer.events.v1.
+cf.customer.events.v1.notification-service.dlt,1,604800000,dlt
 cf.order.events.v1.inventory-service.dlt,1,2592000000,dlt
 cf.order.events.v1.payment-service.dlt,1,2592000000,dlt
 cf.order.events.v1.shipping-service.dlt,1,2592000000,dlt
