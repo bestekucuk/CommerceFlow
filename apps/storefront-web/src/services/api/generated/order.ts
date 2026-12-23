@@ -47,6 +47,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orders/{id}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask to cancel a confirmed order (asynchronous; poll the order)
+         * @description Records the request; the order stays CONFIRMED until shipping-service has decided
+         *     (ADR-0016). If the parcel has not left, the order becomes CANCELLED and its total is
+         *     refunded; otherwise `cancellation.status` becomes REFUSED. The whole order only.
+         *     A guest order can be cancelled by anyone who has its id, and by order-admin. A customer's
+         *     order only by that customer and order-admin; everybody else gets 404.
+         *     No body and no Idempotency-Key: an order has at most one cancellation, and a repeat while
+         *     it is REQUESTED or ACCEPTED answers 202 again and changes nothing.
+         *
+         */
+        post: operations["cancelOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -85,10 +112,12 @@ export interface components {
             /** Format: uuid */
             orderId: string;
             /**
-             * @description PENDING while the saga runs; CONFIRMED and REJECTED are final
+             * @description PENDING while the saga runs. REJECTED and CANCELLED are final. CONFIRMED only changes to
+             *     CANCELLED, through a cancellation.
+             *
              * @enum {string}
              */
-            status: "PENDING" | "CONFIRMED" | "REJECTED";
+            status: "PENDING" | "CONFIRMED" | "REJECTED" | "CANCELLED";
             /** @enum {string|null} */
             rejectionReason?: "OUT_OF_STOCK" | "PAYMENT_FAILED" | "TIMEOUT" | null;
             lines: components["schemas"]["OrderLine"][];
@@ -99,8 +128,10 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
-            /** @description Absent (null) until shipping-service reports a shipment for the confirmed order. Does not change status. */
+            /** @description Absent (null) until shipping-service reports a shipment for the confirmed order. Does not change status. Also absent for a CANCELLED order. */
             shipment?: components["schemas"]["Shipment"] | null;
+            /** @description Absent (null) until a cancellation is requested. */
+            cancellation?: components["schemas"]["Cancellation"] | null;
         };
         Shipment: {
             /**
@@ -111,12 +142,28 @@ export interface components {
             carrier?: string | null;
             trackingNumber?: string | null;
         };
+        Cancellation: {
+            /**
+             * @description REQUESTED while shipping-service decides (the order is still CONFIRMED); ACCEPTED: the
+             *     order is CANCELLED; REFUSED: the parcel had already left, the order stays CONFIRMED
+             *
+             * @enum {string}
+             */
+            status: "REQUESTED" | "ACCEPTED" | "REFUSED";
+            /** Format: date-time */
+            requestedAt: string;
+            /**
+             * Format: date-time
+             * @description Absent (null) until the refund is done
+             */
+            refundedAt?: string | null;
+        };
         /** @description List view without personal data */
         OrderSummary: {
             /** Format: uuid */
             orderId: string;
             /** @enum {string} */
-            status: "PENDING" | "CONFIRMED" | "REJECTED";
+            status: "PENDING" | "CONFIRMED" | "REJECTED" | "CANCELLED";
             /** @enum {string|null} */
             rejectionReason?: "OUT_OF_STOCK" | "PAYMENT_FAILED" | "TIMEOUT" | null;
             total: components["schemas"]["Money"];
@@ -137,8 +184,9 @@ export interface components {
         };
     };
     responses: {
-        /** @description RFC 9457 problem details: invalid-request 400, unauthenticated 401, forbidden 403, not-found 404, unknown-quote 422,
-         *     quote-expired 422, zero-total 422, idempotency-key-reuse 422, pricing-unavailable 503
+        /** @description RFC 9457 problem details: invalid-request 400, unauthenticated 401, forbidden 403, not-found 404,
+         *     order-not-cancellable 409, order-already-dispatched 409, unknown-quote 422,
+         *     quote-expired 422, zero-total 422, idempotency-key-reuse 422, pricing-unavailable 503, order-busy 503
          *      */
         Problem: {
             headers: {
@@ -266,6 +314,49 @@ export interface operations {
             400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    cancelOrder: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client correlation id (1-64 of A-Z a-z 0-9 . _ -). Generated when absent; the saga keeps the order id as its correlation id. */
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Request accepted, or already accepted earlier */
+            202: {
+                headers: {
+                    /** @description /v1/orders/{id} */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            /** @description order-not-cancellable: the order is PENDING or REJECTED.
+             *     order-already-dispatched: the parcel has left, or the cancellation was REFUSED.
+             *      */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            503: components["responses"]["Problem"];
         };
     };
 }

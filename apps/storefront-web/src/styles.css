@@ -215,6 +215,7 @@ tfoot th, tfoot td { border-bottom: 0; padding-top: 1rem; font-size: 1.1rem; }
 .status-pending .status-icon svg { animation: spin 1.4s linear infinite; }
 .status-confirmed .status-icon { background: var(--success-soft); color: var(--success); }
 .status-rejected .status-icon { background: var(--danger-soft); color: var(--danger); }
+.status-cancelled .status-icon { background: var(--surface-2); color: var(--text-2); }
 .order-hero p { margin: 0.25rem auto 0; max-width: 46ch; color: var(--text-2); }
 .order-hero strong { display: block; font-size: 1.5rem; letter-spacing: -0.02em; color: var(--text); margin-bottom: 0.25rem; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -232,6 +233,10 @@ tfoot th, tfoot td { border-bottom: 0; padding-top: 1rem; font-size: 1.1rem; }
 .steps li.current::before { border-color: var(--warning); box-shadow: 0 0 0 4px var(--warning-soft); }
 .steps li.failed { color: var(--danger); }
 .steps li.failed::before { background: var(--danger); border-color: var(--danger); }
+.steps li.cancelled { color: var(--text); }
+.steps li.cancelled::before { background: var(--text-2); border-color: var(--text-2); }
+.order-cancel { margin-top: 1.5rem; text-align: center; }
+.order-cancel .address-actions { justify-content: center; }
 .order-id { font-family: var(--mono); font-size: 0.8rem; color: var(--text-3); }
 
 /* ---------- Account and sign-in ---------- */
@@ -292,6 +297,8 @@ button.link-inline:hover:not([disabled]) { background: none; color: #ee4a27; }
 button.secondary.danger { color: var(--danger); border-color: var(--danger); }
 button.danger-solid { background: var(--danger); color: #fff; }
 button.danger-solid:hover:not([disabled]) { background: var(--danger); filter: brightness(0.92); }
+/* the dark theme's lighter red needs dark text for contrast */
+@media (prefers-color-scheme: dark) { button.danger-solid { color: #111113; } }
 .address-form { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem; margin-top: 1rem; }
 .address-form h4 { margin: 0 0 0.75rem; }
 .field.check { display: flex; align-items: center; gap: 0.5rem; }

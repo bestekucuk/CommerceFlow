@@ -9,7 +9,7 @@ Browse and search catalog, product detail, cart, checkout, order history, accoun
 **MVP screens (CF-073 browse, CF-074 checkout).** Product list with price and availability, product
 detail, cart in `localStorage` (SKU + quantity only, ADR-0012), checkout that creates a pricing quote,
 shows its total and places a guest order (idempotency key per attempt), and an order status page that polls
-until CONFIRMED or REJECTED. API types are generated from `contracts/openapi`.
+until CONFIRMED, REJECTED or CANCELLED. API types are generated from `contracts/openapi`.
 
 **Customer login (ADR-0014), optional.** `/account` offers sign-in and registration; Keycloak shows the
 forms (Authorization Code + PKCE, `oidc-client-ts`). Tokens stay in memory, the session is restored silently
@@ -20,6 +20,14 @@ After sign-in the app registers the customer in customer-service in the backgrou
 address and never overwrites typed values; `/orders` is the order history with "load more" (CF-075).
 Guest checkout and browsing do not depend on customer-service.
 Unit tests with Vitest + Testing Library (fetch and the OIDC client are faked).
+
+**Order cancellation (CF-062, ADR-0016).** The order status page offers "Cancel order" to guests with the link and to
+the owner while the order is CONFIRMED, not dispatched and has no cancellation, and asks for confirmation. The
+request is asynchronous: the page polls while it is REQUESTED (every 2 s for two minutes, then every 20 s), then shows
+CANCELLED or that the parcel is already on its way. A refund is shown as done only once `refundedAt` is set; until then
+the page polls for two minutes, reads once more and then offers to check again. Coming back to the tab reads again while
+the order is waiting, and a failed refresh is reported. After a network or server error (except `order-busy`) the page
+says that it does not know whether the request arrived. nginx allows `POST /api/order/v1/orders/{id}/cancellation` (POST only, UUID ids).
 
 ## Local development
 

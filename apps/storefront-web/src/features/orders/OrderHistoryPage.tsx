@@ -11,6 +11,7 @@ const statusLabel: Record<OrderStatus, string> = {
   PENDING: "Being processed",
   CONFIRMED: "Confirmed",
   REJECTED: "Rejected",
+  CANCELLED: "Cancelled",
 };
 
 /** The signed-in customer's own orders, newest first, with a "load more" button (keyset cursor). */
