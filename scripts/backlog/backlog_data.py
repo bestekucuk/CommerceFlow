@@ -257,7 +257,7 @@ task("CF-055", "F-14", 6, "order-service: create order (202, idempotency key) an
 task("CF-056", "F-14", 6, "order-service: order history read model and GET APIs", "services/order-service", "P1", ["CF-055"], "In progress",
      "Customer and admin order queries with cursor pagination.", ["Keyset pagination", "Customers see only own orders"],
      "kotlin-backend-engineer", ["create-api", "postgresql-design"], ["API and authZ tests"], ["code-review approve"],
-     evidence="GET /v1/orders/{id} and keyset list without personal data. Customers list and read only their own orders, order-admin all (CF-068, tests 2026-12-18). Open: code review")
+     evidence="GET /v1/orders/{id} and keyset list without personal data. Customers list and read only their own orders, order-admin all (CF-068, tests 2026-12-18). Code review findings fixed (9287944); full E2E suite passed on that code 2026-12-23. Finished; stays open only until CF-055 is done")
 task("CF-016", "F-16", 6, "Choose payment provider and sandbox; decide capture timing", "services/payment-service", "P1", ["CF-001"], "Not started",
      "Provider selection, sandbox access and capture policy (CF-028 merged).", ["ADR accepted", "Card data never touches CommerceFlow"],
      "commerce-architect", ["architecture-decision-records", "security-review"], ["none (decision)"], ["ADR accepted"])

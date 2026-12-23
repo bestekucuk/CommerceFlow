@@ -970,7 +970,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-056 |
-| Status | 🟡 In progress — GET /v1/orders/{id} and keyset list without personal data. Customers list and read only their own orders, order-admin all (CF-068, tests 2026-12-18). Open: code review |
+| Status | 🟡 In progress — GET /v1/orders/{id} and keyset list without personal data. Customers list and read only their own orders, order-admin all (CF-068, tests 2026-12-18). Code review findings fixed (9287944); full E2E suite passed on that code 2026-12-23. Finished; stays open only until CF-055 is done |
 | Epic / feature | CF-EPIC-08 / F-14 Order creation and history |
 | Owning service or application | `services/order-service` |
 | Priority | P1 |
