@@ -180,3 +180,23 @@ describe("orders and roles", () => {
     expect(screen.getByRole("link", { name: "Orders" })).toBeInTheDocument();
   });
 });
+
+describe("list after a cancellation", () => {
+  it("is read again when staff return to it", async () => {
+    const order = { ...summary(ID1, "CONFIRMED", 100), lines: [] };
+    const after = { ...order, cancellation: { status: "REQUESTED", requestedAt: "2026-12-01T10:05:00Z" } };
+    const { calls } = mockFetch(
+      on("GET", "/api/order/v1/orders?limit=20", { status: 200, body: { items: [summary(ID1, "CONFIRMED", 100)], nextCursor: null } }),
+      on("GET", `/api/order/v1/orders/${ID1}`, { status: 200, body: order }),
+      on("POST", `/api/order/v1/orders/${ID1}/cancellation`, { status: 202, body: after }),
+    );
+    window.history.replaceState(null, "", "/orders");
+    render(<App auth={fakeStaffAuth(staffUser(["order-admin"]))} />);
+    await userEvent.click(await screen.findByRole("link", { name: ID1 }));
+    await userEvent.click(await screen.findByRole("button", { name: "Cancel order" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel whole order" }));
+    await screen.findByText(/Cancellation requested\./);
+    await userEvent.click(screen.getByRole("link", { name: /Back to orders/ }));
+    await waitFor(() => expect(calls.filter((c) => c.url === "/api/order/v1/orders?limit=20")).toHaveLength(2));
+  });
+});

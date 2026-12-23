@@ -6,6 +6,7 @@ const STATUS_CLASS: Record<OrderStatus, string> = {
   PENDING: "badge-neutral",
   CONFIRMED: "badge-success",
   REJECTED: "badge-danger",
+  CANCELLED: "badge-neutral",
 };
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
