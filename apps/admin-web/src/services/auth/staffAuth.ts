@@ -4,7 +4,7 @@ import { appConfig } from "../config";
 // Staff sign-in (ADR-0015): Authorization Code + PKCE against Keycloak, tokens in memory only.
 // Interim until the admin BFF (CF-024) keeps the tokens out of the browser (ADR-0010).
 
-export const STAFF_ROLES = ["catalog-admin", "pricing-admin", "inventory-admin"] as const;
+export const STAFF_ROLES = ["catalog-admin", "pricing-admin", "inventory-admin", "order-admin"] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
 
 export type StaffUser = {

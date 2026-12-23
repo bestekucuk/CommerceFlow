@@ -8,6 +8,7 @@ const targets: Record<string, string> = {
   product: process.env.PRODUCT_API_TARGET ?? "http://localhost:8081",
   pricing: process.env.PRICING_API_TARGET ?? "http://localhost:8086",
   inventory: process.env.INVENTORY_API_TARGET ?? "http://localhost:8083",
+  order: process.env.ORDER_API_TARGET ?? "http://localhost:8082",
 };
 
 const proxy: Record<string, ProxyOptions> = Object.fromEntries(

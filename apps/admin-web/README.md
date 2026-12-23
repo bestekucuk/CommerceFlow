@@ -36,6 +36,7 @@ The browser only calls this app's own origin under `/api/<service>/`; the proxy 
 | `/api/product/` | product-service | `PRODUCT_API_TARGET` (default `http://localhost:8081`) | `PRODUCT_API_URL` |
 | `/api/pricing/` | pricing-service | `PRICING_API_TARGET` (default `http://localhost:8086`) | `PRICING_API_URL` |
 | `/api/inventory/` | inventory-service | `INVENTORY_API_TARGET` (default `http://localhost:8083`) | `INVENTORY_API_URL` |
+| `/api/order/` | order-service | `ORDER_API_TARGET` (default `http://localhost:8082`) | `ORDER_API_URL` |
 
 Container defaults point at `http://host.docker.internal:<port>` (services running on the host);
 override them with `docker run -e PRODUCT_API_URL=http://product-service:8081 ...` once the services run in
@@ -51,6 +52,6 @@ Build-time configuration (public, never secrets): `VITE_API_BASE_URL` (default `
 - `src/features/<feature>/` — pages and forms. `src/lib/money.ts` — integer minor units, display only.
 
 **Staff login (ADR-0015).** Keycloak, Authorization Code + PKCE, tokens in memory. Pages and editors follow the
-roles `catalog-admin`, `pricing-admin`, `inventory-admin`; the services enforce them. Interim until the BFF (CF-024).
+roles `catalog-admin`, `pricing-admin`, `inventory-admin`, `order-admin` (orders, read only); the services enforce them. Interim until the BFF (CF-024).
 Accounts: `infrastructure/scripts/create-staff-user.ps1`. Settings: `VITE_OIDC_AUTHORITY`, `VITE_OIDC_CLIENT_ID`,
 and `OIDC_ORIGIN` for the container's Content-Security-Policy.

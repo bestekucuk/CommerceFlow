@@ -4,6 +4,7 @@ export type AppConfig = {
   productApiUrl: string;
   pricingApiUrl: string;
   inventoryApiUrl: string;
+  orderApiUrl: string;
   /** OIDC issuer (Keycloak realm) that signs staff in. */
   oidcAuthority: string;
   oidcClientId: string;

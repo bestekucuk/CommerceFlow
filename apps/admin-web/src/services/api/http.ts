@@ -39,7 +39,7 @@ export type ApiResponse<T> = {
 };
 
 type RequestOptions = {
-  /** Send the staff member's access token (operations that change data). */
+  /** Send the staff member's access token (changes, and reads that need a role such as orders). */
   authenticated?: boolean;
   method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
@@ -63,7 +63,7 @@ export function newTraceparent(): string {
 
 let accessTokenProvider: () => string | null = () => null;
 
-/** Set by the sign-in state; the token is used only by calls marked `authenticated`. */
+/** Set by the sign-in state; the token is sent only by calls marked `authenticated`. */
 export function setAccessTokenProvider(provider: () => string | null): void {
   accessTokenProvider = provider;
 }

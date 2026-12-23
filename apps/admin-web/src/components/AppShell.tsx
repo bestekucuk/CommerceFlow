@@ -21,6 +21,13 @@ const PlusIcon = () => (
   </svg>
 );
 
+const ReceiptIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+    <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" strokeLinejoin="round" />
+    <path d="M9 8h6M9 12h6" strokeLinecap="round" />
+  </svg>
+);
+
 export function AppShell({ title, children }: AppShellProps) {
   const { user, can, signOut } = useStaff();
   return (
@@ -46,6 +53,15 @@ export function AppShell({ title, children }: AppShellProps) {
               <PlusIcon />
               New product
             </NavLink>
+          )}
+          {can("order-admin") && (
+            <>
+              <span className="nav-label">Sales</span>
+              <NavLink to="/orders">
+                <ReceiptIcon />
+                Orders
+              </NavLink>
+            </>
           )}
         </nav>
         <div className="sidebar-foot">

@@ -3,6 +3,8 @@ import { useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "../components/AppShell";
 import { RequireRole, SignInCallbackPage, SilentCallbackPage, StaffOnly } from "../features/auth/AuthPages";
+import { OrderDetailPage } from "../features/orders/OrderDetailPage";
+import { OrderListPage } from "../features/orders/OrderListPage";
 import { CreateProductPage } from "../features/products/CreateProductPage";
 import { ProductDetailPage } from "../features/products/ProductDetailPage";
 import { ProductListPage } from "../features/products/ProductListPage";
@@ -32,6 +34,22 @@ export function AppRoutes() {
                   }
                 />
                 <Route path="/products/:productId" element={<ProductDetailPage />} />
+                <Route
+                  path="/orders"
+                  element={
+                    <RequireRole role="order-admin">
+                      <OrderListPage />
+                    </RequireRole>
+                  }
+                />
+                <Route
+                  path="/orders/:orderId"
+                  element={
+                    <RequireRole role="order-admin">
+                      <OrderDetailPage />
+                    </RequireRole>
+                  }
+                />
                 <Route path="*" element={<p>Page not found.</p>} />
               </Routes>
             </AppShell>

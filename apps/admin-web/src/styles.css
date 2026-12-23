@@ -124,6 +124,7 @@ tbody tr { transition: background 0.12s; }
 .badge { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.6rem; border-radius: 999px; }
 .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .badge-success { background: var(--success-soft); color: var(--success); }
+.badge-danger { background: var(--danger-soft); color: color-mix(in srgb, var(--danger) 70%, var(--text)); }
 .badge-neutral { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
 
 /* ---------- Forms ---------- */
