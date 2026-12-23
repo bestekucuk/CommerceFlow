@@ -144,6 +144,16 @@ describe("account page: profile", () => {
     expect(calls.find((c) => c.method === "PUT")?.body).toEqual({ fullName: "Ayşe K.", phone: null });
   });
 
+  it.each([
+    ["suggests the name given at registration", customer, customer.name],
+    ["suggests nothing when the sign-in has no real name", { ...customer, givenName: null, name: "Customer" }, ""],
+  ])("%s while none is saved", async (_title, user, expected) => {
+    const unnamed = { status: 200, body: profile([], { fullName: null }) };
+    mockFetch(on("POST", ME, unnamed), on("GET", ME, unnamed));
+    renderWithProviders(<AccountPage />, { route: "/account", path: "/account", authClient: fakeAuthClient(user) });
+    expect(await screen.findByLabelText("Full name")).toHaveValue(expected);
+  });
+
   it("rejects an invalid phone number without calling the service", async () => {
     const { calls } = mockFetch(on("POST", ME, { status: 200, body: profile() }), on("GET", ME, { status: 200, body: profile() }));
     renderAccount();

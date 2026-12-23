@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { ProblemAlert } from "../../components/ProblemAlert";
+import { useAuth } from "../../hooks/useAuth";
 import { customerKey, updateProfile, type Customer } from "../../services/api/customerApi";
 
 // Limits match ProfileRequest in contracts/openapi/customer-service.v1.yaml.
@@ -18,10 +19,13 @@ type ProfileForm = z.infer<typeof profileSchema>;
 
 export function ProfileCard({ customer, sub }: { customer: Customer; sub: string }) {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  // Suggest the name given at registration until one is saved here. Without a given name, `name` is a stand-in.
+  const signInName = user?.givenName ? user.name : "";
   const [saved, setSaved] = useState(false);
   const form = useForm<ProfileForm>({
     resolver: zodResolver(profileSchema),
-    defaultValues: { fullName: customer.fullName ?? "", phone: customer.phone ?? "" },
+    defaultValues: { fullName: customer.fullName ?? signInName, phone: customer.phone ?? "" },
   });
   const errors = form.formState.errors;
   const statusRef = useRef<HTMLParagraphElement>(null);
