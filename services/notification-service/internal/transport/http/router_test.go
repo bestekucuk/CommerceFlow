@@ -39,3 +39,23 @@ func TestRouter(t *testing.T) {
 		})
 	}
 }
+
+func TestConsumerHealthAndMetrics(t *testing.T) {
+	healthy := false
+	h := NewRouter(fakeDB{}, Options{
+		ConsumerHealthy: func() bool { return healthy },
+		Metrics:         http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("m")) }),
+	})
+	get := func(path string) int {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		return rec.Code
+	}
+	if get("/readyz") != http.StatusServiceUnavailable || get("/healthz") != http.StatusOK || get("/metrics") != http.StatusOK {
+		t.Fatal("unhealthy consumer")
+	}
+	healthy = true
+	if get("/readyz") != http.StatusOK {
+		t.Fatal("healthy consumer")
+	}
+}

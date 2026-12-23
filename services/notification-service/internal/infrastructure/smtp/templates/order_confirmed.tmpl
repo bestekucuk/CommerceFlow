@@ -1,0 +1,10 @@
+Hello,
+
+your order {{.Ref}} is confirmed.
+
+{{range .Lines}}{{.Quantity}} x {{.SKU}} at {{.UnitPrice}} each
+{{end}}{{if .OmittedLines}}... and {{.OmittedLines}} more items
+{{end}}{{with .Total}}
+Total: {{.}}
+{{end}}
+CommerceFlow

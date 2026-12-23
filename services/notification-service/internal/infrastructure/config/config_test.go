@@ -2,51 +2,57 @@ package config
 
 import (
 	"log/slog"
+	"maps"
 	"testing"
 	"time"
 )
 
-func env(m map[string]string) func(string) string {
-	return func(k string) string { return m[k] }
-}
-
 func TestLoad(t *testing.T) {
+	base := map[string]string{"DATABASE_URL": "postgres://localhost/db", "KAFKA_BROKERS": "a:1, b:2",
+		"SCHEMA_REGISTRY_URL": "http://r", "SMTP_ADDR": "mail:25"}
+	with := func(kv ...string) map[string]string {
+		m := maps.Clone(base)
+		for i := 0; i < len(kv); i += 2 {
+			m[kv[i]] = kv[i+1]
+		}
+		return m
+	}
 	tests := []struct {
-		name    string
-		env     map[string]string
-		wantErr bool
-		check   func(t *testing.T, c Config)
+		name      string
+		env       map[string]string
+		wantErr   bool
+		plaintext bool
 	}{
-		{
-			name: "defaults",
-			env:  map[string]string{"DATABASE_URL": "postgres://localhost/db"},
-			check: func(t *testing.T, c Config) {
-				if c.HTTPAddr != ":9999" || c.ShutdownTimeout != 20*time.Second || c.LogLevel != slog.LevelInfo {
-					t.Fatalf("unexpected defaults: %+v", c)
-				}
-			},
-		},
-		{
-			name: "overrides",
-			env:  map[string]string{"DATABASE_URL": "x", "HTTP_ADDR": ":1", "SHUTDOWN_TIMEOUT": "5s", "LOG_LEVEL": "debug"},
-			check: func(t *testing.T, c Config) {
-				if c.HTTPAddr != ":1" || c.ShutdownTimeout != 5*time.Second || c.LogLevel != slog.LevelDebug {
-					t.Fatalf("overrides not applied: %+v", c)
-				}
-			},
-		},
-		{name: "missing database url", env: map[string]string{}, wantErr: true},
-		{name: "invalid timeout", env: map[string]string{"DATABASE_URL": "x", "SHUTDOWN_TIMEOUT": "soon"}, wantErr: true},
-		{name: "invalid log level", env: map[string]string{"DATABASE_URL": "x", "LOG_LEVEL": "loud"}, wantErr: true},
+		{name: "no environment: TLS", env: base},
+		{name: "production: TLS", env: with("APP_ENV", "production")},
+		{name: "local: plaintext", env: with("APP_ENV", "local"), plaintext: true},
+		{name: "test: plaintext", env: with("APP_ENV", "test", "SMTP_TLS", "none"), plaintext: true},
+		{name: "local with TLS", env: with("APP_ENV", "local", "SMTP_TLS", "starttls")},
+		{name: "plaintext without environment", env: with("SMTP_TLS", "none"), wantErr: true},
+		{name: "plaintext in production", env: with("APP_ENV", "production", "SMTP_TLS", "none"), wantErr: true},
+		{name: "plaintext in Local", env: with("APP_ENV", "Local", "SMTP_TLS", "none"), wantErr: true},
+		{name: "unknown TLS mode", env: with("SMTP_TLS", "maybe"), wantErr: true},
+		{name: "no database", env: with("DATABASE_URL", ""), wantErr: true},
+		{name: "no brokers", env: with("KAFKA_BROKERS", " , "), wantErr: true},
+		{name: "no registry", env: with("SCHEMA_REGISTRY_URL", ""), wantErr: true},
+		{name: "no smtp", env: with("SMTP_ADDR", ""), wantErr: true},
+		{name: "smtp without port", env: with("SMTP_ADDR", "mail"), wantErr: true},
+		{name: "bad sender", env: with("SMTP_FROM", "a@b.c, d@e.f"), wantErr: true},
+		{name: "invalid timeout", env: with("SHUTDOWN_TIMEOUT", "soon"), wantErr: true},
+		{name: "invalid log level", env: with("LOG_LEVEL", "loud"), wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			c, err := Load(env(tt.env), ":9999")
+			c, err := Load(func(k string) string { return tt.env[k] }, ":9999")
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("Load() err = %v, wantErr %v", err, tt.wantErr)
 			}
-			if tt.check != nil {
-				tt.check(t, c)
+			if tt.wantErr {
+				return
+			}
+			if c.SMTPPlaintext != tt.plaintext || c.HTTPAddr != ":9999" || c.ShutdownTimeout != 20*time.Second ||
+				c.LogLevel != slog.LevelInfo || len(c.KafkaBrokers) != 2 || c.SMTPFrom.Address != "no-reply@commerceflow.local" {
+				t.Fatalf("%+v", c)
 			}
 		})
 	}

@@ -1,3 +1,3 @@
-// Package domain holds the notification bounded context's entities, value objects, domain
-// events and repository interfaces. Standard library only. Empty in the scaffold.
+// Package domain holds the notification rules: which mails exist, how values are shown,
+// which addresses are usable and when an attempt is repeated. Standard library only.
 package domain

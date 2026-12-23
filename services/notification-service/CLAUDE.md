@@ -20,22 +20,21 @@ this service reads no other service's database.
 
 ## Messaging
 
-- Publishes (through the transactional outbox + Debezium): —
-- Consumes (through the inbox, idempotently): CustomerRegistered, CustomerContactChanged, OrderCreated, OrderConfirmed, OrderRejected, OrderCancelled, PaymentFailed, PaymentRefunded, ShipmentDispatched, ShipmentDelivered
+- Publishes: nothing.
+- Consumes (through the inbox, idempotently): CustomerRegistered, CustomerContactChanged, OrderCreated, OrderConfirmed, OrderRejected, OrderCancelled, PaymentRefunded, ShipmentDispatched, ShipmentDelivered. PaymentFailed and every other type on those topics is skipped (OrderRejected covers a failed payment).
 - Never define event schemas here; change `contracts/events/` instead.
 
 ## Layout (Clean Architecture)
 
 ```
-cmd/notification-service/main.go             composition root: config, logger, pool, HTTP server, graceful shutdown
-internal/domain/               entities, value objects, events, repository interfaces (stdlib only)
-internal/application/          use cases + port interfaces
-internal/infrastructure/       config, logging, postgres (pgx), later kafka, outbox, inbox
-internal/transport/http/       HTTP handlers (health, readiness, later API)
-migrations/                    golang-migrate SQL (000001 = inbox)
-tests/integration/             Testcontainers tests (build tag "integration")
-go.mod, Makefile               own module and build (no go.work, no replace to siblings)
-Dockerfile
+cmd/notification-service/main.go   composition root: consumer, sender, housekeeping, HTTP, shutdown
+internal/domain/                   mail types, money, address parsing, redaction, retry (stdlib only)
+internal/application/              Ingest (event -> pending mail), Sender, ports
+internal/infrastructure/           config, logging, telemetry, metrics, postgres, kafka, smtp (+ templates)
+internal/transport/http/           health, readiness, metrics
+internal/testsupport/              messages from the real contracts, scripted SMTP server, TCP proxy
+migrations/                        golang-migrate SQL (000001 inbox, 000002 notification)
+tests/integration/                 PostgreSQL, Kafka, Mailpit (build tag "integration")
 ```
 
 Build: `make lint test build`; integration: `make integration`. Follow the
@@ -45,13 +44,21 @@ what the skills call `adapters`.
 ## Rules
 
 - `domain` has no framework, database or Kafka imports.
-- State change + outbox row in one transaction. No direct Kafka publish from use cases.
-- Inbox insert + side effects in one transaction; duplicates are skipped.
-- Propagate OpenTelemetry trace context over HTTP and Kafka headers.
-- Tests: unit tests for domain, Testcontainers for adapters, Pact for HTTP APIs used by
-  apps or other services.
+- Inbox insert + projection or notification row in one transaction; offsets after it commits.
+- The consumer never talks to SMTP. Sending is at-least-once from the notification table.
+- **No address, mail body or raw SMTP reply** in logs, spans, metrics, `last_error` or
+  `dlt-error`. Errors from libraries and the database may quote values: pass on a class or
+  code, and use `domain.Redact` for anything else.
+- The recipient is resolved only in `internal/infrastructure/postgres/queue.go`, at send
+  time; a notification row never stores an address.
+- No event text in a mail header; no full order id or order link in a mail.
+- Migration 000002 sets the activation time when it runs.
+- Integration tests run in parallel: each takes its own database, topics and group
+  (`newEnv`, `consumer()`). Poll for conditions; never sleep to wait for a result.
 - Run the build and tests before reporting that something works.
 
 ## Status
 
-Buildable scaffold — health/readiness, graceful shutdown, migrations baseline, tests. No business logic yet.
+Consumer, sender and tests implemented (CF-063 steps 3 and 4). In the Compose profile
+`apps` with Mailpit: http://localhost:8025 shows the mails. Guest
+contacts wait for a decision on personal data in Kafka.

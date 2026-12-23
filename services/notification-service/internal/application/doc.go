@@ -1,3 +1,3 @@
-// Package application holds use cases and the port interfaces they need. It depends on
-// domain only. Empty in the scaffold.
+// Package application holds the use cases (Ingest: events to pending notifications; Sender:
+// pending notifications to mails) and the ports they need. It depends on domain only.
 package application
