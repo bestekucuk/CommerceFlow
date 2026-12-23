@@ -18,7 +18,7 @@ clients, with each app built and deployed independently.
 
 ## Prerequisites
 
-- Node.js 20 LTS+, the app's own `package.json`.
+- Node.js 24 LTS (24.15+), the app's own `package.json`.
 - OpenAPI specs in `contracts/openapi/` (`rest-api-design`).
 - Owner: `frontend-engineer`.
 

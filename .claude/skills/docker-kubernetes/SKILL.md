@@ -28,7 +28,7 @@ running securely and observably in Compose and Kubernetes.
 - **Build context:** the service folder. Contracts are added with a BuildKit **named
   context** (`--build-context contracts=contracts`) so the image never sees other services.
 - **Images:** multi-stage; runtime stage minimal (`eclipse-temurin:17-jre` — the repository targets Java 17 — or distroless
-  Java, `gcr.io/distroless/static:nonroot` for Go, `nginx-unprivileged` for apps); non-root;
+  Java, `gcr.io/distroless/static:nonroot` for Go, official `nginx` alpine running as user 101 for apps); non-root;
   pinned tags (digests in CI).
 - **Compose:** the root `docker-compose.yml` runs platform components + services for local
   development and tests. It is not a deployment unit.
