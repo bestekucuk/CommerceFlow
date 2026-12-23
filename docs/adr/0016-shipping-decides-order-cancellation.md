@@ -1,6 +1,6 @@
 # 0016. Shipping decides whether a confirmed order can still be cancelled
 
-- Status: Proposed (acceptance by the project owner to be recorded here)
+- Status: Accepted (2026-12-24, by the project owner)
 - Date: 2026-12-21
 - Deciders: project owner, commerce-architect (the coordinating session reported on 2026-12-21
   that the owner delegated the guest-order rule to the architect)

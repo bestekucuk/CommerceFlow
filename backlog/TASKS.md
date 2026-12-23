@@ -1239,7 +1239,7 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 | Field | Value |
 |---|---|
 | Task ID | CF-063 |
-| Status | 🟡 In progress — Six order mails to signed-in customers, sent at least once from the notification table (ADR-0017, proposed); 92 unit tests and 21 integration tests with -race, govulncheck clean, code and security review: approve with comments, findings fixed; full E2E suite passed 2026-12-23 with TestNotificationMails (delivery, rejection, cancellation with refund, repeated event, guest order without mail). Guests get no mail yet; mail goes to a local catcher only. Finished; stays open only until CF-010 is done |
+| Status | 🟡 In progress — Six order mails to signed-in customers, sent at least once from the notification table (ADR-0017); 92 unit tests and 21 integration tests with -race, govulncheck clean, code and security review: approve with comments, findings fixed; full E2E suite passed 2026-12-23 with TestNotificationMails (delivery, rejection, cancellation with refund, repeated event, guest order without mail). Guests get no mail yet; mail goes to a local catcher only. Finished; stays open only until CF-010 is done |
 | Epic / feature | CF-EPIC-11 / F-18 Notifications |
 | Owning service or application | `services/notification-service` |
 | Priority | P1 |

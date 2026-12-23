@@ -20,8 +20,8 @@ Use `0000-template.md` (or `/architecture-decision-records`).
 | [0013](0013-fake-payment-provider-for-mvp.md) | Fake payment provider adapter for the MVP | Accepted (MVP) |
 | [0014](0014-optional-customer-login-with-keycloak.md) | Optional customer login with Keycloak, next to guest checkout | Accepted (local) |
 | [0015](0015-token-checks-in-services-and-interim-staff-login.md) | Token checks in every service with an API, and an interim staff login | Accepted |
-| [0016](0016-shipping-decides-order-cancellation.md) | Shipping decides whether a confirmed order can still be cancelled | Proposed |
-| [0017](0017-order-mail-is-sent-at-least-once.md) | Order mail is sent at least once, from the notification table | Proposed |
+| [0016](0016-shipping-decides-order-cancellation.md) | Shipping decides whether a confirmed order can still be cancelled | Accepted |
+| [0017](0017-order-mail-is-sent-at-least-once.md) | Order mail is sent at least once, from the notification table | Accepted |
 | [0018](0018-demo-site-on-one-server.md) | The public demo runs on one server with Docker Compose | Proposed |
 
 ## By topic

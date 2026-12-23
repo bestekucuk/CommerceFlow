@@ -1,6 +1,6 @@
 # 0017. Order mail is sent at least once, from the notification table
 
-- Status: Proposed (acceptance by the project owner to be recorded here)
+- Status: Accepted (2026-12-24, by the project owner)
 - Date: 2026-12-23
 - Deciders: project owner, commerce-architect
 - Affected areas: `services/notification-service`, `infrastructure/`
@@ -22,8 +22,8 @@ guest's address exists only in `order_db`: by rule it never enters an event.
 5. Events from before the service was activated, or older than 72 hours, send no mail.
 6. Mails contain neither a link to the order nor its full id: the id of a guest order grants access
    (ADR-0016).
-7. **Guests get no mail for now.** The rule that keeps their address out of events stays in force. The
-   owner was asked and gave no explicit answer; this is the default that changes no rule.
+7. **Guests get no mail for now.** The rule that keeps their address out of events stays in force. This
+   is the choice that changes no rule; the owner accepted it with this ADR.
 
 ## Alternatives considered
 
