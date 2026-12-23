@@ -1,0 +1,60 @@
+# Installs the whole system on an empty ARM machine exactly as on the server (CF-095), then
+# checks the site over HTTPS and runs the cross-service E2E suite against it.
+name: production-setup
+
+on:
+  pull_request:
+    paths: &paths
+      - "infrastructure/**"
+      - "docker-compose.yml"
+      - ".env.example"
+      - "contracts/events/**"
+      - "services/*/Dockerfile"
+      - "services/*/migrations/**"
+      - "services/*/src/main/resources/db/migration/**"
+      - "apps/*/Dockerfile"
+      - "apps/*/nginx.conf"
+      - "tests/integration/**"
+      - ".github/workflows/production-setup.yml"
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: production-setup-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: install, smoke test, E2E, backup
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    env:
+      # names under .localhost point to this machine; Caddy signs them itself
+      DOMAIN: commerceflow.localhost
+      CURL_OPTS: -k
+      # the E2E suite waits for delivered parcels
+      FAKE_CARRIER_STEP: 10s
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: bash infrastructure/production/deploy.sh "$DOMAIN"
+      - name: Create a staff account
+        run: bash infrastructure/production/create-staff.sh staff@example.com | grep -v password
+      - name: Cross-service E2E suite
+        shell: pwsh
+        run: ./tests/integration/run-e2e.ps1
+      - name: Install again (an update must work on a running site)
+        run: bash infrastructure/production/deploy.sh
+      - name: Backup and restore
+        run: bash infrastructure/production/restore-test.sh
+      - name: State and logs
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker stats --no-stream
+          docker compose logs --tail 60 --no-color
