@@ -10,6 +10,7 @@ import com.commerceflow.ordering.domain.Order
 import com.commerceflow.ordering.domain.OrderLine
 import com.commerceflow.ordering.domain.OrderRepository
 import com.commerceflow.ordering.domain.OrderStatus
+import com.commerceflow.ordering.domain.OrderSummary
 import com.commerceflow.ordering.domain.RejectionReason
 import com.commerceflow.ordering.domain.Shipment
 import com.commerceflow.ordering.domain.ShipmentStatus
@@ -34,7 +35,7 @@ class FakeStore : OrderRepository, CancellationRepository {
         orders[orderId] = o.copy(shipment = Shipment(update.id, update.status, update.carrier ?: known?.carrier, update.trackingNumber ?: known?.trackingNumber))
         return true
     }
-    override fun page(limit: Int, after: Pair<Instant, UUID>?, customerId: UUID?) = emptyList<Order>()
+    override fun page(limit: Int, after: Pair<Instant, UUID>?, customerId: UUID?) = emptyList<OrderSummary>()
 
     private fun change(orderId: UUID, f: (Cancellation) -> Cancellation?): Boolean {
         val o = orders[orderId] ?: return false

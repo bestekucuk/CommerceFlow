@@ -5,6 +5,7 @@ import com.commerceflow.ordering.application.Caller
 import com.commerceflow.ordering.application.GetOrders
 import com.commerceflow.ordering.application.OrderAlreadyDispatched
 import com.commerceflow.ordering.application.OrderNotCancellable
+import com.commerceflow.ordering.application.OrderSlice
 import com.commerceflow.ordering.application.PlaceOrder
 import com.commerceflow.ordering.application.orderOf
 import com.commerceflow.ordering.application.shipmentOf
@@ -36,6 +37,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.time.Instant
+import java.util.Base64
 import java.util.UUID
 
 /** Who may call what (no Docker): real filter chain and real token validation against a test JWKS. */
@@ -78,14 +80,35 @@ class SecurityTest {
     @Test
     fun `the list needs a role and passes on who is asking`() {
         val customer = UUID.randomUUID()
+        val staff = UUID.randomUUID()
+        val empty = OrderSlice(emptyList(), hasMore = false)
+        Mockito.doReturn(empty).`when`(getOrders).page(20, null, Caller(customer, orderAdmin = false))
+        Mockito.doReturn(empty).`when`(getOrders).page(20, null, Caller(staff, orderAdmin = true))
         call(HttpMethod.GET, "/v1/orders", TestTokens.token("customer", subject = customer.toString())).andExpect(status().isOk)
         verify(getOrders).page(20, null, Caller(customer, orderAdmin = false))
-        val staff = UUID.randomUUID()
         call(HttpMethod.GET, "/v1/orders", TestTokens.token("customer", "order-admin", subject = staff.toString())).andExpect(status().isOk)
         verify(getOrders).page(20, null, Caller(staff, orderAdmin = true))
         listOf(TestTokens.token(), TestTokens.token("catalog-admin"), TestTokens.token("customer", subject = "not-a-uuid")).forEach {
             call(HttpMethod.GET, "/v1/orders", it).andExpect(status().isForbidden)
                 .andExpect(jsonPath("$.type").value("https://commerceflow.dev/problems/forbidden"))
+        }
+    }
+
+    @TestFactory
+    fun `a list request with a bad limit or cursor is 400 and reads nothing`(): List<DynamicTest> {
+        fun b64(s: String) = Base64.getUrlEncoder().withoutPadding().encodeToString(s.toByteArray())
+        val id = UUID.randomUUID()
+        return listOf(
+            "limit=0", "limit=-1", "limit=101", "limit=abc",
+            "cursor=", "cursor=not*base64", "cursor=${b64("only-one-part")}", "cursor=${b64("1.2")}",
+            "cursor=${b64("1.2.not-a-uuid")}", "cursor=${b64("x.0.$id")}", "cursor=${b64("-1.0.$id")}",
+            "cursor=${b64("1.1000000000.$id")}", "cursor=${b64("99999999999999.0.$id")}",
+        ).map { query ->
+            dynamicTest(query) {
+                call(HttpMethod.GET, "/v1/orders?$query", TestTokens.token("customer")).andExpect(status().isBadRequest)
+                    .andExpect(jsonPath("$.type").value("https://commerceflow.dev/problems/invalid-request"))
+                Mockito.verifyNoInteractions(getOrders)
+            }
         }
     }
 

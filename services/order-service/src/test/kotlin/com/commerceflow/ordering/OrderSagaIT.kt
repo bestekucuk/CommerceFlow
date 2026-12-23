@@ -309,4 +309,64 @@ class OrderSagaIT : OrderIntegrationTest() {
         val created = outboxDeserializer.deserialize("cf.order.events.v1", payload) as com.commerceflow.events.order.OrderCreated
         assertThat(created.payload.customerId).isEqualTo(ada)
     }
+
+    private fun listed(r: Map<*, *>) = (r["items"] as List<*>).map { UUID.fromString((it as Map<*, *>)["orderId"] as String) }
+
+    /** Follows nextCursor to the end; every page must be full except the last. */
+    private fun allPages(token: String, limit: Int): List<List<UUID>> {
+        val pages = mutableListOf<List<UUID>>()
+        var cursor: Any? = null
+        do {
+            val r = get("/v1/orders?limit=$limit" + (cursor?.let { "&cursor=$it" } ?: ""), token)
+            assertThat(r.statusCode).isEqualTo(HttpStatus.OK)
+            pages += listed(r.body!!)
+            cursor = r.body!!["nextCursor"]
+            assertThat(pages.size).isLessThan(500)
+        } while (cursor != null)
+        assertThat(pages.dropLast(1)).allMatch { it.size == limit }
+        return pages
+    }
+
+    @Test
+    fun `paging skips and repeats nothing when orders share a timestamp, and the last page says so`() {
+        val token = TestTokens.token("customer", subject = UUID.randomUUID().toString())
+        val own = (1..4).map { UUID.fromString(place(quote("SHOE-42" to 1), token = token).body!!["orderId"] as String) }
+        val guest = UUID.fromString(place(quote("SHOE-42" to 1)).body!!["orderId"] as String)
+        (own + guest).forEach { jdbc.update("UPDATE orders SET created_at = '2026-01-01T00:00:00.123456Z' WHERE id = ?", it) }
+        // PostgreSQL orders uuids by their bytes, like their text form
+        val newestFirst = own.sortedByDescending { it.toString() }
+
+        assertThat(allPages(token, 1)).isEqualTo(newestFirst.map { listOf(it) })
+        assertThat(allPages(token, 2)).isEqualTo(newestFirst.chunked(2)) // exactly full: no empty third page
+        assertThat(allPages(token, 3)).isEqualTo(newestFirst.chunked(3))
+
+        val everything = allPages(TestTokens.token("order-admin"), 7).flatten()
+        assertThat(everything).doesNotHaveDuplicates().containsAll(own + guest)
+        assertThat(everything.filter { it in own || it == guest }).isEqualTo((own + guest).sortedByDescending { it.toString() })
+
+        // a cursor is only a position: with somebody else's, a customer still sees only own orders
+        val foreign = get("/v1/orders?limit=1", token).body!!["nextCursor"]
+        assertThat(listed(get("/v1/orders?cursor=$foreign", TestTokens.token("customer")).body!!)).isEmpty()
+    }
+
+    @Test
+    fun `the list shows no personal data and survives an order that cannot be loaded`() {
+        val token = TestTokens.token("customer", subject = UUID.randomUUID().toString())
+        val healthy = UUID.fromString(place(quote("SHOE-42" to 1), token = token).body!!["orderId"] as String)
+        val broken = UUID.fromString(place(quote("SHOE-42" to 3), token = token).body!!["orderId"] as String)
+        jdbc.update("UPDATE orders SET total_minor = total_minor + 1, email = 'no longer valid' WHERE id = ?", broken)
+        try {
+            val body = get("/v1/orders", token).body!!
+            assertThat(listed(body)).containsExactly(broken, healthy)
+            val items = (body["items"] as List<*>).map { it as Map<*, *> }
+            assertThat(items).allSatisfy {
+                assertThat(it.keys.map(Any?::toString)).containsExactlyInAnyOrder("orderId", "status", "rejectionReason", "total", "itemCount", "createdAt", "updatedAt")
+            }
+            assertThat(items.map { it["itemCount"] }).containsExactly(3, 1)
+            // stored data that breaks a rule is a server error, not the caller's mistake
+            assertThat(get("/v1/orders/$broken", token).statusCode).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR)
+        } finally {
+            jdbc.update("UPDATE orders SET total_minor = total_minor - 1, email = 'ada@example.com' WHERE id = ?", broken)
+        }
+    }
 }

@@ -7,11 +7,14 @@ import com.commerceflow.ordering.domain.CancellationRepository
 import com.commerceflow.ordering.domain.CancellationStatus
 import com.commerceflow.ordering.domain.CancelledBy
 import com.commerceflow.ordering.domain.DuplicateOrderKey
+import com.commerceflow.ordering.domain.InconsistentOrder
+import com.commerceflow.ordering.domain.InvalidOrder
 import com.commerceflow.ordering.domain.Money
 import com.commerceflow.ordering.domain.Order
 import com.commerceflow.ordering.domain.OrderLine
 import com.commerceflow.ordering.domain.OrderRepository
 import com.commerceflow.ordering.domain.OrderStatus
+import com.commerceflow.ordering.domain.OrderSummary
 import com.commerceflow.ordering.domain.RejectionReason
 import com.commerceflow.ordering.domain.Saga
 import com.commerceflow.ordering.domain.SagaRepository
@@ -104,15 +107,22 @@ class JdbcOrderRepository(private val jdbc: JdbcClient, private val json: Object
             .param("carrier", update.carrier).param("tracking", update.trackingNumber).param("now", Timestamp.from(now))
             .update() == 1
 
-    override fun page(limit: Int, after: Pair<Instant, UUID>?, customerId: UUID?): List<Order> {
+    override fun page(limit: Int, after: Pair<Instant, UUID>?, customerId: UUID?): List<OrderSummary> {
         val where = listOfNotNull(
             customerId?.let { "o.customer_id = :customerId" },
             after?.let { "(o.created_at, o.id) < (:at, :id)" },
         ).joinToString(" AND ").let { if (it.isEmpty()) "" else "WHERE $it" }
-        var query = jdbc.sql("$SELECT $where ORDER BY o.created_at DESC, o.id DESC LIMIT :limit").param("limit", limit)
+        var query = jdbc.sql("$SELECT_SUMMARY $where ORDER BY o.created_at DESC, o.id DESC LIMIT :limit").param("limit", limit)
         if (customerId != null) query = query.param("customerId", customerId)
         if (after != null) query = query.param("at", Timestamp.from(after.first)).param("id", after.second)
-        return withLines(query.query { rs, _ -> rs.toRow() }.list())
+        return query.query { rs, _ ->
+            OrderSummary(
+                rs.getObject("id", UUID::class.java), OrderStatus.valueOf(rs.getString("status")),
+                rs.getString("rejection_reason")?.let(RejectionReason::valueOf),
+                Money(rs.getLong("total_minor"), rs.getString("currency").trim()), rs.getInt("item_count"),
+                rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("updated_at").toInstant(),
+            )
+        }.list()
     }
 
     /** An orders row before its lines are loaded (the aggregate is only built complete). */
@@ -133,7 +143,14 @@ class JdbcOrderRepository(private val jdbc: JdbcClient, private val json: Object
                 id to OrderLine(rs.getString("sku"), rs.getInt("quantity"), Money(rs.getLong("unit_price_minor"), currency.getValue(id)))
             }
             .list().groupBy({ it.first }, { it.second })
-        return rows.map { r -> Order(r.id, r.quoteId, r.email, r.address, lines[r.id].orEmpty(), r.total, r.status, r.reason, r.createdAt, r.updatedAt, r.customerId, r.shipment, r.cancellation) }
+        return rows.map { r ->
+            try {
+                Order(r.id, r.quoteId, r.email, r.address, lines[r.id].orEmpty(), r.total, r.status, r.reason, r.createdAt, r.updatedAt, r.customerId, r.shipment, r.cancellation)
+            } catch (e: InvalidOrder) {
+                // stored data that breaks a rule is our fault, not the caller's (no 400)
+                throw InconsistentOrder("stored order ${r.id}: ${e.message}")
+            }
+        }
     }
 
     private fun ResultSet.toRow() = Row(
@@ -161,6 +178,11 @@ class JdbcOrderRepository(private val jdbc: JdbcClient, private val json: Object
     )
 
     companion object {
+        // the list never reads e-mail or address, and one contradictory order cannot break a page
+        private const val SELECT_SUMMARY = """SELECT o.id, o.status, o.rejection_reason, o.total_minor, o.currency, o.created_at, o.updated_at,
+            (SELECT COALESCE(sum(l.quantity), 0) FROM order_line l WHERE l.order_id = o.id) AS item_count
+            FROM orders o"""
+
         private const val SELECT = """SELECT o.id, o.quote_id, o.email, o.shipping_address::text AS shipping_address, o.status, o.rejection_reason,
             o.total_minor, o.currency, o.created_at, o.updated_at, o.request_hash, o.customer_id,
             o.shipment_id, o.shipment_status, o.shipment_carrier, o.shipment_tracking_number,

@@ -4,6 +4,7 @@ import com.commerceflow.ordering.domain.InconsistentOrder
 import com.commerceflow.ordering.domain.Order
 import com.commerceflow.ordering.domain.OrderRepository
 import com.commerceflow.ordering.domain.OrderStatus
+import com.commerceflow.ordering.domain.OrderSummary
 import com.commerceflow.ordering.domain.RejectionReason
 import com.commerceflow.ordering.domain.Saga
 import com.commerceflow.ordering.domain.SagaAction
@@ -46,7 +47,7 @@ class SagaDeadlinesTest {
         override fun updateStatus(id: UUID, status: OrderStatus, reason: RejectionReason?, now: Instant) = Unit
         override fun lock(id: UUID, waitAtMost: java.time.Duration?): Order? = find(id)
         override fun applyShipment(orderId: UUID, update: Shipment, now: Instant) = false
-        override fun page(limit: Int, after: Pair<Instant, UUID>?, customerId: UUID?) = emptyList<Order>()
+        override fun page(limit: Int, after: Pair<Instant, UUID>?, customerId: UUID?) = emptyList<OrderSummary>()
     }
     private val outbox = object : SagaOutbox {
         override fun orderCreated(order: Order, cause: Cause) = Unit

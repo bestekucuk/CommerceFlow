@@ -5,6 +5,7 @@ import com.commerceflow.ordering.domain.Money
 import com.commerceflow.ordering.domain.Order
 import com.commerceflow.ordering.domain.OrderRepository
 import com.commerceflow.ordering.domain.OrderStatus
+import com.commerceflow.ordering.domain.OrderSummary
 import com.commerceflow.ordering.domain.RejectionReason
 import com.commerceflow.ordering.domain.Saga
 import com.commerceflow.ordering.domain.SagaAction
@@ -98,9 +99,16 @@ class PlaceOrderTest {
         assertThat(get.one(adas.id, null)).isNull()
         assertThat(get.one(guests.id, null)).isEqualTo(guests)
 
-        assertThat(get.page(10, null, ada)).containsExactly(adas)
-        assertThat(get.page(10, null, bob)).isEmpty()
-        assertThat(get.page(10, null, admin)).containsExactlyInAnyOrder(adas, guests)
+        fun ids(caller: Caller) = get.page(10, null, caller).items.map { it.id }
+        assertThat(ids(ada)).containsExactly(adas.id)
+        assertThat(ids(bob)).isEmpty()
+        assertThat(ids(admin)).containsExactlyInAnyOrder(adas.id, guests.id)
+
+        // one more row is read than asked for, so an exactly full last page is known to be the last
+        assertThat(get.page(1, null, admin).items).hasSize(1)
+        assertThat(get.page(1, null, admin).hasMore).isTrue()
+        assertThat(get.page(2, null, admin).items).hasSize(2)
+        assertThat(get.page(2, null, admin).hasMore).isFalse()
     }
 
     private class InMemoryOrders : OrderRepository {
@@ -112,7 +120,8 @@ class PlaceOrderTest {
         override fun lock(id: UUID, waitAtMost: java.time.Duration?) = find(id)
         override fun applyShipment(orderId: UUID, update: Shipment, now: Instant) = false
         override fun page(limit: Int, after: Pair<Instant, UUID>?, customerId: UUID?) =
-            rows.values.map { it.first }.filter { customerId == null || it.customerId == customerId }
+            rows.values.map { it.first }.filter { customerId == null || it.customerId == customerId }.take(limit)
+                .map { o -> OrderSummary(o.id, o.status, o.rejectionReason, o.total, o.lines.sumOf { it.quantity }, o.createdAt, o.updatedAt) }
     }
 
     private class InMemorySagas : SagaRepository {

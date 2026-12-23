@@ -9,6 +9,7 @@ import com.commerceflow.ordering.domain.InvalidOrder
 import com.commerceflow.ordering.domain.Order
 import com.commerceflow.ordering.domain.OrderLine
 import com.commerceflow.ordering.domain.OrderRepository
+import com.commerceflow.ordering.domain.OrderSummary
 import com.commerceflow.ordering.domain.OrderStatus
 import com.commerceflow.ordering.domain.Saga
 import com.commerceflow.ordering.domain.SagaAction
@@ -103,6 +104,9 @@ data class Caller(val customerId: UUID, val orderAdmin: Boolean)
 /** The one visibility rule of orders, for reads and for cancellation: guest orders by id, others only to their owner and order-admin. */
 fun Order.visibleTo(caller: Caller?): Boolean = customerId == null || caller?.orderAdmin == true || customerId == caller?.customerId
 
+/** One page of a list; [hasMore] says whether another order follows the last item. */
+data class OrderSlice(val items: List<OrderSummary>, val hasMore: Boolean)
+
 /** Object-level authorization of order reads, independent of the entry point. */
 class GetOrders(private val orders: OrderRepository) {
     /**
@@ -113,8 +117,10 @@ class GetOrders(private val orders: OrderRepository) {
     fun one(id: UUID, caller: Caller?): Order? = orders.find(id)?.takeIf { it.visibleTo(caller) }
 
     /** Customers see their own orders, order admins all of them. */
-    fun page(limit: Int, after: Pair<Instant, UUID>?, caller: Caller): List<Order> =
-        orders.page(limit, after, customerId = if (caller.orderAdmin) null else caller.customerId)
+    fun page(limit: Int, after: Pair<Instant, UUID>?, caller: Caller): OrderSlice {
+        val rows = orders.page(limit + 1, after, customerId = if (caller.orderAdmin) null else caller.customerId)
+        return OrderSlice(rows.take(limit), hasMore = rows.size > limit)
+    }
 }
 
 /** A reply from a participant, already decoded and checked against its envelope. */

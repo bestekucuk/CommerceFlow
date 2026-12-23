@@ -17,6 +17,7 @@ import com.commerceflow.ordering.domain.InvalidOrder
 import com.commerceflow.ordering.domain.Money
 import com.commerceflow.ordering.domain.Order
 import com.commerceflow.ordering.domain.OrderStatus
+import com.commerceflow.ordering.domain.OrderSummary
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
@@ -79,9 +80,9 @@ data class OrderSummaryDto(
     val createdAt: Instant, val updatedAt: Instant,
 ) {
     companion object {
-        fun of(o: Order) = OrderSummaryDto(
+        fun of(o: OrderSummary) = OrderSummaryDto(
             o.id, o.status.name, o.rejectionReason?.name, MoneyDto(o.total.amountMinor, o.total.currency),
-            o.lines.sumOf { it.quantity }, o.createdAt, o.updatedAt,
+            o.itemCount, o.createdAt, o.updatedAt,
         )
     }
 }
@@ -131,9 +132,9 @@ class OrderController(private val placeOrder: PlaceOrder, private val getOrders:
     fun list(@RequestParam(defaultValue = "20") limit: Int, @RequestParam(required = false) cursor: String?, auth: JwtAuthenticationToken): OrderPage {
         if (limit !in 1..100) throw InvalidRequest("limit must be 1..100")
         val after = cursor?.let(::decodeCursor)
-        val items = getOrders.page(limit, after, auth.caller())
-        val next = if (items.size == limit) items.last().let { encodeCursor(it.createdAt, it.id) } else null
-        return OrderPage(items.map(OrderSummaryDto::of), next)
+        val page = getOrders.page(limit, after, auth.caller())
+        val next = if (page.hasMore) page.items.last().let { encodeCursor(it.createdAt, it.id) } else null
+        return OrderPage(page.items.map(OrderSummaryDto::of), next)
     }
 
     /** The token is already validated; a subject that is not a user id has no business here (403). */

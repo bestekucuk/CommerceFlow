@@ -114,6 +114,17 @@ data class Order(
     }
 }
 
+/** An order in a list: read without its lines and without personal data. */
+data class OrderSummary(
+    val id: UUID,
+    val status: OrderStatus,
+    val rejectionReason: RejectionReason?,
+    val total: Money,
+    val itemCount: Int,
+    val createdAt: Instant,
+    val updatedAt: Instant,
+)
+
 interface OrderRepository {
     /** @throws DuplicateOrderKey when the key is already used */
     fun insert(order: Order, idempotencyKey: String, requestHash: String)
@@ -141,7 +152,7 @@ interface OrderRepository {
     fun applyShipment(orderId: UUID, update: Shipment, now: Instant): Boolean
 
     /** Newest first; [after] is the (createdAt, id) of the last row of the previous page. */
-    fun page(limit: Int, after: Pair<Instant, UUID>?, customerId: UUID?): List<Order>
+    fun page(limit: Int, after: Pair<Instant, UUID>?, customerId: UUID?): List<OrderSummary>
 }
 
 /** Cancellation requests, at most one per order (primary key). Always used with the order row locked. */
