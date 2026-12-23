@@ -1,6 +1,10 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { initialsOf, useAuth } from "../../hooks/useAuth";
+import { ProblemAlert } from "../../components/ProblemAlert";
+import { useCustomer } from "../../hooks/useCustomer";
 import { safeReturnTo } from "../../lib/returnTo";
+import { AddressBook } from "./AddressBook";
+import { ProfileCard } from "./ProfileCard";
 
 /** Sign-in / registration entry point and, once signed in, the customer's account. */
 export function AccountPage() {
@@ -50,26 +54,13 @@ export function AccountPage() {
           </button>
         </div>
         <div className="account-grid">
-          <div className="panel">
-            <h3>Your details</h3>
-            <dl className="details">
-              <div>
-                <dt>Name</dt>
-                <dd>{user.name}</dd>
-              </div>
-              <div>
-                <dt>E-mail</dt>
-                <dd>{user.email ?? "—"}</dd>
-              </div>
-            </dl>
-            <p className="note">Your name and e-mail are filled in for you at checkout.</p>
-          </div>
+          <CustomerSections key={user.sub} sub={user.sub} name={user.name} email={user.email} />
           <div className="panel">
             <h3>Orders</h3>
-            <p className="muted small">
-              Order history for your account is coming soon. You can follow an order with the link on its
-              confirmation page.
-            </p>
+            <p className="muted small">See the orders you placed while signed in and follow their status.</p>
+            <Link to="/orders" className="button">
+              Your orders
+            </Link>{" "}
             <Link to="/" className="button secondary">
               Continue shopping
             </Link>
@@ -114,7 +105,7 @@ export function AccountPage() {
           <h3>I am new here</h3>
           <ul className="benefits">
             <li>Your details are filled in at checkout</li>
-            <li>One place for your orders (coming soon)</li>
+            <li>One place for your orders and addresses</li>
             <li>Free, takes under a minute</li>
           </ul>
           <button type="button" className="accent block" onClick={() => void auth.register(returnTo)}>
@@ -128,5 +119,53 @@ export function AccountPage() {
         <span className="muted small">You will be taken to our secure sign-in page and brought back here.</span>
       </p>
     </section>
+  );
+}
+
+/** Profile and address book from customer-service; the account page still works when it is down. */
+function CustomerSections({ sub, name, email }: { sub: string; name: string; email: string | null }) {
+  const customer = useCustomer();
+  if (customer.data) {
+    return (
+      <>
+        {customer.isRefetchError && (
+          <div className="panel">
+            <ProblemAlert error={customer.error} context="Your details could not be refreshed, so they may be out of date." />
+            <button type="button" className="secondary" onClick={() => void customer.refetch()}>
+              Try again
+            </button>
+          </div>
+        )}
+        <ProfileCard customer={customer.data} sub={sub} />
+        <AddressBook customer={customer.data} sub={sub} />
+      </>
+    );
+  }
+  return (
+    <div className="panel">
+      <h3>Your details</h3>
+      {customer.isPending ? (
+        <p role="status" className="muted">
+          Loading your details and addresses…
+        </p>
+      ) : (
+        <>
+          <ProblemAlert error={customer.error} context="Your details and addresses could not be loaded." />
+          <button type="button" className="secondary" onClick={() => void customer.refetch()}>
+            Try again
+          </button>
+        </>
+      )}
+      <dl className="details">
+        <div>
+          <dt>Name</dt>
+          <dd>{name}</dd>
+        </div>
+        <div>
+          <dt>E-mail</dt>
+          <dd>{email ?? "—"}</dd>
+        </div>
+      </dl>
+    </div>
   );
 }

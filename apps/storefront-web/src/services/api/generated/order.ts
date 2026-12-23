@@ -99,6 +99,17 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+            /** @description Absent (null) until shipping-service reports a shipment for the confirmed order. Does not change status. */
+            shipment?: components["schemas"]["Shipment"] | null;
+        };
+        Shipment: {
+            /**
+             * @description Only moves forward
+             * @enum {string}
+             */
+            status: "CREATED" | "DISPATCHED" | "DELIVERED";
+            carrier?: string | null;
+            trackingNumber?: string | null;
         };
         /** @description List view without personal data */
         OrderSummary: {

@@ -1,6 +1,6 @@
 import { appConfig } from "../config";
 import type { components } from "./generated/order";
-import { request } from "./http";
+import { queryString, request } from "./http";
 
 // Types come from contracts/openapi/order-service.v1.yaml (npm run api:generate).
 export type Order = components["schemas"]["Order"];
@@ -32,5 +32,17 @@ export async function createOrder(body: CreateOrderRequest, idempotencyKey: stri
 
 export async function getOrder(orderId: string): Promise<Order> {
   const { data } = await request<Order>(`${base()}/${encodeURIComponent(orderId)}`, { authenticated: true });
+  return data;
+}
+
+export type OrderSummary = components["schemas"]["OrderSummary"];
+export type OrderPage = { items: OrderSummary[]; nextCursor: string | null };
+
+/**
+ * One page of the signed-in customer's own orders, newest first (keyset pagination: pass the
+ * previous page's nextCursor). The service returns only the caller's orders.
+ */
+export async function listOrders(cursor?: string | null, limit = 20): Promise<OrderPage> {
+  const { data } = await request<OrderPage>(`${base()}${queryString({ limit, cursor })}`, { authenticated: true });
   return data;
 }

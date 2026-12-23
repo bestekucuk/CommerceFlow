@@ -5,6 +5,7 @@ export type AppConfig = {
   pricingApiUrl: string;
   inventoryApiUrl: string;
   orderApiUrl: string;
+  customerApiUrl: string;
   /** BCP 47 locale used for display formatting only. */
   locale: string;
   /** OpenID Connect issuer (Keycloak realm URL); empty turns customer sign-in off. */

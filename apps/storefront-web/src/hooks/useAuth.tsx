@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { customerKey, registerCustomer } from "../services/api/customerApi";
 import { setAccessTokenProvider } from "../services/api/http";
 import { AUTH_CALLBACK_PATH, AUTH_SILENT_PATH, type AuthClient, type AuthUser } from "../services/auth/authClient";
 
@@ -55,6 +57,7 @@ export function AuthProvider({ client, children }: { client: AuthClient | null; 
   const [error, setError] = useState<string | null>(null);
   const [sessionLost, setSessionLost] = useState(false);
   const tokenRef = useRef<string | null>(null);
+  const queryClient = useQueryClient();
 
   const setUser = useCallback((next: AuthUser | null, lost = false) => {
     setSessionLost(lost);
@@ -87,6 +90,34 @@ export function AuthProvider({ client, children }: { client: AuthClient | null; 
       unsubscribe();
     };
   }, [client, onAuthPage, setUser]);
+
+  // Make sure customer-service knows the customer: once per signed-in customer (sub), in the
+  // background. A failure (service down, no customer role) must never affect sign-in, browsing or
+  // checkout, so it is swallowed; the account page registers again when it needs the record.
+  const registeredSub = useRef<string | null>(null);
+  const sub = user?.sub ?? null;
+  useEffect(() => {
+    if (!sub) return undefined;
+    // Leaving this customer (sign-out, expiry, account switch): forget everything loaded for them.
+    const forget = () => {
+      for (const key of ["customer", "orders", "order"]) queryClient.removeQueries({ queryKey: [key] });
+    };
+    if (registeredSub.current !== sub) {
+      registeredSub.current = sub;
+      // A changed e-mail is taken over by the registration: reload a profile that is shown already.
+      // A profile request still running may have read the old e-mail: stop it, then load again.
+      registerCustomer()
+        .then(async () => {
+          await queryClient.cancelQueries({ queryKey: customerKey(sub) });
+          await queryClient.invalidateQueries({ queryKey: customerKey(sub) });
+        })
+        .catch(() => undefined);
+    }
+    return () => {
+      registeredSub.current = null;
+      forget();
+    };
+  }, [sub, queryClient]);
 
   const redirect = useCallback(
     async (register: boolean, returnTo?: string) => {

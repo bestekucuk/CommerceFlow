@@ -8,6 +8,7 @@ import { CartPage } from "../features/cart/CartPage";
 import { ProductDetailPage } from "../features/catalog/ProductDetailPage";
 import { ProductListPage } from "../features/catalog/ProductListPage";
 import { CheckoutPage } from "../features/checkout/CheckoutPage";
+import { OrderHistoryPage } from "../features/orders/OrderHistoryPage";
 import { OrderStatusPage } from "../features/orders/OrderStatusPage";
 import { AuthProvider } from "../hooks/useAuth";
 import { AUTH_CALLBACK_PATH, AUTH_SILENT_PATH, createDefaultAuthClient, type AuthClient } from "../services/auth/authClient";
@@ -27,6 +28,7 @@ export function AppRoutes() {
               <Route path="/products/:productId" element={<ProductDetailPage />} />
               <Route path="/cart" element={<CartPage />} />
               <Route path="/checkout" element={<CheckoutPage />} />
+              <Route path="/orders" element={<OrderHistoryPage />} />
               <Route path="/orders/:orderId" element={<OrderStatusPage />} />
               <Route path="/account" element={<AccountPage />} />
               <Route path={AUTH_CALLBACK_PATH} element={<AuthCallbackPage />} />

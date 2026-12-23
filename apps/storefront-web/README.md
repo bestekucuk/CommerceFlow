@@ -15,7 +15,10 @@ until CONFIRMED or REJECTED. API types are generated from `contracts/openapi`.
 forms (Authorization Code + PKCE, `oidc-client-ts`). Tokens stay in memory, the session is restored silently
 after a reload, and name and e-mail are filled in at checkout. Guest checkout works without Keycloak.
 order-service validates the token: an order placed while signed in is visible to its owner only (ADR-0015).
-There is no order history page yet (CF-075).
+After sign-in the app registers the customer in customer-service in the background (failures are ignored).
+`/account` edits name and phone and manages the address book (CF-050); checkout prefills the default saved
+address and never overwrites typed values; `/orders` is the order history with "load more" (CF-075).
+Guest checkout and browsing do not depend on customer-service.
 Unit tests with Vitest + Testing Library (fetch and the OIDC client are faked).
 
 ## Local development
@@ -45,6 +48,7 @@ The browser only calls this app's own origin under `/api/<service>/`; the proxy 
 | `/api/pricing/` | pricing-service | `PRICING_API_TARGET` (default `http://localhost:8086`) | `PRICING_API_URL` |
 | `/api/inventory/` | inventory-service | `INVENTORY_API_TARGET` (default `http://localhost:8083`) | `INVENTORY_API_URL` |
 | `/api/order/` | order-service | `ORDER_API_TARGET` (default `http://localhost:8082`) | `ORDER_API_URL` |
+| `/api/customer/` | customer-service | `CUSTOMER_API_TARGET` (default `http://localhost:8085`) | `CUSTOMER_API_URL` |
 
 Container defaults point at `http://host.docker.internal:<port>` (services running on the host);
 override them with `docker run -e PRODUCT_API_URL=http://product-service:8081 ...` once the services run in

@@ -11,6 +11,7 @@ export const appConfig: AppConfig = {
   pricingApiUrl: import.meta.env.VITE_PRICING_API_URL ?? `${apiBaseUrl}/pricing`,
   inventoryApiUrl: import.meta.env.VITE_INVENTORY_API_URL ?? `${apiBaseUrl}/inventory`,
   orderApiUrl: import.meta.env.VITE_ORDER_API_URL ?? `${apiBaseUrl}/order`,
+  customerApiUrl: import.meta.env.VITE_CUSTOMER_API_URL ?? `${apiBaseUrl}/customer`,
   locale: import.meta.env.VITE_LOCALE ?? "tr-TR",
   // Keycloak is not behind the /api proxy: the browser must reach the issuer itself.
   oidcAuthority: import.meta.env.VITE_OIDC_AUTHORITY ?? "http://localhost:8180/realms/commerceflow",

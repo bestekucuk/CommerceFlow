@@ -54,7 +54,10 @@ until CONFIRMED or REJECTED. API types are generated from `contracts/openapi`.
 forms (Authorization Code + PKCE, `oidc-client-ts`). Tokens stay in memory, the session is restored silently
 after a reload, and name and e-mail are filled in at checkout. Guest checkout works without Keycloak.
 order-service validates the token: an order placed while signed in is visible to its owner only (ADR-0015).
-There is no order history page yet (CF-075).
+After sign-in or session restore the app calls `POST /v1/customers/me` once in the background (failures are ignored).
+`/account` edits name and phone and manages the address book (customer-service, CF-050); checkout prefills the
+default saved address for signed-in customers and never overwrites typed values. `/orders` is the order history
+(CF-075, `GET /v1/orders`, keyset "load more"). Guest checkout and browsing never depend on customer-service.
 Unit tests with Vitest + Testing Library (fetch and the OIDC client are faked).
 
 See README.md for the proxy prefixes and configuration.
