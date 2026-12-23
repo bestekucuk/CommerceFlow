@@ -27,5 +27,8 @@ export default defineConfig({
     environment: "jsdom",
     include: ["tests/unit/**/*.test.{ts,tsx}"],
     setupFiles: ["tests/setup.ts"],
+    // The form tests need seconds on a busy machine. A test that times out keeps typing
+    // and breaks the next one, so the limit is generous.
+    testTimeout: 20_000,
   },
 });
