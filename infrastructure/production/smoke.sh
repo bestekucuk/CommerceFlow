@@ -11,7 +11,7 @@ check() {
     for _ in $(seq 1 12); do
         # shellcheck disable=SC2086
         code=$(curl ${CURL_OPTS:-} -s -m 15 -o "$body" -w '%{http_code}' "$3") || true
-        if [ "$code" = "$2" ] && grep -qF -- "${4:-}" "$body"; then
+        if [ "$code" = "$2" ] && { [ -z "${4:-}" ] || grep -qF -- "$4" "$body"; }; then
             echo "ok    $1"; rm -f "$body"; return
         fi
         sleep 5 # the first certificate takes a moment
