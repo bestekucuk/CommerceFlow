@@ -4,10 +4,10 @@
   reach services by their container names. For the staff operations it creates temporary
   Keycloak clients (one staff, two customers) with a random secret and deletes them afterwards. Needs the stack and the apps profile running:
     infrastructure/scripts/up.ps1
-    infrastructure/scripts/migrate.ps1 -Service product; -Service inventory; -Service payment; -Service order; -Service shipping
+    infrastructure/scripts/migrate.ps1 -Service product; -Service inventory; -Service payment; -Service order; -Service shipping; -Service customer
     infrastructure/scripts/register-schemas.ps1
-    docker compose --profile apps up -d --build product-service inventory-service payment-service pricing-service order-service shipping-service
-    infrastructure/scripts/register-connectors.ps1 -Service product; -Service inventory; -Service payment; -Service order; -Service shipping
+    docker compose --profile apps up -d --build product-service inventory-service payment-service pricing-service order-service shipping-service customer-service
+    infrastructure/scripts/register-connectors.ps1 -Service product; -Service inventory; -Service payment; -Service order; -Service shipping; -Service customer
   The order saga test also needs shipping-service with CARRIER=fake and FAKE_CARRIER_STEP=10s
   (the Compose default): a confirmed order must reach shipment DELIVERED within 90 s.
   TestOrderCancellation (CF-062) also needs order-service with the cancellation API and the CF-062
@@ -22,7 +22,7 @@ param([string]$Run = '')
 $mount = $script:Root -replace '\\', '/'
 $client = 'e2e-' + [guid]::NewGuid().ToString('N').Substring(0, 12)
 $secret = New-RandomSecret
-$mappers = (('product', 'pricing', 'inventory', 'order') | ForEach-Object {
+$mappers = (('product', 'pricing', 'inventory', 'order', 'customer') | ForEach-Object {
     '{"name":"audience ' + $_ + '","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper","config":{"included.custom.audience":"' + $_ + '-service","access.token.claim":"true"}}'
 }) -join ','
 $json = '{"clientId":"CLIENT_ID","enabled":true,"publicClient":false,"standardFlowEnabled":false,"directAccessGrantsEnabled":false,"serviceAccountsEnabled":true,"fullScopeAllowed":true,"secret":"' + $secret + '","protocolMappers":[' + $mappers + ']}'
@@ -38,6 +38,9 @@ for ID in $client $client-a $client-b; do
   kc create clients -r commerceflow -f "`$TMP/one.json" >/dev/null 2>&1
 done
 for ID in $client-a $client-b; do kc add-roles -r commerceflow --uusername "service-account-`$ID" --rolename customer; done
+# customer-service takes the e-mail from the token
+SA=`$(kc get users -r commerceflow -q username=service-account-$client-a -q exact=true --fields id --format csv --noquotes 2>/dev/null)
+kc update "users/`$SA" -r commerceflow -s email=$client@example.com
 kc add-roles -r commerceflow --uusername service-account-$client --rolename catalog-admin --rolename pricing-admin --rolename inventory-admin --rolename order-admin
 # Even for a staff member the store's tokens carry no staff role (client scope), the back office's do.
 SA=`$(kc get users -r commerceflow -q username=service-account-$client -q exact=true --fields id --format csv --noquotes 2>/dev/null)
