@@ -52,6 +52,34 @@ provider and the carrier are fake, and mails stay in a mail catcher on the serve
 
    Then sign in at `https://admin.<domain>` and add products, prices and stock.
 
+## Azure for Students (no payment card)
+
+The offer gives 100 USD for up to 12 months to full-time students of 18 or older with a school e-mail
+address. Without a card nothing can be charged: when the credit is used up, the server is switched off.
+
+1. Sign up at <https://azure.microsoft.com/free/students>. Do not upgrade to pay-as-you-go.
+2. See which regions you may use: portal → **Policy** → **Assignments** → "Allowed resource
+   deployment regions" → **Parameters**.
+3. **Create a virtual machine** in one of them:
+
+   | Field | Value |
+   |---|---|
+   | Image | Ubuntu Server 24.04 LTS (ARM64 for a size with `p` in its name, else x64) |
+   | Size | `B2ps_v2` (ARM) or `B2as_v2`: 2 cores, 8 GB. Not smaller: the system does not fit |
+   | Sign-in | SSH public key; keep the downloaded `.pem` file private |
+   | Open ports | HTTP (80), HTTPS (443), SSH (22; afterwards limit it to your own address) |
+   | System disk | 64 GB, Standard SSD |
+   | Public IP | static, so that the domain stays right after a stop |
+   | Auto-shutdown | on, for example at 23:00 |
+
+4. Continue with step 2 of [Setup](#setup), including the swap file.
+
+**Make the credit last.** The machine costs about 0.07 to 0.09 USD an hour (price list of
+2026-12-23), so running without a break uses up the credit in about six weeks. **Stop** it in the
+portal when nobody needs the site; only the state "Stopped (deallocated)" ends the hourly price,
+`sudo poweroff` does not. Disk and address cost a few USD a month even then. After a start the site
+comes back by itself within several minutes. Set a budget alert under **Cost Management**.
+
 ## Update
 
 ```bash
