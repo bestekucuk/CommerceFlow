@@ -225,6 +225,18 @@
             "id.token.claim": "false",
             "introspection.token.claim": "true"
           }
+        },
+        {
+          "name": "audience order-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "order-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
         }
       ]
     }
@@ -241,7 +253,8 @@
       "roles": [
         "catalog-admin",
         "pricing-admin",
-        "inventory-admin"
+        "inventory-admin",
+        "order-admin"
       ]
     }
   ]

@@ -43,6 +43,8 @@ done
 
 "@
 }
-Invoke-KcAdmin $sh
-if ($LASTEXITCODE -ne 0) { Write-Host 'Keycloak was not updated completely. Is it running and healthy?' -ForegroundColor Red; exit 1 }
+# the last line proves that the script arrived in the container and ran to its end
+$out = @(Invoke-KcAdmin ($sh + "echo REALM_APPLIED`n"))
+$out | Where-Object { $_ -ne 'REALM_APPLIED' }
+if ($LASTEXITCODE -ne 0 -or $out -notcontains 'REALM_APPLIED') { Write-Host 'Keycloak was not updated completely. Is it running and healthy?' -ForegroundColor Red; exit 1 }
 Write-Host 'Keycloak realm is up to date.' -ForegroundColor Green

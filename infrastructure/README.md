@@ -25,8 +25,8 @@ What has actually been verified on a machine is recorded in
 | keycloak-init | same image (one-shot) | — | gives a new `keycloak-data` volume to Keycloak's user |
 | postgres-exporter, kafka-exporter, redis-exporter | pinned versions in `docker-compose.yml` | — | metrics for dashboards |
 
-Application services and both web apps run in the profile `apps` (next section). customer-
-and notification-service are not in the Compose file yet.
+Application services and both web apps run in the profile `apps` (next section). notification-service
+is not in the Compose file yet.
 
 ## Quick start
 
