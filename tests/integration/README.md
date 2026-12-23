@@ -11,6 +11,30 @@ Tests that cover a single service live inside that service's folder.
 | `inventory_saga_e2e_test.go` | stock count over HTTP with ETag/If-Match → `ReserveInventory` on `cf.inventory.commands.v1` → inventory-service (inbox, row locks, outbox) → Debezium → `StockReserved` on `cf.inventory.events.v1`, decoded with the registered writer schema (pinned lookup) and causation/correlation ids → `ReleaseInventory` → `StockReleased`, stock back | `e2e` |
 | `payment_saga_e2e_test.go` | `AuthorizePayment` on `cf.payment.commands.v1` → payment-service (inbox, fake provider, outbox) → Debezium → `PaymentAuthorized` (registered schema, causation id); `VoidPayment` → `PaymentVoided`; amount over the fake limit → `PaymentFailed` | `e2e` |
 | `order_saga_e2e_test.go` | the MVP sales flow with every service real: product → stock count → price → quote → order → saga → `CONFIRMED` and stock committed; `OrderConfirmed` → shipping-service (fake carrier, `FAKE_CARRIER_STEP=10s`) → `ShipmentCreated`/`Dispatched`/`Delivered` → order-service, so `GET /v1/orders/{id}` shows `shipment.status` `DELIVERED` with carrier and tracking number (deadline 90 s, expected ~25 s); one trace across order, inventory, payment and shipping; payment declined → stock released, `REJECTED`, no shipment; out of stock → `REJECTED`, no shipment | `e2e` |
+| `order_cancellation_e2e_test.go` | CF-062 / ADR-0016, cancelling a confirmed order with every service real: `POST /v1/orders/{id}/cancellation` → `OrderCancellationRequested` → shipping-service decides under the shipment lock → `ShipmentCancelled` → order `CANCELLED` + `OrderCancelled` → `PaymentRefunded` and `StockReleased(ORDER_CANCELLED)`. Cases (run side by side, each with its own products and orders): cancelled before dispatch; repeated request; refused after dispatch; not confirmed; access rules; unknown and malformed ids | `e2e` |
+
+### Order cancellation cases
+
+Needs order-service **with the cancellation API** and the CF-062 versions of shipping, payment and
+inventory (migrated, schemas and connectors registered). Run alone with `-Run TestOrderCancellation`;
+one case with e.g. `-Run 'TestOrderCancellation/access'`. Expected run time about 1 to 1.5 minutes
+(the cases run in parallel; the longest chain is order, cancel, refund, then a sentinel order that has
+to be dispatched, about 10 s per carrier step).
+
+| Case | How it proves its claim |
+|---|---|
+| cancelled before dispatch | Cancels right after `CONFIRMED`. First response 202 with `Location`, `CONFIRMED` and cancellation `REQUESTED`; then `CANCELLED`/`ACCEPTED`, no `shipment`, `refundedAt` set. `PaymentRefunded` decoded with the registered schema (order id, full amount). `StockReleased` has reason `ORDER_CANCELLED` (the event, not only the stock level, so a stock that was never taken cannot pass), then on-hand is back at the start, reserved 0. Absence of a later dispatch uses a **sentinel**: a fresh order is placed afterwards and the case waits until the fake carrier has dispatched it, which means a step ran after the cancellation. Only then the topics are read up to their end offsets: `OrderCancellationRequested`, `OrderCancelled`, `ShipmentCancelled`, `PaymentRefunded`, `StockReleased` exactly 1, `ShipmentDispatched` and `ShipmentDelivered` 0; order and stock unchanged |
+| repeated request | A second request straight after the first (while `REQUESTED`), a third after `CANCELLED`, a fourth after the refund: always 202, the third and fourth already show `CANCELLED`. Then the same sentinel and event counts as above (one refund, one stock return, one request event) |
+| refused after dispatch | Waits until the order API shows the shipment `DISPATCHED` (stock committed first). 409 with problem type `order-already-dispatched`. Waits until `DELIVERED` (a condition, not a sleep, and enough time for a wrong refund to show), repeats the request (409 again), then: order still `CONFIRMED`, no cancellation, no `OrderCancellationRequested`, `OrderCancelled`, `ShipmentCancelled`, `PaymentRefunded` or `StockReleased` for the order, one `ShipmentDispatched`, on-hand unchanged |
+| not confirmed | An order that is `REJECTED` (out of stock) gives 409 `order-not-cancellable` and stays unchanged |
+| access | Owner: another customer 404, nobody signed in 404, invalid token 401 (each leaves no trace on the order), then the owner 202 and `OrderCancelled` carries `CUSTOMER_REQUEST`/`CUSTOMER`. Staff (`order-admin`) on a customer's order and on a guest order: 202, `STAFF_ACTION`/`STAFF`. Guest order with only its id: 202, `CUSTOMER_REQUEST`/`CUSTOMER`. Unknown id 404 (guest and staff), malformed id 400 |
+
+Timing: `FAKE_CARRIER_STEP` is 10 s, so every cancelling case sends the request as soon as the order
+is `CONFIRMED` (polled every 250 ms). If the carrier was faster anyway (409 `order-already-dispatched`
+or cancellation `REFUSED`) the case places a new order, at most three times, instead of relying on
+timing. The exact race between request and dispatch is covered by the service tests of order-service and
+shipping-service, where it can be forced. Absence is shown with a sentinel or a condition (`DELIVERED`)
+and then by reading the topics up to their end offsets, never with a fixed sleep.
 
 ## Running
 

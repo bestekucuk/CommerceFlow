@@ -10,6 +10,9 @@
     infrastructure/scripts/register-connectors.ps1 -Service product; -Service inventory; -Service payment; -Service order; -Service shipping
   The order saga test also needs shipping-service with CARRIER=fake and FAKE_CARRIER_STEP=10s
   (the Compose default): a confirmed order must reach shipment DELIVERED within 90 s.
+  TestOrderCancellation (CF-062) also needs order-service with the cancellation API and the CF-062
+  versions of shipping, payment and inventory. The staff client created here carries order-admin, which
+  cancelling other customers' orders needs. Run it alone with -Run TestOrderCancellation.
 .EXAMPLE
   powershell -File tests/integration/run-e2e.ps1
 #>
