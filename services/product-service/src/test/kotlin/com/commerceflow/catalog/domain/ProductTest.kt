@@ -34,8 +34,23 @@ class ProductTest {
 
     @Test
     fun `restore records no events`() {
-        val product = Product.restore(id, "Shoe", null, null, ProductStatus.ACTIVE, listOf(sku("SHOE-42")), now)
+        val product = Product.restore(id, "Shoe", null, null, ProductStatus.ACTIVE, listOf(sku("SHOE-42")), now, Presentation())
         assertThat(product.pullEvents()).isEmpty()
+    }
+
+    @Test
+    fun `brand and seller are limited to 100 characters and never blank`() {
+        assertThat(Presentation(brand = "x".repeat(100)).brand).hasSize(100)
+        listOf(" ", "x".repeat(101)).forEach {
+            assertThatThrownBy { Presentation(brand = it) }.isInstanceOf(InvalidProduct::class.java)
+            assertThatThrownBy { Presentation(seller = it) }.isInstanceOf(InvalidProduct::class.java)
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["https://evil.test/a.jpg", "/catalog/../a.jpg", "/catalog/a.svg", "/other/a.jpg", "//evil.test/catalog/a.jpg", "/catalog/a.jpg\n"])
+    fun `photos come only from the store's catalog folder`(path: String) {
+        assertThatThrownBy { Presentation(imageUrl = path) }.isInstanceOf(InvalidProduct::class.java)
     }
 
     @Test

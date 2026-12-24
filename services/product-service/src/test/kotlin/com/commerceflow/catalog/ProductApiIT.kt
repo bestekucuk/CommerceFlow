@@ -99,6 +99,36 @@ class ProductApiIT : PostgresIntegrationTest() {
     }
 
     @Test
+    fun `brand, seller and photo are stored, and the list can be limited to one seller`() {
+        val seller = "Shop ${UUID.randomUUID()}"
+        val ids = (1..3).map {
+            val created = post("""{"name":"Pump $it","brand":"Maison","seller":"$seller","imageUrl":"/catalog/pump-$it.jpg","skus":[{"sku":"${uniqueSku()}","name":"38"}]}""")
+            assertThat(created.statusCode).isEqualTo(HttpStatus.CREATED)
+            created.body!!["id"] as String
+        }
+        post("""{"name":"Other","skus":[{"sku":"${uniqueSku()}","name":"S"}]}""")
+
+        val fetched = http.getForEntity("/v1/products/${ids[0]}", Map::class.java).body!!
+        assertThat(fetched["brand"]).isEqualTo("Maison")
+        assertThat(fetched["seller"]).isEqualTo(seller)
+        assertThat(fetched["imageUrl"]).isEqualTo("/catalog/pump-1.jpg")
+
+        val first = http.getForEntity("/v1/products?limit=2&seller={s}", Map::class.java, seller).body!!
+        val second = http.getForEntity("/v1/products?limit=2&seller={s}&cursor={c}", Map::class.java, seller, first["nextCursor"] as String).body!!
+        assertThat(((first["items"] as List<*>) + (second["items"] as List<*>)).map { (it as Map<*, *>)["id"] }).isEqualTo(ids.reversed())
+        assertThat(second["nextCursor"]).isNull()
+        assertThat(http.getForEntity("/v1/products?seller=", Map::class.java).statusCode).isEqualTo(HttpStatus.BAD_REQUEST)
+    }
+
+    @Test
+    fun `a photo outside the store's own catalog folder is refused`() {
+        listOf("https://evil.test/x.jpg", "/catalog/../x.jpg", "javascript:alert(1)", "/catalog/x.svg").forEach {
+            val response = post("""{"name":"Shoe","imageUrl":"$it","skus":[{"sku":"${uniqueSku()}","name":"S"}]}""")
+            assertThat(response.statusCode).describedAs(it).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT)
+        }
+    }
+
+    @Test
     fun `unknown product returns 404`() {
         val response = http.getForEntity("/v1/products/${UUID.randomUUID()}", Map::class.java)
         assertThat(response.statusCode).isEqualTo(HttpStatus.NOT_FOUND)

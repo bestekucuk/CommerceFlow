@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: product-service
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Catalog API. Creating a product writes the product and a ProductCreated outbox row in
     one transaction; Debezium publishes the event to cf.product.events.v1.
@@ -55,6 +55,10 @@ paths:
           in: query
           description: nextCursor from the previous page
           schema: { type: string }
+        - name: seller
+          in: query
+          description: Only products of this seller (exact name)
+          schema: { type: string, minLength: 1, maxLength: 100 }
         - $ref: "#/components/parameters/CorrelationId"
       responses:
         "200":
@@ -126,6 +130,13 @@ components:
         name: { type: string, minLength: 1, maxLength: 200 }
         description: { type: [string, "null"], maxLength: 4000 }
         categoryId: { type: [string, "null"], format: uuid }
+        brand: { type: [string, "null"], minLength: 1, maxLength: 100 }
+        seller: { type: [string, "null"], minLength: 1, maxLength: 100, description: Shop name shown to customers }
+        imageUrl:
+          type: [string, "null"]
+          maxLength: 200
+          pattern: "^/catalog/[a-z0-9][a-z0-9-]*\\.(jpg|png|webp)$"
+          description: Path of the product photo on the store's own site
         skus:
           type: array
           minItems: 1
@@ -145,6 +156,9 @@ components:
         name: { type: string }
         description: { type: [string, "null"] }
         categoryId: { type: [string, "null"], format: uuid }
+        brand: { type: [string, "null"] }
+        seller: { type: [string, "null"] }
+        imageUrl: { type: [string, "null"], description: Path of the product photo on the store's own site }
         status: { type: string, enum: [DRAFT, ACTIVE] }
         skus:
           type: array

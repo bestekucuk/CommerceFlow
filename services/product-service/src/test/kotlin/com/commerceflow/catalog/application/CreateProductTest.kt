@@ -21,7 +21,7 @@ class CreateProductTest {
         val saved = mutableMapOf<ProductId, Product>()
         override fun add(product: Product) { saved[product.id] = product }
         override fun findById(id: ProductId) = saved[id]
-        override fun page(limit: Int, after: Pair<Instant, ProductId>?) = saved.values.sortedByDescending { it.createdAt }.take(limit)
+        override fun page(limit: Int, after: Pair<Instant, ProductId>?, seller: String?) = saved.values.filter { seller == null || it.presentation.seller == seller }.sortedByDescending { it.createdAt }.take(limit)
     }
 
     private class RecordingPublisher : ProductEventPublisher {

@@ -1,6 +1,7 @@
 package com.commerceflow.catalog.application
 
 import com.commerceflow.catalog.domain.CategoryId
+import com.commerceflow.catalog.domain.Presentation
 import com.commerceflow.catalog.domain.Product
 import com.commerceflow.catalog.domain.ProductEvent
 import com.commerceflow.catalog.domain.ProductId
@@ -17,6 +18,9 @@ data class CreateProductCommand(
     val categoryId: UUID?,
     val skus: List<SkuInput>,
     val correlationId: String,
+    val brand: String? = null,
+    val seller: String? = null,
+    val imageUrl: String? = null,
 ) {
     data class SkuInput(val sku: String, val name: String)
 }
@@ -48,6 +52,7 @@ open class CreateProduct(
             categoryId = command.categoryId?.let(::CategoryId),
             skus = command.skus.map { Sku(SkuCode(it.sku.trim()), it.name.trim()) },
             now = clock.instant(),
+            presentation = Presentation(command.brand?.trim(), command.seller?.trim(), command.imageUrl),
         )
         products.add(product)
         events.publish(product.pullEvents(), EventContext(command.correlationId))
@@ -61,9 +66,9 @@ open class GetProduct(private val products: ProductRepository) {
 
     /** One page of the catalog, newest first (keyset pagination). */
     @Transactional(readOnly = true)
-    open fun page(limit: Int, after: Pair<java.time.Instant, UUID>?): List<Product> {
+    open fun page(limit: Int, after: Pair<java.time.Instant, UUID>?, seller: String? = null): List<Product> {
         require(limit in 1..MAX_PAGE) { "limit must be 1..$MAX_PAGE" }
-        return products.page(limit, after?.let { it.first to ProductId(it.second) })
+        return products.page(limit, after?.let { it.first to ProductId(it.second) }, seller)
     }
 
     companion object {

@@ -3,6 +3,7 @@ package com.commerceflow.catalog.presentation
 import com.commerceflow.catalog.application.CreateProduct
 import com.commerceflow.catalog.application.CreateProductCommand
 import com.commerceflow.catalog.application.GetProduct
+import com.commerceflow.catalog.domain.Presentation
 import com.commerceflow.catalog.domain.Product
 import jakarta.servlet.http.HttpServletRequest
 import org.slf4j.LoggerFactory
@@ -24,6 +25,9 @@ data class CreateProductRequest(
     val description: String? = null,
     val categoryId: UUID? = null,
     val skus: List<SkuRequest>?,
+    val brand: String? = null,
+    val seller: String? = null,
+    val imageUrl: String? = null,
 ) {
     data class SkuRequest(val sku: String?, val name: String?)
 }
@@ -33,6 +37,9 @@ data class ProductResponse(
     val name: String,
     val description: String?,
     val categoryId: UUID?,
+    val brand: String?,
+    val seller: String?,
+    val imageUrl: String?,
     val status: String,
     val skus: List<SkuResponse>,
     val createdAt: Instant,
@@ -42,6 +49,7 @@ data class ProductResponse(
     companion object {
         fun of(p: Product) = ProductResponse(
             id = p.id.value, name = p.name, description = p.description, categoryId = p.categoryId?.value,
+            brand = p.presentation.brand, seller = p.presentation.seller, imageUrl = p.presentation.imageUrl,
             status = p.status.name, skus = p.skus.map { SkuResponse(it.code.value, it.name) }, createdAt = p.createdAt,
         )
     }
@@ -68,6 +76,9 @@ class ProductController(private val createProduct: CreateProduct, private val ge
                     )
                 },
                 correlationId = CorrelationIdFilter.current(request),
+                brand = body.brand,
+                seller = body.seller,
+                imageUrl = body.imageUrl,
             ),
         )
         log.info("product created productId={} skus={}", product.id.value, product.skus.size)
@@ -75,10 +86,15 @@ class ProductController(private val createProduct: CreateProduct, private val ge
     }
 
     @GetMapping
-    fun list(@RequestParam(defaultValue = "20") limit: Int, @RequestParam(required = false) cursor: String?): ProductPage {
+    fun list(
+        @RequestParam(defaultValue = "20") limit: Int,
+        @RequestParam(required = false) cursor: String?,
+        @RequestParam(required = false) seller: String?,
+    ): ProductPage {
+        if (seller != null && (seller.isBlank() || seller.length > Presentation.MAX_LABEL)) throw InvalidRequest("seller must be 1..${Presentation.MAX_LABEL} characters")
         if (limit !in 1..GetProduct.MAX_PAGE) throw InvalidRequest("limit must be 1..${GetProduct.MAX_PAGE}")
         val after = cursor?.let(::decodeCursor)
-        val items = getProduct.page(limit, after)
+        val items = getProduct.page(limit, after, seller)
         val next = if (items.size == limit) items.last().let { encodeCursor(it.createdAt, it.id.value) } else null
         return ProductPage(items.map(ProductResponse::of), next)
     }

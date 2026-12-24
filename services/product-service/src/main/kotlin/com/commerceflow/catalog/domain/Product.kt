@@ -31,6 +31,24 @@ data class Sku(val code: SkuCode, val name: String) {
     }
 }
 
+/** What a customer sees next to the name. All parts are optional; [imageUrl] is a path on the store's own site. */
+data class Presentation(val brand: String? = null, val seller: String? = null, val imageUrl: String? = null) {
+    init {
+        listOf("Brand" to brand, "Seller" to seller).forEach { (label, value) ->
+            if (value != null && (value.isBlank() || value.length > MAX_LABEL)) throw InvalidProduct("$label must be 1..$MAX_LABEL characters")
+        }
+        if (imageUrl != null && (imageUrl.length > MAX_IMAGE_URL || !IMAGE_PATH.matches(imageUrl))) {
+            throw InvalidProduct("Image must match ${IMAGE_PATH.pattern}")
+        }
+    }
+
+    companion object {
+        const val MAX_LABEL = 100
+        const val MAX_IMAGE_URL = 200
+        val IMAGE_PATH = Regex("^/catalog/[a-z0-9][a-z0-9-]*\\.(jpg|png|webp)$")
+    }
+}
+
 enum class ProductStatus { DRAFT, ACTIVE }
 
 /** Thrown when input violates a catalog invariant. */
@@ -62,6 +80,7 @@ class Product private constructor(
     val status: ProductStatus,
     val skus: List<Sku>,
     val createdAt: Instant,
+    val presentation: Presentation,
 ) {
     private val pending = mutableListOf<ProductEvent>()
 
@@ -80,6 +99,7 @@ class Product private constructor(
             categoryId: CategoryId?,
             skus: List<Sku>,
             now: Instant,
+            presentation: Presentation = Presentation(),
         ): Product {
             val trimmed = name.trim()
             if (trimmed.isEmpty() || trimmed.length > MAX_NAME) throw InvalidProduct("Product name must be 1..$MAX_NAME characters")
@@ -91,7 +111,7 @@ class Product private constructor(
             val duplicates = skus.groupBy { it.code }.filterValues { it.size > 1 }.keys
             if (duplicates.isNotEmpty()) throw InvalidProduct("Duplicate SKU codes: ${duplicates.joinToString { it.value }}")
 
-            return Product(id, trimmed, description, categoryId, ProductStatus.DRAFT, skus, now).also {
+            return Product(id, trimmed, description, categoryId, ProductStatus.DRAFT, skus, now, presentation).also {
                 it.pending += ProductEvent.Created(id, now, trimmed, categoryId, ProductStatus.DRAFT, skus)
             }
         }
@@ -105,7 +125,8 @@ class Product private constructor(
             status: ProductStatus,
             skus: List<Sku>,
             createdAt: Instant,
-        ) = Product(id, name, description, categoryId, status, skus, createdAt)
+            presentation: Presentation,
+        ) = Product(id, name, description, categoryId, status, skus, createdAt, presentation)
     }
 }
 
@@ -115,8 +136,8 @@ interface ProductRepository {
     fun add(product: Product)
     fun findById(id: ProductId): Product?
 
-    /** Newest first; [after] is (createdAt, id) of the last product of the previous page. */
-    fun page(limit: Int, after: Pair<java.time.Instant, ProductId>?): List<Product>
+    /** Newest first; [after] is (createdAt, id) of the last product of the previous page; [seller] limits it to one shop. */
+    fun page(limit: Int, after: Pair<java.time.Instant, ProductId>?, seller: String? = null): List<Product>
 }
 
 class DuplicateSku(val codes: List<String>) : RuntimeException("SKU already exists: ${codes.joinToString()}")
