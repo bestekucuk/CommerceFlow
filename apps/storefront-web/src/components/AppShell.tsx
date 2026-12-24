@@ -45,6 +45,9 @@ export function AppShell({ title, children }: AppShellProps) {
         </div>
       </header>
       <main>{children}</main>
+      <footer className="app-footer">
+        <Link to="/photo-credits">Photo credits</Link>
+      </footer>
     </>
   );
 }

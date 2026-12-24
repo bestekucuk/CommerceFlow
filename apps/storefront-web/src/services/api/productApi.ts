@@ -10,8 +10,8 @@ export type ProductPage = operations["listProducts"]["responses"][200]["content"
 
 const base = () => `${appConfig.productApiUrl}/v1/products`;
 
-export async function listProducts(params: { limit?: number; cursor?: string | null } = {}): Promise<ProductPage> {
-  const { data } = await request<ProductPage>(`${base()}${queryString({ limit: params.limit ?? 50, cursor: params.cursor })}`);
+export async function listProducts(params: { limit?: number; cursor?: string | null; seller?: string | null } = {}): Promise<ProductPage> {
+  const { data } = await request<ProductPage>(`${base()}${queryString({ limit: params.limit ?? 50, cursor: params.cursor, seller: params.seller })}`);
   return data;
 }
 

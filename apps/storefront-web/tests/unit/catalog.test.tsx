@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { readCart } from "../../src/features/cart/cartStorage";
@@ -28,6 +28,43 @@ describe("ProductListPage", () => {
 
     const priceCall = calls.find((c) => c.url.startsWith("/api/pricing/"));
     expect(priceCall?.url).toBe("/api/pricing/v1/prices?sku=JACKET-M&sku=SHOE-42&sku=SHOE-43");
+  });
+});
+
+describe("shops", () => {
+  const pump = { ...shoe, name: "Pump", brand: "Maison", seller: "Carrie's Closet", imageUrl: "/catalog/pump.jpg" };
+
+  it("shows brand, photo and a link to the shop", async () => {
+    mockFetch(
+      on("GET", "/api/product/v1/products", { status: 200, body: { items: [pump, jacket], nextCursor: null } }),
+      on("GET", "/api/pricing/v1/prices", { status: 200, body: { items: [] } }),
+      on("GET", "/api/inventory/v1/stock", { status: 200, body: { items: [] } }),
+    );
+    const { container } = renderWithProviders(<ProductListPage />, { route: "/", path: "/" });
+
+    expect(await screen.findByText("Maison")).toBeInTheDocument();
+    const shops = screen.getByRole("navigation", { name: "Shops" });
+    expect(within(shops).getAllByRole("link")).toHaveLength(1);
+    expect(within(shops).getByRole("link", { name: "Carrie's Closet" })).toHaveAttribute("href", "/sellers/Carrie's%20Closet");
+    const photo = container.querySelector("img");
+    expect(photo).toHaveAttribute("src", "/catalog/pump.jpg");
+
+    if (photo) fireEvent.error(photo);
+    expect(container.querySelector("img")).toBeNull(); // placeholder instead of a broken picture
+  });
+
+  it("asks only for the products of the shop on its page", async () => {
+    const { calls } = mockFetch(
+      on("GET", "/api/product/v1/products", { status: 200, body: { items: [pump], nextCursor: null } }),
+      on("GET", "/api/pricing/v1/prices", { status: 200, body: { items: [] } }),
+      on("GET", "/api/inventory/v1/stock", { status: 200, body: { items: [] } }),
+    );
+    renderWithProviders(<ProductListPage />, { route: "/sellers/Carrie's%20Closet", path: "/sellers/:seller" });
+
+    expect(await screen.findByRole("heading", { name: "Carrie's Closet" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Pump" })).toBeInTheDocument();
+    const url = calls.find((c) => c.url.startsWith("/api/product/"))?.url ?? "";
+    expect(new URL(url, "http://x").searchParams.get("seller")).toBe("Carrie's Closet");
   });
 });
 

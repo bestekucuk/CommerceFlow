@@ -5,6 +5,7 @@ import { AppShell } from "../components/AppShell";
 import { AccountPage } from "../features/account/AccountPage";
 import { AuthCallbackPage, SilentCallbackPage } from "../features/account/AuthCallbackPage";
 import { CartPage } from "../features/cart/CartPage";
+import { PhotoCreditsPage } from "../features/catalog/PhotoCreditsPage";
 import { ProductDetailPage } from "../features/catalog/ProductDetailPage";
 import { ProductListPage } from "../features/catalog/ProductListPage";
 import { CheckoutPage } from "../features/checkout/CheckoutPage";
@@ -26,6 +27,8 @@ export function AppRoutes() {
             <Routes>
               <Route path="/" element={<ProductListPage />} />
               <Route path="/products/:productId" element={<ProductDetailPage />} />
+              <Route path="/sellers/:seller" element={<ProductListPage />} />
+              <Route path="/photo-credits" element={<PhotoCreditsPage />} />
               <Route path="/cart" element={<CartPage />} />
               <Route path="/checkout" element={<CheckoutPage />} />
               <Route path="/orders" element={<OrderHistoryPage />} />

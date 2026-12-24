@@ -11,6 +11,7 @@ import type { StockItem } from "../../services/api/inventoryApi";
 import type { Price } from "../../services/api/pricingApi";
 import { getProduct, type Sku } from "../../services/api/productApi";
 import { appConfig } from "../../services/config";
+import { sellerPath } from "./sellers";
 import { CartFullError, MAX_QUANTITY } from "../cart/cartStorage";
 
 export function ProductDetailPage() {
@@ -36,9 +37,15 @@ export function ProductDetailPage() {
         ← Back to products
       </Link>
       <div className="detail">
-        <ProductVisual name={product.data.name} large />
+        <ProductVisual name={product.data.name} imageUrl={product.data.imageUrl} large />
         <div className="detail-info">
+          {product.data.brand && <p className="brand-name">{product.data.brand}</p>}
           <h2 id="product-heading">{product.data.name}</h2>
+          {product.data.seller && (
+            <p className="sold-by">
+              Sold by <Link to={sellerPath(product.data.seller)}>{product.data.seller}</Link>
+            </p>
+          )}
           {product.data.description && <p>{product.data.description}</p>}
           {info.isPending && <p role="status">Loading prices and stock…</p>}
           {info.pricesError ? <ProblemAlert error={info.pricesError} context="Prices could not be loaded." /> : null}

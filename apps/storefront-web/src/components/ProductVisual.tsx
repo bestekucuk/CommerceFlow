@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 
 /** Stable hue from a string, so a product always gets the same colours. */
 export function hueOf(seed: string): number {
@@ -15,11 +15,21 @@ function initials(name: string): string {
     .join("");
 }
 
+type ProductVisualProps = { name: string; imageUrl?: string | null; large?: boolean };
+
 /**
- * Decorative placeholder until products have images (product-service has no media yet).
- * Hidden from assistive technology; the product name is always shown as text next to it.
+ * The product photo, or a coloured placeholder with initials when there is none or it does not load.
+ * Decorative: the product name is always shown as text next to it.
  */
-export function ProductVisual({ name, large = false }: { name: string; large?: boolean }) {
+export function ProductVisual({ name, imageUrl, large = false }: ProductVisualProps) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  if (imageUrl && imageUrl !== failedUrl) {
+    return (
+      <div className={large ? "visual photo large" : "visual photo"}>
+        <img src={imageUrl} alt="" loading={large ? "eager" : "lazy"} onError={() => setFailedUrl(imageUrl)} />
+      </div>
+    );
+  }
   const h = hueOf(name);
   const style = { "--h": h, "--h2": (h + 40) % 360 } as CSSProperties;
   return (

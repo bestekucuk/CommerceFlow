@@ -1,5 +1,5 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { ProductVisual } from "../../components/ProductVisual";
 import { availabilityClass, availabilityLabel, availabilityOf, useSkuInfo, type Availability } from "../../hooks/useSkuInfo";
@@ -8,26 +8,53 @@ import type { StockItem } from "../../services/api/inventoryApi";
 import type { Price } from "../../services/api/pricingApi";
 import { listProducts, type Product } from "../../services/api/productApi";
 import { appConfig } from "../../services/config";
+import { sellerPath, sellersOf } from "./sellers";
 
+/** The whole catalog, or one shop on /sellers/:seller. */
 export function ProductListPage() {
+  const { seller } = useParams();
   const [params, setParams] = useSearchParams();
   const cursor = params.get("cursor");
   const products = useQuery({
-    queryKey: ["products", { cursor }],
-    queryFn: () => listProducts({ limit: 50, cursor }),
-    placeholderData: keepPreviousData,
+    queryKey: ["products", { cursor, seller }],
+    queryFn: () => listProducts({ limit: 50, cursor, seller }),
+    // the next page may show the old one meanwhile, another shop may not
+    placeholderData: (previous, query) => ((query?.queryKey[1] as { seller?: string } | undefined)?.seller === seller ? previous : undefined),
   });
   const skus = (products.data?.items ?? []).flatMap((p) => p.skus.map((s) => s.sku));
   const info = useSkuInfo(skus);
   const nextCursor = products.data?.nextCursor ?? null;
+  const sellers = seller ? [] : sellersOf(products.data?.items ?? []);
 
   return (
     <>
-      <section className="hero" aria-label="Welcome">
-        <span className="eyebrow">New season</span>
-        <h2>Gear up for every trail.</h2>
-        <p>Order as a guest in a minute — no account needed. Prices are confirmed at checkout.</p>
-      </section>
+      {seller ? (
+        <>
+          <Link to="/" className="back-link">
+            ← All shops
+          </Link>
+          <section className="hero" aria-labelledby="seller-heading">
+            <span className="eyebrow">Shop</span>
+            <h2 id="seller-heading">{seller}</h2>
+          </section>
+        </>
+      ) : (
+        <section className="hero" aria-label="Welcome">
+          <span className="eyebrow">New season</span>
+          <h2>Dress for the city.</h2>
+          <p>Order as a guest in a minute — no account needed. Prices are confirmed at checkout.</p>
+        </section>
+      )}
+
+      {sellers.length > 0 && (
+        <nav className="shops" aria-label="Shops">
+          {sellers.map((name) => (
+            <Link key={name} to={sellerPath(name)}>
+              {name}
+            </Link>
+          ))}
+        </nav>
+      )}
 
       <section aria-labelledby="catalog-heading">
         <div className="section-head">
@@ -44,11 +71,17 @@ export function ProductListPage() {
               const availability = productAvailability(product, info.stock);
               return (
                 <li key={product.id} className="product-card">
-                  <ProductVisual name={product.name} />
+                  <ProductVisual name={product.name} imageUrl={product.imageUrl} />
                   <div className="body">
+                    {product.brand && <p className="brand-name">{product.brand}</p>}
                     <h3>
                       <Link to={`/products/${product.id}`}>{product.name}</Link>
                     </h3>
+                    {!seller && product.seller && (
+                      <p className="sold-by">
+                        <Link to={sellerPath(product.seller)}>{product.seller}</Link>
+                      </p>
+                    )}
                     <p className={availabilityClass(availability)}>{productAvailabilityLabel(availability)}</p>
                     <p className="price">{priceSummary(product, info.prices)}</p>
                   </div>
