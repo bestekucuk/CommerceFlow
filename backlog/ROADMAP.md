@@ -3,7 +3,7 @@
 Status legend: ✅ Done = verified in this repository (evidence given) · 🟡 In progress · ⛔ Blocked · ⬜ Not started.
 Generated from one data source; IDs `CF-0xx` keep the numbers already used in `docs/`. Snapshot: 2026-11-12.
 
-84 tasks — ✅ Done: 19, 🟡 In progress: 30, ⛔ Blocked: 0, ⬜ Not started: 35
+85 tasks — ✅ Done: 19, 🟡 In progress: 31, ⛔ Blocked: 0, ⬜ Not started: 35
 
 Phases are ordered by dependency, not by calendar; no dates are committed. The vertical slice (phases 3–7) is prioritised over breadth.
 
@@ -20,7 +20,7 @@ Phases are ordered by dependency, not by calendar; no dates are committed. The v
 | 9. Storefront | Customers browse, check out and track orders. | 5 | 0 | 🟡 In progress |
 | 10. Complete testing | All test layers in place: architecture, contract, integration, E2E, performance baselines, resilience. | 7 | 1 | 🟡 In progress |
 | 11. Observability and security | Tracing across async hops, dashboards, alerts, SLOs; security scanning and audits. | 5 | 0 | 🟡 In progress |
-| 12. Kubernetes and production readiness | Per-component CI/CD, Helm/Kubernetes, Terraform, DR and retention ready for a first environment. | 19 | 1 | 🟡 In progress |
+| 12. Kubernetes and production readiness | Per-component CI/CD, Helm/Kubernetes, Terraform, DR and retention ready for a first environment. | 20 | 1 | 🟡 In progress |
 
 ## Phase 1 — Engineering foundation
 
@@ -189,6 +189,7 @@ Per-component CI/CD, Helm/Kubernetes, Terraform, DR and retention ready for a fi
 | [CF-095](TASKS.md#cf-095) | Public demo site on one server | `infrastructure/production` | P1 | ✅ Done |
 | [CF-004](TASKS.md#cf-004) | Choose cloud provider and Terraform state backend | `infrastructure` | P2 | ⬜ Not started |
 | [CF-082](TASKS.md#cf-082) | Terraform baseline | `infrastructure` | P2 | ⬜ Not started |
+| [CF-096](TASKS.md#cf-096) | Shops, brands and photos in the store, demo catalog | `product-service, storefront-web, admin-web` | P2 | 🟡 In progress |
 
 ## Recommended next executable task
 
@@ -196,4 +197,4 @@ Per-component CI/CD, Helm/Kubernetes, Terraform, DR and retention ready for a fi
 2. In parallel, without Docker: **[CF-002](TASKS.md#cf-002) — v1 Avro schemas** (`/create-domain-event`, agent `event-driven-engineer`). It is P0, all its dependencies are done, and it unblocks 12 tasks on the vertical slice.
 3. Then **[CF-003](TASKS.md#cf-003)** (codegen) and **[CF-043](TASKS.md#cf-043)** (product API) to complete phase 4 inputs.
 
-Also ready: [CF-052](TASKS.md#cf-052), [CF-065](TASKS.md#cf-065), [CF-057](TASKS.md#cf-057), [CF-015](TASKS.md#cf-015), [CF-038](TASKS.md#cf-038), [CF-047](TASKS.md#cf-047), [CF-020](TASKS.md#cf-020), [CF-019](TASKS.md#cf-019), [CF-014](TASKS.md#cf-014), [CF-012](TASKS.md#cf-012), [CF-042](TASKS.md#cf-042), [CF-016](TASKS.md#cf-016), [CF-026](TASKS.md#cf-026), [CF-094](TASKS.md#cf-094), [CF-004](TASKS.md#cf-004), [CF-039](TASKS.md#cf-039), [CF-036](TASKS.md#cf-036).
+Also ready: [CF-052](TASKS.md#cf-052), [CF-065](TASKS.md#cf-065), [CF-057](TASKS.md#cf-057), [CF-015](TASKS.md#cf-015), [CF-038](TASKS.md#cf-038), [CF-047](TASKS.md#cf-047), [CF-020](TASKS.md#cf-020), [CF-019](TASKS.md#cf-019), [CF-014](TASKS.md#cf-014), [CF-012](TASKS.md#cf-012), [CF-042](TASKS.md#cf-042), [CF-016](TASKS.md#cf-016), [CF-026](TASKS.md#cf-026), [CF-094](TASKS.md#cf-094), [CF-004](TASKS.md#cf-004), [CF-039](TASKS.md#cf-039), [CF-096](TASKS.md#cf-096), [CF-036](TASKS.md#cf-036).

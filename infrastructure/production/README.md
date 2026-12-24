@@ -51,6 +51,13 @@ provider and the carrier are fake, and mails stay in a mail catcher on the serve
    ```
 
    Then sign in at `https://admin.<domain>` and add products, prices and stock.
+6. **Fill the store with the demo catalog** (optional; needs no account and can be repeated):
+
+   ```bash
+   bash infrastructure/demo-catalog/seed.sh
+   ```
+
+   See [`infrastructure/demo-catalog`](../demo-catalog/README.md).
 
 ## Azure for Students (no payment card)
 

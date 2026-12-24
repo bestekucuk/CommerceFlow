@@ -101,7 +101,7 @@ flowchart LR
 | **Public demo site** on one server with HTTPS: https://shop.bestekucuk.dev ([guide](infrastructure/production/README.md)) | ✅ deployed on 2026-12-24 |
 | Real payments, Kubernetes | ⬜ planned |
 
-The full to-do list is in [`backlog/`](backlog/BACKLOG.md): 84 tasks in 12 phases.
+The full to-do list is in [`backlog/`](backlog/BACKLOG.md): 85 tasks in 12 phases.
 
 ---
 
@@ -166,7 +166,7 @@ mindmap
       architecture · decisions ADR
       event catalogue
     backlog
-      84 tasks · 12 phases
+      85 tasks · 12 phases
     .claude
       agents · skills · hooks
     .github

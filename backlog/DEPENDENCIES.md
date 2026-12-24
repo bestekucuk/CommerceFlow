@@ -108,6 +108,7 @@ flowchart LR
         CF092["CF-092<br/>admin-web: own CI pipeline, image publ"]:::todo
         CF093["CF-093<br/>storefront-web: own CI pipeline, image"]:::todo
         CF095["CF-095<br/>Public demo site on one server"]:::done
+        CF096["CF-096<br/>Shops, brands and photos in the store,"]:::wip
         SVCPIPE["CF-084..CF-093<br/>per-component pipelines (10)"]:::todo
     end
     CF030 --> CF031
@@ -211,6 +212,7 @@ flowchart LR
     CF004 --> CF082
     CF004 --> CF083
     CF037 --> CF083
+    CF095 --> CF096
     CF004 --> CF027
     CF001 --> CF026
     CF020 --> SVCPIPE
@@ -256,6 +258,7 @@ The first end-to-end slice proves the architecture before breadth: product creat
 | [CF-094](TASKS.md#cf-094) | Outbox and inbox retention jobs | P1 | 0 tasks |
 | [CF-004](TASKS.md#cf-004) | Choose cloud provider and Terraform state backend | P2 | 4 tasks |
 | [CF-039](TASKS.md#cf-039) | Expose Kafka Connect/Debezium metrics | P2 | 0 tasks |
+| [CF-096](TASKS.md#cf-096) | Shops, brands and photos in the store, demo catalog | P2 | 0 tasks |
 | [CF-036](TASKS.md#cf-036) | Observe hooks in a live Claude session | P3 | 0 tasks |
 
 ## Blocked

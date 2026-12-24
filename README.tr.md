@@ -84,7 +84,7 @@ flowchart LR
 | **Tanıtım sitesi**, bir sunucuda HTTPS ile: https://shop.bestekucuk.dev ([kurulum rehberi](infrastructure/production/README.md)); ödeme ve kargo taklit | ✅ 2026-12-24'te kuruldu |
 | Gerçek ödeme, Kubernetes | ⬜ planlandı |
 
-Yapılacakların tam listesi [`backlog/`](backlog/BACKLOG.md) klasöründe: 12 fazda 84 görev.
+Yapılacakların tam listesi [`backlog/`](backlog/BACKLOG.md) klasöründe: 12 fazda 85 görev.
 
 ---
 
@@ -149,7 +149,7 @@ mindmap
       mimari · kararlar ADR
       event kataloğu
     backlog
-      84 görev · 12 faz
+      85 görev · 12 faz
     .claude
       agent · skill · hook
     .github

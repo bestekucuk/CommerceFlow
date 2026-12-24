@@ -3,7 +3,7 @@
 Status legend: ✅ Done = verified in this repository (evidence given) · 🟡 In progress · ⛔ Blocked · ⬜ Not started.
 Generated from one data source; IDs `CF-0xx` keep the numbers already used in `docs/`. Snapshot: 2026-11-12.
 
-84 tasks — ✅ Done: 19, 🟡 In progress: 30, ⛔ Blocked: 0, ⬜ Not started: 35
+85 tasks — ✅ Done: 19, 🟡 In progress: 31, ⛔ Blocked: 0, ⬜ Not started: 35
 
 Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 
@@ -2568,3 +2568,35 @@ Every task also meets the general [Definition of Done](DEFINITION-OF-DONE.md).
 **Definition of Done** — general DoD, plus:
 
 - No apply by Claude
+
+### CF-096
+
+**Shops, brands and photos in the store, demo catalog**
+
+| Field | Value |
+|---|---|
+| Task ID | CF-096 |
+| Status | 🟡 In progress — 2026-12-24, local stack: product-service 43 unit and 14 integration tests, storefront 127 and admin-web 86 tests; seed.sh run twice (second run changed nothing, no temporary client left), shop page, product page and photo credits looked at in the browser. The product-service image was not built locally: Docker ran out of memory, so the jar was mounted. Open: the demo site itself |
+| Epic / feature | CF-EPIC-18 / F-29 Cluster and cloud |
+| Owning service or application | `product-service, storefront-web, admin-web` |
+| Priority | P2 |
+| Dependencies | [CF-095](TASKS.md#cf-095) |
+| Required agent | `kotlin-backend-engineer` |
+| Required skills | `rest-api-design`, `react-typescript`, `database-migrations` |
+
+**Description.** Optional brand, seller and photo path on a product, a page per shop, photo credits, and a repeatable script that loads 48 products of four shops.
+
+**Acceptance criteria**
+
+- Old clients keep working without the new fields
+- Photos come only from the store's own folder
+- Every photo has a free licence and is credited
+- Loading twice changes nothing
+
+**Test requirements**
+
+- API integration tests, store and back-office component tests, seed.sh twice
+
+**Definition of Done** — general DoD, plus:
+
+- Catalog visible on the demo site
