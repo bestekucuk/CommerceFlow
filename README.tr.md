@@ -10,6 +10,8 @@ asistanı.
 
 Bu sayfa her şeyi sade bir dille anlatıyor. Ön bilgi gerekmez.
 
+🎬 **Videoyu izle (6 dk, İngilizce):** [I Built an E-Commerce Platform with 10 AI Agent Roles. Here's What I Learned.](https://youtu.be/qKB7sjMP6Kg)
+
 ---
 
 ## 1. Tek resimde fikir

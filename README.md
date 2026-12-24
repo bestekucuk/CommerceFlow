@@ -6,6 +6,8 @@
 
 A product created in one service needs an inventory record in another. CommerceFlow uses a database outbox and Kafka to deliver that change without requiring the product service to call inventory during the request.
 
+🎬 **Watch the video (6 min):** [I Built an E-Commerce Platform with 10 AI Agent Roles. Here's What I Learned.](https://youtu.be/qKB7sjMP6Kg)
+
 [Architecture](#architecture) · [Integration test](tests/integration/run-e2e.ps1) · [Service catalog](docs/service-catalog.md) · [Türkçe](README.tr.md)
 
 ## Architecture
