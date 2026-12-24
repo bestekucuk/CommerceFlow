@@ -48,6 +48,11 @@ export interface components {
             description?: string | null;
             /** Format: uuid */
             categoryId?: string | null;
+            brand?: string | null;
+            /** @description Shop name shown to customers */
+            seller?: string | null;
+            /** @description Path of the product photo on the store's own site */
+            imageUrl?: string | null;
             skus: components["schemas"]["Sku"][];
         };
         Sku: {
@@ -62,6 +67,10 @@ export interface components {
             description?: string | null;
             /** Format: uuid */
             categoryId?: string | null;
+            brand?: string | null;
+            seller?: string | null;
+            /** @description Path of the product photo on the store's own site */
+            imageUrl?: string | null;
             /** @enum {string} */
             status: "DRAFT" | "ACTIVE";
             skus: components["schemas"]["Sku"][];
@@ -109,6 +118,8 @@ export interface operations {
                 limit?: number;
                 /** @description nextCursor from the previous page */
                 cursor?: string;
+                /** @description Only products of this seller (exact name) */
+                seller?: string;
             };
             header?: {
                 /** @description Client correlation id (1-64 of A-Z a-z 0-9 . _ -). Generated when absent; copied into event metadata. */

@@ -11,10 +11,19 @@ export const skuSchema = z.object({
   name: z.string().trim().min(1, "Enter a SKU name").max(200, "At most 200 characters"),
 });
 
+const label = z.string().trim().max(100, "At most 100 characters");
+
 export const createProductSchema = z
   .object({
     name: z.string().trim().min(1, "Enter a product name").max(200, "At most 200 characters"),
     description: z.string().max(4000, "At most 4000 characters"),
+    brand: label,
+    seller: label,
+    imageUrl: z
+      .string()
+      .trim()
+      .max(200, "At most 200 characters")
+      .regex(/^(\/catalog\/[a-z0-9][a-z0-9-]*\.(jpg|png|webp))?$/, "A photo of the store, e.g. /catalog/trail-shoe.jpg"),
     skus: z.array(skuSchema).min(1, "Add at least one SKU").max(100, "At most 100 SKUs"),
   })
   .superRefine((value, ctx) => {

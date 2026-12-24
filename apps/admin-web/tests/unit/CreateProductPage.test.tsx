@@ -58,8 +58,32 @@ describe("CreateProductPage", () => {
     expect(calls[0]?.body).toEqual({
       name: "Trail Shoe",
       description: null,
+      brand: null,
+      seller: null,
+      imageUrl: null,
       skus: [{ sku: "SHOE-42", name: "Size 42" }],
     });
+  });
+
+  it("sends brand, shop and photo, and refuses a photo from elsewhere", async () => {
+    const { calls } = mockFetch(on("POST", "/api/product/v1/products", { status: 201, body: product }));
+    renderPage();
+    await userEvent.type(screen.getByLabelText("Name"), "Pump");
+    await userEvent.type(screen.getByLabelText("Brand (optional)"), "Maison");
+    await userEvent.type(screen.getByLabelText("Shop (optional)"), "Carrie's Closet");
+    const photo = screen.getByLabelText("Photo (optional)");
+    await userEvent.type(photo, "https://example.com/a.jpg");
+    await userEvent.type(screen.getByLabelText("SKU code 1"), "PUMP-38");
+    await userEvent.type(screen.getByLabelText("SKU name 1"), "38");
+    await userEvent.click(screen.getByRole("button", { name: "Create product" }));
+    expect(await screen.findByText(/A photo of the store/)).toBeInTheDocument();
+    expect(calls).toHaveLength(0);
+
+    await userEvent.clear(photo);
+    await userEvent.type(photo, "/catalog/pump.jpg");
+    await userEvent.click(screen.getByRole("button", { name: "Create product" }));
+    await screen.findByTestId("location");
+    expect(calls[0]?.body).toMatchObject({ brand: "Maison", seller: "Carrie's Closet", imageUrl: "/catalog/pump.jpg" });
   });
 
   it("explains a duplicate SKU reported by product-service (409)", async () => {

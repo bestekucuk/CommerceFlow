@@ -7,12 +7,18 @@ import { createProduct } from "../../services/api/productApi";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { createProductSchema, type CreateProductForm, type CreateProductValues } from "./productSchema";
 
+const OPTIONAL_FIELDS = [
+  { field: "brand", label: "Brand", placeholder: "e.g. Fendi" },
+  { field: "seller", label: "Shop", placeholder: "e.g. Carrie's Closet" },
+  { field: "imageUrl", label: "Photo", placeholder: "/catalog/trail-shoe.jpg" },
+] as const;
+
 export function CreateProductPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const form = useForm<CreateProductForm, unknown, CreateProductValues>({
     resolver: zodResolver(createProductSchema),
-    defaultValues: { name: "", description: "", skus: [{ sku: "", name: "" }] },
+    defaultValues: { name: "", description: "", brand: "", seller: "", imageUrl: "", skus: [{ sku: "", name: "" }] },
   });
   const { fields, append, remove } = useFieldArray({ control: form.control, name: "skus" });
   const errors = form.formState.errors;
@@ -22,6 +28,9 @@ export function CreateProductPage() {
       createProduct({
         name: values.name,
         description: values.description.trim() === "" ? null : values.description,
+        brand: values.brand || null,
+        seller: values.seller || null,
+        imageUrl: values.imageUrl || null,
         skus: values.skus,
       }),
     onSuccess: (product) => {
@@ -74,6 +83,24 @@ export function CreateProductPage() {
           />
           {errors.description && <p className="field-error">{errors.description.message}</p>}
         </div>
+
+        {OPTIONAL_FIELDS.map(({ field, label, placeholder }) => (
+          <div className="field" key={field}>
+            <label htmlFor={`product-${field}`}>{label} (optional)</label>
+            <input
+              id={`product-${field}`}
+              placeholder={placeholder}
+              aria-invalid={!!errors[field]}
+              aria-describedby={errors[field] ? `product-${field}-error` : undefined}
+              {...form.register(field)}
+            />
+            {errors[field] && (
+              <p id={`product-${field}-error`} className="field-error">
+                {errors[field]?.message}
+              </p>
+            )}
+          </div>
+        ))}
 
         <fieldset>
           <legend>SKUs</legend>
